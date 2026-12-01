@@ -659,34 +659,15 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
         <button class="nav-btn pill" data-tab="tab-settings">Settings</button>
       </div>
       <button class="bell" type="button" title="Server connection" onclick="openConnectionModal()"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg></button>
-      <a class="profile" href="https://instagram.com/lenlu_arun" target="_blank" rel="noopener">
-        <span class="avatar">A</span>
-        <span class="profile-text"><b>Arunesh</b><small>@lenlu_arun</small></span>
-        <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-      </a>
     </div>
-    <div class="status-strip">
-      <span class="auto-connect-badge">AUTO_CONNECT</span>
-      <span class="stat-badge"><span class="badge-label">CONN:</span><span class="badge-val text-glow" id="status-conn">ONLINE</span></span>
-      <span class="stat-badge theme-badge"><span class="badge-label">THEME:</span>
-        <select id="theme-selector" class="terminal-select-compact" title="Select theme">
-          <option value="dark">GLASS (DEFAULT)</option>
-          <option value="green">MINT GREEN</option>
-          <option value="powershell">POWERSHELL BLUE</option>
-          <option value="ubuntu">UBUNTU PURPLE</option>
-          <option value="matrix">MATRIX NEON</option>
-          <option value="amber">AMBER RETRO</option>
-        </select>
-      </span>
-      <button class="terminal-btn-compact" id="btn-custom-wallpaper" title="Customize wallpaper background with your own photo">🖼 WALLPAPER</button>
-      <button class="terminal-btn-compact" onclick="switchTab('tab-settings')" title="Open System Settings">⚙ SETTINGS</button>
-      <span class="live-clock" id="live-clock">--:--:--</span>
-      <!-- Hidden compatibility stubs for script refs -->
-      <div style="display:none" aria-hidden="true">
-        <select id="mode-selector"><option value="local">LOCAL</option></select>
-        <span id="status-proc">IDLE</span>
-        <span id="header-dl-count">0</span>
-      </div>
+    <div style="display:none" aria-hidden="true">
+      <span id="status-conn">ONLINE</span>
+      <select id="theme-selector"><option value="dark">DARK</option></select>
+      <button id="btn-custom-wallpaper" type="button"></button>
+      <span id="live-clock">--:--:--</span>
+      <select id="mode-selector"><option value="local">LOCAL</option></select>
+      <span id="status-proc">IDLE</span>
+      <span id="header-dl-count">0</span>
     </div>
   </header>
 
@@ -2281,33 +2262,37 @@ async function apiFetch(endpoint, options = {}) {
   const url = apiBaseUrl ? `${apiBaseUrl}${endpoint}` : endpoint;
   return fetch(url, options);
 }
+function compareSemverClient(remote, current) {
+  const parse = (v) => String(v || "0").replace(/^v/i, "").split(".").map((p) => parseInt(p.replace(/[^0-9]/g, ""), 10) || 0);
+  const r = parse(remote), c = parse(current);
+  for (let i = 0; i < Math.max(r.length, c.length); i++) {
+    if ((r[i] || 0) !== (c[i] || 0)) return (r[i] || 0) > (c[i] || 0) ? 1 : -1;
+  }
+  return 0;
+}
 async function checkForUpdates() {
   try {
-    const response = await apiFetch("/api/version", { headers: { "Accept": "application/json" } });
-    if (!response.ok) return;
-    const release = await response.json();
-    if (!release.latest_version || release.latest_version === release.version) {
-      try {
-        const remote = await fetch("https://api.github.com/repos/lenluarun/lenlu-dlp/releases/latest", { headers: { "Accept": "application/vnd.github+json" } });
-        if (remote.ok) {
-          const githubRelease = await remote.json();
-          release.latest_version = String(githubRelease.tag_name || "").replace(/^v/i, "");
-          release.update_url = githubRelease.html_url || release.update_url;
-        }
-      } catch (error) { console.debug("Remote update check unavailable", error); }
-    }
-    if (!release.latest_version || release.latest_version === release.version) return;
-    const dismissed = sessionStorage.getItem(`lenlu-update-later-${release.latest_version}`);
+    const res = await apiFetch("/api/app-update/check?platform=android", { headers: { "Accept": "application/json" } });
+    if (!res.ok) return;
+    const release = await res.json();
+    const installed = localStorage.getItem("lenlu-installed-version") || release.current_version || "3.1.0";
+    if (!release.latest_version || !release.has_update || release.dismissed || compareSemverClient(release.latest_version, installed) <= 0) return;
+    const dismissed = localStorage.getItem(`lenlu-update-later-${release.latest_version}`);
     if (dismissed) return;
-    document.getElementById("update-version-label").textContent = `CURRENT ${release.version}  ->  AVAILABLE ${release.latest_version}`;
-    document.getElementById("update-version-note").textContent = "A new LENLU DLP release is available. Click DOWNLOAD to fetch and install it inside the app.";
+    document.getElementById("update-version-label").textContent = `CURRENT ${installed}  ->  AVAILABLE ${release.latest_version}`;
+    document.getElementById("update-version-note").textContent = "A new LENLU DLP release is available. Click DOWNLOAD to fetch and install it.";
     const modal = document.getElementById("update-modal");
     modal.classList.remove("hidden");
     document.getElementById("btn-update-now").onclick = () => {
+      localStorage.setItem("lenlu-installed-version", release.latest_version);
       modal.classList.add("hidden");
       downloadAppUpdate();
     };
-    document.getElementById("btn-update-later").onclick = () => { sessionStorage.setItem(`lenlu-update-later-${release.latest_version}`, "1"); modal.classList.add("hidden"); };
+    document.getElementById("btn-update-later").onclick = () => {
+      localStorage.setItem(`lenlu-update-later-${release.latest_version}`, "1");
+      apiFetch("/api/app-update/dismiss", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version: release.latest_version }) }).catch(() => {});
+      modal.classList.add("hidden");
+    };
   } catch (error) {
     console.debug("Update check unavailable", error);
   }
@@ -3136,7 +3121,7 @@ function populateSettingsTab() {
   settingsProxy.value = opts.proxy || '';
   settingsCookies.value = opts.cookiefile || '';
   settingsCookiesBrowser.value = opts.cookiesfrombrowser || '';
-  settingsSponsorblock.value = opts.sponsorblock_remove && opts.sponsorblock_remove.length > 0;
+  settingsSponsorblock.checked = Boolean(opts.sponsorblock_remove && opts.sponsorblock_remove.length > 0);
   settingsMetadata.checked = opts.postprocessors && opts.postprocessors.some(p => p.key === 'FFmpegMetadata');
   settingsThumbnail.checked = opts.writethumbnail === true;
 }

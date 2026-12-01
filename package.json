@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs",
-    "build": "echo 'App ready'"
+    "build": "node --check server.mjs",
+    "lint": "node --check server.mjs"
   }
 }
