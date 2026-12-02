@@ -3,32 +3,32 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>LENLU DLP | Terminal GUI v3.0</title>
+<title>LENLU DLP — Media Terminal</title>
+<link rel="icon" type="image/png" href="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_1a2c36c3.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-/* ═══ THEMES (accent + scene tint) ═══════════════════════════════════ */
-body.theme-dark       { --accent:#ffffff; --accent-ink:#15161b; --accent-rgb:255,255,255; --scene2:rgba(120,150,95,.75); --scene3:rgba(150,110,80,.7); --scene-base:#cdbfae,#a99886 45%,#85766a; }
-body.theme-green      { --accent:#7dffb0; --accent-ink:#04180d; --accent-rgb:125,255,176; --scene2:rgba(60,170,100,.8); --scene3:rgba(60,120,90,.7); --scene-base:#b9cdb9,#8fae96 45%,#5f7d68; }
-body.theme-powershell { --accent:#ffe27a; --accent-ink:#1c1600; --accent-rgb:255,226,122; --scene2:rgba(70,120,200,.75); --scene3:rgba(60,90,170,.7); --scene-base:#aebfdc,#7f95bd 45%,#52689a; }
-body.theme-ubuntu     { --accent:#ff9a5c; --accent-ink:#1f0c00; --accent-rgb:255,154,92; --scene2:rgba(150,70,140,.75); --scene3:rgba(180,80,60,.7); --scene-base:#d4b4c2,#b08098 45%,#7e4f6c; }
-body.theme-matrix     { --accent:#5dff3c; --accent-ink:#031200; --accent-rgb:93,255,60; --scene2:rgba(40,160,40,.8); --scene3:rgba(20,110,40,.75); --scene-base:#a6c4a2,#6f9a6c 45%,#38603a; }
-body.theme-amber      { --accent:#ffc94d; --accent-ink:#1d1300; --accent-rgb:255,201,77; --scene2:rgba(200,130,40,.75); --scene3:rgba(170,100,30,.7); --scene-base:#dcc49c,#b99660 45%,#8c6a3a; }
+/* ═══ THEMES (LENLU Logo Obsidian + Violet Palette) ══════════════════ */
+body.theme-dark       { --accent:#6a48f5; --accent-hi:#a78bfa; --accent-ink:#ffffff; --accent-rgb:124,92,255; --glass:rgba(14,15,24,.72); --glass-strong:rgba(10,11,18,.88); --scene2:rgba(124,92,255,.34); --scene3:rgba(167,139,250,.22); --scene-base:#0b0c12,#121420 50%,#090a10; }
+body.theme-green      { --accent:#18a964; --accent-hi:#7dffb0; --accent-ink:#ffffff; --accent-rgb:125,255,176; --scene2:rgba(60,170,100,.6); --scene3:rgba(40,120,85,.5); --scene-base:#0d1a14,#13271d 45%,#09120e; }
+body.theme-powershell { --accent:#2c6be0; --accent-hi:#9dc2ff; --accent-ink:#ffffff; --accent-rgb:100,160,255; --scene2:rgba(60,120,220,.55); --scene3:rgba(45,80,170,.5); --scene-base:#0b1324,#142240 45%,#090f1c; }
+body.theme-ubuntu     { --accent:#b84592; --accent-hi:#ff9a5c; --accent-ink:#ffffff; --accent-rgb:255,154,92; --scene2:rgba(150,70,140,.55); --scene3:rgba(180,80,60,.45); --scene-base:#1a0e18,#2b1526 45%,#120a10; }
+body.theme-matrix     { --accent:#189e3c; --accent-hi:#5dff3c; --accent-ink:#ffffff; --accent-rgb:93,255,60; --scene2:rgba(40,160,40,.55); --scene3:rgba(20,110,40,.5); --scene-base:#061208,#0c2110 45%,#040a05; }
+body.theme-amber      { --accent:#c27812; --accent-hi:#ffc94d; --accent-ink:#ffffff; --accent-rgb:255,201,77; --scene2:rgba(200,130,40,.5); --scene3:rgba(170,100,30,.45); --scene-base:#1b1308,#2a1e0c 45%,#120c05; }
 
 body {
-  --glass: rgba(56,56,62,.46); --glass-strong: rgba(22,22,26,.66);
-  --card: rgba(255,255,255,.07); --card-hover: rgba(255,255,255,.12);
-  --line: rgba(255,255,255,.15); --line-soft: rgba(255,255,255,.09);
-  --text: #fff; --text-2: rgba(255,255,255,.74); --text-3: rgba(255,255,255,.48);
+  --glass: rgba(14,15,24,.72); --glass-strong: rgba(10,11,18,.88);
+  --card: rgba(255,255,255,.06); --card-hover: rgba(255,255,255,.11);
+  --line: rgba(255,255,255,.14); --line-soft: rgba(255,255,255,.08);
+  --text: #f8fafc; --text-2: rgba(248,250,252,.78); --text-3: rgba(248,250,252,.54);
   --accent-soft: rgba(var(--accent-rgb), .2);
-  /* legacy names used by the existing script / inline styles */
-  --bg-primary: rgba(0,0,0,.34); --bg-secondary: rgba(255,255,255,.06); --bg-tertiary: rgba(255,255,255,.09);
-  --border-color: var(--line); --border-color-active: var(--accent);
+  --bg-primary: rgba(8,9,15,.45); --bg-secondary: rgba(255,255,255,.05); --bg-tertiary: rgba(255,255,255,.09);
+  --border-color: var(--line); --border-color-active: var(--accent-hi, var(--accent));
   --text-primary: var(--text); --text-secondary: var(--text-2); --text-dim: var(--text-3);
-  --accent-color: var(--accent); --accent-glow: rgba(var(--accent-rgb), .28);
-  --alert-color: #ff6b6b; --alert-border: #ff6b6b; --success-color: #5ee6a0; --warning-color: #ffc94d;
-  --r-sm: 10px; --r-md: 16px; --r-lg: 24px; --r-xl: 34px; --tr: .18s ease;
+  --accent-color: var(--accent-hi, var(--accent)); --accent-glow: rgba(var(--accent-rgb), .3);
+  --alert-color: #ff6b7a; --alert-border: #ff6b7a; --success-color: #4ade80; --warning-color: #fbbf24;
+  --r-sm: 10px; --r-md: 16px; --r-lg: 24px; --r-xl: 32px; --tr: .18s ease;
   --mono: 'JetBrains Mono', ui-monospace, monospace; --sans: 'DM Sans', system-ui, sans-serif;
 }
 
@@ -39,84 +39,125 @@ body {
   font-family: var(--sans); font-size: 14px; line-height: 1.55; color: var(--text);
   height: 100vh; height: 100dvh; width: 100vw; overflow: hidden;
   display: flex; justify-content: center; align-items: stretch;
-  padding: 74px 26px 26px 92px; background: #8a7a69;
+  padding: 68px 24px 24px 90px; background: #0b0c12;
 }
 button { font-family: inherit; }
 .hidden { display: none !important; }
 .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .text-center { text-align: center; }
 .w-100 { width: 100%; }
-.text-glow { color: var(--accent); font-weight: 700; }
-.accent-link { color: var(--accent); }
+.text-glow { color: var(--accent-hi, var(--accent)); font-weight: 700; }
+.accent-link { color: var(--accent-hi, var(--accent)); }
 a { color: inherit; }
-::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
-::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.35); background-clip: padding-box; border: 2px solid transparent; }
-select option { background: #26262c; color: #fff; }
+::-webkit-scrollbar-thumb { background: rgba(167,139,250,.24); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(167,139,250,.42); background-clip: padding-box; border: 2px solid transparent; }
+select option { background: #141624; color: #fff; }
+.stats-card-value, .badge-val, .live-clock, .meter-top b, .queue-pos, .terminal-table td, .bar-val, #progress-percent { font-variant-numeric: tabular-nums; }
 
-/* ═══ SCENE (blurred room backdrop) ══════════════════════════════════ */
-.scene { position: fixed; inset: -40px; z-index: 0; filter: blur(26px) saturate(1.1);
-  background:
-    radial-gradient(34% 46% at 10% 34%, rgba(255,247,232,.95), transparent 70%),
-    radial-gradient(22% 40% at 4% 78%, var(--scene2), transparent 72%),
-    radial-gradient(18% 50% at 96% 36%, var(--scene3), transparent 72%),
-    repeating-linear-gradient(0deg, transparent 0 130px, rgba(60,40,25,.28) 132px 140px) ,
-    linear-gradient(120deg, var(--scene-base));
+/* ═══ SCENE (Default LENLU Banner Wallpaper) ═════════════════════════ */
+.scene {
+  position: fixed; inset: -40px; z-index: 0;
+  filter: blur(18px) saturate(1.12);
+  background-color: #0b0c12;
+  background-image:
+    radial-gradient(46% 52% at 18% 24%, var(--scene2), transparent 72%),
+    radial-gradient(38% 48% at 86% 78%, var(--scene3), transparent 72%),
+    url('/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50__3__f4fab637.png');
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+  transition: filter .3s ease, background-image .4s ease;
 }
-.scene::after { content:""; position:absolute; inset:0; background: radial-gradient(70% 70% at 50% 50%, transparent 40%, rgba(0,0,0,.28)); }
+.scene::after {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(75% 75% at 50% 45%, rgba(11,12,18,.34) 30%, rgba(7,8,13,.76) 100%);
+}
+.scene.has-custom-wallpaper { filter: blur(var(--wallpaper-blur, 12px)) saturate(1.1); }
+.scene.has-custom-wallpaper::after { background: radial-gradient(70% 70% at 50% 50%, rgba(0,0,0,.35) 40%, rgba(0,0,0,.68)); }
 
 /* ═══ BROWSER CHROME (decor) ═════════════════════════════════════════ */
 .chrome-back { position: fixed; top: 12px; left: 12px; z-index: 5; width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line);
   background: rgba(15,15,18,.78); backdrop-filter: blur(20px); color: #fff; display: grid; place-items: center; cursor: pointer; transition: var(--tr); }
 .chrome-back:hover { background: rgba(30,30,36,.9); }
-.chrome-back svg, .chrome-bar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.chrome-bar { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 5; width: min(640px, 56vw); height: 42px; border-radius: 999px;
-  background: rgba(70,70,76,.55); backdrop-filter: blur(24px); border: 1px solid var(--line); display: flex; align-items: center; gap: 8px; padding: 0 8px; color: var(--text-2); }
-.chrome-bar .cb { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.1); flex-shrink: 0; }
+.chrome-back svg, .chrome-bar svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.chrome-bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 10; width: min(680px, calc(100vw - 40px)); height: 42px; border-radius: 999px;
+  background: rgba(12,13,22,.22); backdrop-filter: none; -webkit-backdrop-filter: none; border: 1px solid rgba(255,255,255,.14); display: flex; align-items: center; gap: 8px; padding: 0 8px; color: var(--text-2); box-shadow: 0 10px 30px rgba(0,0,0,.25); transition: all .2s ease; }
+.chrome-bar:hover { border-color: rgba(var(--accent-rgb),.4); }
+.chrome-bar .cb { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.08); flex-shrink: 0; }
 .chrome-bar .cb.plain { background: none; }
-.chrome-addr { flex: 1; height: 30px; border-radius: 999px; background: rgba(255,255,255,.1); display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 12px; color: #fff; }
-.chrome-addr svg { width: 12px; height: 12px; }
+.chrome-addr { flex: 1; height: 30px; border-radius: 999px; background: rgba(255,255,255,.06); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11.5px; color: #fff; padding: 0 14px; min-width: 0; }
+.chrome-addr svg { width: 14px; height: 14px; flex-shrink: 0; stroke: var(--accent-hi, var(--accent)); }
+#top-bar-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 11px; }
 
-/* ═══ SIDE RAIL ══════════════════════════════════════════════════════ */
-.rail { position: fixed; left: 14px; top: 50%; transform: translateY(-50%); z-index: 6; width: 54px; padding: 10px 7px; border-radius: 30px;
-  background: rgba(70,70,76,.5); backdrop-filter: blur(28px); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; box-shadow: 0 14px 40px rgba(0,0,0,.25); }
-.rail-btn { width: 40px; height: 40px; border-radius: 50%; border: 0; background: none; color: var(--text-2); display: grid; place-items: center; cursor: pointer; transition: var(--tr); }
-.rail-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.rail-btn:hover { background: rgba(255,255,255,.14); color: #fff; }
-.rail-btn.active { background: rgba(255,255,255,.24); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+/* ═══ SIDE RAIL / MOBILE 5-ICON NAV BAR ══════════════════════════════ */
+.rail { position: fixed; left: 14px; top: 50%; transform: translateY(-50%); z-index: 6; width: 56px; padding: 10px 7px; border-radius: 30px;
+  background: rgba(12,13,22,.24); backdrop-filter: none; -webkit-backdrop-filter: none; border: 1px solid rgba(255,255,255,.14); display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 14px 40px rgba(0,0,0,.28); }
+.rail-scroll { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; }
+.rail-btn { width: 42px; height: 42px; border-radius: 50%; border: 0; background: none; color: var(--text-2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: var(--tr); flex-shrink: 0; }
+.rail-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.rail-btn:hover { background: rgba(255,255,255,.12); color: #fff; }
+.rail-btn.active { background: var(--accent); color: var(--accent-ink); box-shadow: 0 6px 16px rgba(var(--accent-rgb),.36); }
+
+/* Mobile Slide-Out Drawer */
+.mobile-drawer-backdrop {
+  position: fixed; inset: 0; z-index: 9992; background: rgba(6,7,12,.68);
+  backdrop-filter: blur(8px); opacity: 0; pointer-events: none; transition: opacity .22s ease;
+}
+.mobile-drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+.mobile-slider-drawer {
+  position: fixed; top: 0; left: 0; bottom: 0; z-index: 9993;
+  width: min(310px, 84vw); padding: 18px 14px 24px;
+  background: rgba(13,15,24,.96); backdrop-filter: blur(36px);
+  border-right: 1px solid rgba(var(--accent-rgb),.28);
+  box-shadow: 24px 0 60px rgba(0,0,0,.6);
+  display: flex; flex-direction: column; gap: 12px; overflow-y: auto;
+  transform: translateX(-104%); transition: transform .25s cubic-bezier(.22,1,.36,1);
+}
+.mobile-slider-drawer.open { transform: translateX(0); }
+.drawer-brand-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); }
+.drawer-brand-row img { height: 28px; width: auto; object-fit: contain; border-radius: 6px; }
+.drawer-nav-list { display: flex; flex-direction: column; gap: 5px; }
+.drawer-nav-item {
+  width: 100%; min-height: 44px; padding: 9px 12px; border-radius: 14px; border: 1px solid transparent;
+  background: rgba(255,255,255,.04); color: var(--text-2); display: flex; align-items: center; gap: 11px;
+  cursor: pointer; text-align: left; transition: var(--tr); font-size: 13px; font-weight: 600;
+}
+.drawer-nav-item svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.drawer-nav-item:hover { background: rgba(255,255,255,.09); color: #fff; }
+.drawer-nav-item.active { background: rgba(var(--accent-rgb),.22); border-color: rgba(var(--accent-rgb),.5); color: #fff; }
+.drawer-nav-item small { display: block; font-size: 10.5px; font-weight: 400; color: var(--text-3); }
 
 /* ═══ WINDOW ═════════════════════════════════════════════════════════ */
 .terminal-container { position: relative; z-index: 2; flex: 1; max-width: 1480px; min-width: 0; border-radius: var(--r-xl);
-  background: var(--glass); backdrop-filter: blur(44px) saturate(1.35); -webkit-backdrop-filter: blur(44px) saturate(1.35);
-  border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.14);
+  background: rgba(11,12,18,.18); backdrop-filter: none; -webkit-backdrop-filter: none;
+  border: 1px solid rgba(255,255,255,.14); box-shadow: 0 30px 80px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.1);
   display: flex; flex-direction: column; overflow: hidden; }
 
 /* top bar */
-.terminal-header { padding: 16px 20px 6px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
-.top-row { display: flex; align-items: center; gap: 14px; }
-.search-box { display: flex; align-items: center; gap: 9px; width: 230px; flex-shrink: 0; height: 38px; padding: 0 14px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid var(--line-soft); }
+.terminal-header { padding: 12px 18px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom: 1px solid rgba(255,255,255,.1); }
+.top-row { display: flex; align-items: center; gap: 10px; }
+.brand-slider-btn {
+  display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 3px 10px 3px 4px;
+  border-radius: 12px; border: 1px solid rgba(var(--accent-rgb),.32); background: rgba(15,16,24,.88);
+  cursor: pointer; flex-shrink: 0; transition: var(--tr); color: #fff;
+}
+.brand-slider-btn:hover { border-color: var(--accent-hi, var(--accent)); background: rgba(24,26,38,.95); }
+.brand-icon-img { width: 30px; height: 30px; border-radius: 9px; object-fit: cover; display: block; flex-shrink: 0; }
+.brand-wordmark-img { height: 22px; width: auto; object-fit: contain; display: block; border-radius: 4px; }
+.search-box { display: flex; align-items: center; gap: 8px; width: 210px; flex-shrink: 0; height: 38px; padding: 0 13px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid var(--line-soft); }
 .search-box svg { width: 15px; height: 15px; fill: none; stroke: var(--text-3); stroke-width: 2; stroke-linecap: round; }
 .search-box input { all: unset; flex: 1; min-width: 0; font-size: 13px; color: #fff; }
 .search-box input::placeholder { color: var(--text-3); }
 .pill-nav { flex: 1; min-width: 0; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .pill-nav::-webkit-scrollbar { display: none; }
-.pill { position: relative; border: 0; background: none; color: var(--text-2); font-size: 13px; font-weight: 500; padding: 9px 16px; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: var(--tr); display: inline-flex; align-items: center; gap: 7px; }
+.pill { position: relative; border: 0; background: none; color: var(--text-2); font-size: 13px; font-weight: 500; padding: 8px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: var(--tr); display: inline-flex; align-items: center; gap: 7px; }
 .pill:hover { background: rgba(255,255,255,.1); color: #fff; }
-.pill.active { background: var(--accent-soft); color: #fff; box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .28); }
-body:not(.theme-dark) .pill.active { color: var(--accent); }
+.pill.active { background: var(--accent); color: var(--accent-ink); box-shadow: 0 4px 16px rgba(var(--accent-rgb),.32); }
 .nav-badge { background: var(--accent); color: var(--accent-ink); border-radius: 10px; font-size: 10px; font-weight: 800; padding: 0 6px; min-width: 18px; line-height: 17px; text-align: center; }
-.bell { position: relative; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line-soft); background: rgba(255,255,255,.1); color: #fff; display: grid; place-items: center; cursor: pointer; flex-shrink: 0; transition: var(--tr); }
-.bell:hover { background: rgba(255,255,255,.18); }
+.bell { position: relative; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line-soft); background: rgba(255,255,255,.08); color: #fff; display: grid; place-items: center; cursor: pointer; flex-shrink: 0; transition: var(--tr); }
+.bell:hover { background: rgba(255,255,255,.16); border-color: rgba(var(--accent-rgb),.4); }
 .bell svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.bell::after { content:""; position:absolute; top: 7px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: #3ddc84; box-shadow: 0 0 8px #3ddc84; border: 1.5px solid rgba(40,40,44,.9); }
-.profile { display: flex; align-items: center; gap: 9px; height: 40px; padding: 0 12px 0 5px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid var(--line-soft); text-decoration: none; flex-shrink: 0; transition: var(--tr); }
-.profile:hover { background: rgba(255,255,255,.17); }
-.avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; color: #fff; background: linear-gradient(135deg,#7c5cff,#d45cff); }
-.profile-text { display: flex; flex-direction: column; line-height: 1.15; }
-.profile-text b { font-size: 12px; font-weight: 600; }
-.profile-text small { font-size: 10px; color: var(--text-3); }
-.profile svg { width: 14px; height: 14px; fill: none; stroke: var(--text-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bell::after { content:""; position:absolute; top: 7px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; border: 1.5px solid #0e1017; }
 
 /* status strip */
 .status-strip { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 11px; }
@@ -132,7 +173,7 @@ body:not(.theme-dark) .pill.active { color: var(--accent); }
 /* main grid */
 .terminal-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px minmax(0,1fr); gap: 18px; padding: 8px 18px 18px; }
 .terminal-sidebar { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; padding-right: 2px; }
-.side-card { background: rgba(255,255,255,.075); border: 1px solid var(--line-soft); border-radius: 22px; padding: 14px 12px; backdrop-filter: blur(14px); }
+.side-card { background: rgba(12,13,22,.22); border: 1px solid rgba(255,255,255,.13); border-radius: 22px; padding: 14px 12px; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .side-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-2); padding: 0 6px 10px; }
 .side-head span:first-child { display: inline-flex; align-items: center; gap: 7px; }
 .side-head svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -167,58 +208,103 @@ body:not(.theme-dark) .pill.active { color: var(--accent); }
 .section-head h3 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
 .section-head span { font-size: 11px; padding: 4px 11px; border-radius: 999px; background: rgba(255,255,255,.12); color: var(--text-2); }
 
-/* ═══ HERO ═══════════════════════════════════════════════════════════ */
-.hero { position: relative; min-height: 290px; border-radius: 26px; overflow: hidden; margin-bottom: 4px; border: 1px solid var(--line-soft);
-  background:
-    radial-gradient(40% 70% at 80% 40%, rgba(var(--accent-rgb), .10), transparent 70%),
-    repeating-linear-gradient(90deg, transparent 0 70px, rgba(255,255,255,.035) 71px 72px),
-    linear-gradient(100deg, #07080c 0%, #11151e 55%, #0a0c12 100%);
-  display: grid; grid-template-columns: minmax(0,1.25fr) minmax(200px,.75fr); align-items: center; }
-.hero::before { content:""; position:absolute; inset:0; background: radial-gradient(60% 90% at 10% 100%, rgba(0,0,0,.65), transparent 70%); pointer-events: none; }
-.hero-copy { position: relative; z-index: 2; padding: 28px 0 28px 32px; }
-.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-.chips span { font-size: 10.5px; padding: 4px 11px; border-radius: 999px; background: rgba(255,255,255,.12); color: var(--text-2); border: 1px solid var(--line-soft); }
-.hero h2 { font-size: clamp(24px,2.6vw,32px); font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
-.hero-author { margin: 8px 0 6px; font-size: 14px; font-weight: 600; }
-.hero-desc { color: var(--text-3); font-size: 12.5px; max-width: 46ch; margin-bottom: 16px; }
+/* ═══ HERO (Reduced opacity when video thumbnail is fetched) ═════════ */
+.hero {
+  position: relative; min-height: 276px; border-radius: 26px; overflow: hidden; margin-bottom: 4px;
+  border: 1px solid rgba(255,255,255,.14);
+  background: rgba(12,13,22,.22);
+  display: grid; grid-template-columns: minmax(0,1.25fr) minmax(200px,.75fr); align-items: center;
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+  transition: background-image .35s ease, border-color .3s ease, box-shadow .3s ease;
+}
+.hero::before {
+  content:""; position:absolute; inset:0; z-index: 1; pointer-events: none;
+  background: radial-gradient(60% 90% at 10% 100%, rgba(7,8,14,.28), transparent 70%);
+  transition: background .3s ease, opacity .3s ease;
+}
+.hero.has-thumbnail {
+  border-color: rgba(var(--accent-rgb), .48);
+  box-shadow: 0 18px 46px rgba(0,0,0,.45);
+}
+.hero.has-thumbnail::before {
+  background: linear-gradient(96deg, rgba(10,11,18,.52) 0%, rgba(12,14,22,.30) 54%, rgba(10,11,18,.14) 100%);
+}
+.hero.has-thumbnail .hero-copy { text-shadow: 0 1px 10px rgba(0,0,0,.78); }
+.hero.has-thumbnail .hero-desc { color: rgba(248,250,252,.88); }
+.hero.has-thumbnail .input-action-group input { background: rgba(11,12,18,.48); }
+.hero.has-thumbnail .hero-art { opacity: .55; transition: opacity .25s ease; }
+.hero-copy, .hero-art, .hero-arrows { position: relative; z-index: 2; }
+.hero-copy { padding: 26px 0 26px 30px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.chips span { font-size: 10.5px; padding: 4px 11px; border-radius: 999px; background: rgba(255,255,255,.08); color: var(--text-2); border: 1px solid rgba(255,255,255,.14); }
+.hero h2 { font-size: clamp(23px,2.5vw,31px); font-weight: 700; letter-spacing: -.03em; line-height: 1.12; }
+.hero-author { margin: 7px 0 6px; font-size: 13.5px; font-weight: 600; color: var(--accent-hi, var(--accent)); }
+.hero-desc { color: var(--text-2); font-size: 12.5px; max-width: 48ch; margin-bottom: 16px; }
 .hero .form-group { margin: 0; gap: 8px; }
 .hero .form-group > label { display: none; }
 .hero .input-action-group { flex-wrap: wrap; gap: 9px; }
-.hero .input-action-group input { flex: 1 1 100%; min-width: 0; height: 44px; border-radius: 999px; padding: 0 18px; background: rgba(255,255,255,.1); border-color: var(--line); }
-.hero-art { position: relative; z-index: 2; display: grid; place-items: center; padding: 20px 28px 20px 0; perspective: 900px; }
-.book { position: relative; width: 190px; height: 250px; border-radius: 6px 10px 10px 6px; transform: rotateY(-16deg) rotateX(2deg); transform-style: preserve-3d;
-  background: linear-gradient(145deg,#2b2e37 0%,#12141a 70%); border: 1px solid rgba(255,255,255,.16);
-  box-shadow: -18px 22px 40px rgba(0,0,0,.65), 0 0 60px rgba(var(--accent-rgb),.08), inset 0 0 0 6px rgba(0,0,0,.25), inset 4px 0 0 rgba(255,255,255,.06);
-  display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 30px 14px 22px; }
-.book-title { text-align: center; font-weight: 600; letter-spacing: .2em; line-height: 1.35; font-size: 19px; color: rgba(255,255,255,.88); text-shadow: 0 0 14px rgba(255,255,255,.18); }
-.book-ring { width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle,#000 0 48%,rgba(var(--accent-rgb),.5) 52%,transparent 70%); border: 1px solid rgba(255,255,255,.35); box-shadow: 0 0 24px rgba(var(--accent-rgb),.35), inset 0 0 14px rgba(0,0,0,.9); }
-.book-sub { font-size: 8.5px; letter-spacing: .3em; color: var(--text-3); }
+.hero .input-action-group input { flex: 1 1 100%; min-width: 0; height: 44px; border-radius: 999px; padding: 0 18px; background: rgba(255,255,255,.09); border-color: var(--line); }
+.hero-art { display: grid; place-items: center; padding: 18px 26px 18px 0; perspective: 900px; }
+.book {
+  position: relative; width: 184px; height: 236px; border-radius: 18px; transform: rotateY(-14deg) rotateX(2deg); transform-style: preserve-3d;
+  background: linear-gradient(145deg,#191b2b 0%,#0d0e16 78%); border: 1px solid rgba(var(--accent-rgb),.36);
+  box-shadow: -16px 20px 40px rgba(0,0,0,.62), 0 0 54px rgba(var(--accent-rgb),.18), inset 0 1px 0 rgba(255,255,255,.12);
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 24px 14px 20px;
+}
+.book-title { text-align: center; font-weight: 700; letter-spacing: .18em; line-height: 1.3; font-size: 17px; color: #fff; }
+.book-ring {
+  width: 78px; height: 78px; border-radius: 20px; padding: 4px;
+  background: #0f1018; border: 1px solid rgba(var(--accent-rgb),.5);
+  box-shadow: 0 0 28px rgba(var(--accent-rgb),.42); display: grid; place-items: center; overflow: hidden;
+}
+.book-ring img { width: 100%; height: 100%; object-fit: cover; border-radius: 15px; display: block; }
+.book-sub { font-size: 8.5px; letter-spacing: .28em; color: var(--accent-hi, var(--accent)); font-weight: 600; }
 .hero-arrows { position: absolute; right: 16px; bottom: 16px; z-index: 3; display: flex; gap: 8px; }
-.hero-arrow { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: rgba(255,255,255,.12); color: #fff; display: grid; place-items: center; cursor: pointer; transition: var(--tr); }
-.hero-arrow:hover { background: rgba(255,255,255,.24); }
+.hero-arrow { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: rgba(15,16,24,.7); color: #fff; display: grid; place-items: center; cursor: pointer; transition: var(--tr); backdrop-filter: blur(8px); }
+.hero-arrow:hover { background: var(--accent); border-color: var(--accent); }
 .hero-arrow svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
-/* preset cards (book-card style) */
-.preset-row { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; }
-.preset-card { position: relative; height: 230px; border-radius: 20px; overflow: hidden; border: 1px solid var(--line-soft); cursor: pointer; text-align: left; color: #fff; padding: 0; transition: var(--tr); background: #111; }
-.preset-card:hover { transform: translateY(-4px); border-color: rgba(255,255,255,.3); }
-.preset-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 14px 34px rgba(0,0,0,.4); }
-.preset-cover { position: absolute; inset: 0; }
-.p1 .preset-cover { background: radial-gradient(60% 40% at 50% 38%, rgba(255,170,60,.55), transparent 70%), linear-gradient(170deg,#3a2210,#0b0705); }
-.p2 .preset-cover { background: radial-gradient(60% 40% at 50% 38%, rgba(90,200,120,.45), transparent 70%), linear-gradient(170deg,#12301c,#050d08); }
-.p3 .preset-cover { background: radial-gradient(60% 40% at 50% 38%, rgba(190,190,205,.4), transparent 70%), linear-gradient(170deg,#2b2d35,#0a0a0d); }
-.p4 .preset-cover { background: radial-gradient(60% 40% at 50% 38%, rgba(240,90,90,.5), transparent 70%), linear-gradient(170deg,#4a1b1b,#0d0505); }
-.p5 .preset-cover { background: radial-gradient(60% 40% at 50% 38%, rgba(100,150,255,.5), transparent 70%), linear-gradient(170deg,#172448,#05070f); }
-.preset-glyph { position: absolute; top: 34px; left: 0; right: 0; text-align: center; font-size: 38px; opacity: .9; text-shadow: 0 6px 20px rgba(0,0,0,.6); }
-.preset-dots { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; background: rgba(0,0,0,.45); display: grid; place-items: center; font-size: 12px; backdrop-filter: blur(8px); }
-.preset-tag { position: absolute; left: 12px; bottom: 62px; font-size: 10px; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.16); backdrop-filter: blur(8px); }
-.preset-info { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 12px 12px; background: linear-gradient(0deg, rgba(0,0,0,.85), transparent); display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; }
-.preset-info b { display: block; font-size: 13px; font-weight: 600; }
-.preset-info small { font-size: 10.5px; color: var(--text-3); }
-.preset-check { width: 28px; height: 28px; border-radius: 50%; background: #fff; color: #111; display: grid; place-items: center; font-size: 12px; flex-shrink: 0; }
+/* ═══ DOWNLOADED LOCAL FILES PLAYER GRID (#preset-row) ═══════════════ */
+.preset-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 12px; }
+.local-media-card {
+  position: relative; height: 215px; border-radius: 20px; overflow: hidden;
+  border: 1px solid rgba(255,255,255,.14); cursor: pointer; text-align: left; color: #fff; padding: 0;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+  background: rgba(12,13,22,.28);
+  display: flex; flex-direction: column;
+}
+.local-media-card:hover { transform: translateY(-4px); border-color: rgba(var(--accent-rgb),.55); box-shadow: 0 14px 32px rgba(0,0,0,.42); }
+.local-media-card.playing { border-color: var(--accent-hi, var(--accent)); box-shadow: 0 0 0 1px var(--accent-hi, var(--accent)), 0 16px 36px rgba(var(--accent-rgb),.28); }
+.local-media-thumb { position: absolute; inset: 0; background: #0c0d16; overflow: hidden; }
+.local-media-thumb img, .local-media-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .88; transition: transform .35s ease, opacity .25s ease; }
+.local-media-card:hover .local-media-thumb img, .local-media-card:hover .local-media-thumb video { transform: scale(1.05); opacity: 1; }
+.local-media-thumb.is-audio { background: radial-gradient(circle at 50% 34%, rgba(var(--accent-rgb),.46), transparent 65%), linear-gradient(165deg, #1a1b2e 0%, #0b0c14 100%); display: grid; place-items: center; }
+.local-audio-disc { width: 68px; height: 68px; border-radius: 20px; margin-bottom: 34px; background: rgba(11,12,18,.82); border: 1px solid rgba(var(--accent-rgb),.48); box-shadow: 0 10px 28px rgba(var(--accent-rgb),.32); display: grid; place-items: center; position: relative; overflow: hidden; }
+.local-audio-disc img { width: 46px; height: 46px; object-fit: cover; border-radius: 12px; opacity: .95; }
+.local-media-scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(8,9,15,.35) 0%, rgba(8,9,15,.08) 40%, rgba(8,9,15,.92) 100%); }
+.local-media-top { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 10px 11px; }
+.local-media-kind { font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: .05em; padding: 3px 9px; border-radius: 999px; background: rgba(11,12,18,.74); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(8px); }
+.local-media-kind.audio { color: var(--accent-hi, var(--accent)); border-color: rgba(var(--accent-rgb),.45); }
+.local-media-size { font-family: var(--mono); font-size: 10px; color: var(--text-2); padding: 2px 8px; border-radius: 999px; background: rgba(11,12,18,.72); backdrop-filter: blur(8px); }
+.local-media-footer { position: relative; z-index: 2; margin-top: auto; padding: 12px; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.local-media-meta { min-width: 0; flex: 1; }
+.local-media-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; font-weight: 600; line-height: 1.25; color: #fff; margin-bottom: 3px; }
+.local-media-sub { font-size: 10.5px; color: var(--text-3); font-family: var(--mono); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.local-media-play { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-size: 13px; font-weight: 700; box-shadow: 0 6px 16px rgba(var(--accent-rgb),.45); }
+.local-media-empty { grid-column: 1 / -1; text-align: center; padding: 26px 18px; border-radius: 20px; border: 1px dashed var(--line); background: rgba(11,12,18,.2); color: var(--text-3); font-size: 12.5px; }
+.inline-local-player { margin-top: 14px; border-radius: 22px; padding: 16px; background: rgba(12,14,24,.32); border: 1px solid rgba(var(--accent-rgb),.38); box-shadow: 0 18px 44px rgba(0,0,0,.32); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.inline-player-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.inline-player-meta { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.inline-player-thumb { width: 44px; height: 44px; border-radius: 11px; object-fit: cover; flex-shrink: 0; border: 1px solid var(--line-soft); background: #0f1018; }
+.inline-player-title { font-size: 13.5px; font-weight: 600; color: #fff; }
+.inline-player-sub { font-size: 11px; color: var(--accent-hi, var(--accent)); font-family: var(--mono); }
+.inline-player-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.inline-media-box { border-radius: 16px; overflow: hidden; background: #05060b; border: 1px solid var(--line-soft); }
+.inline-media-box video { width: 100%; max-height: 360px; display: block; outline: none; }
+.inline-media-box audio { width: 100%; display: block; padding: 14px; background: rgba(14,16,26,.95); outline: none; }
 
 /* ═══ CARDS / FORMS ══════════════════════════════════════════════════ */
-.card-border { background: rgba(255,255,255,.07); border: 1px solid var(--line-soft); border-radius: 22px; padding: 20px; margin-bottom: 16px; transition: var(--tr); backdrop-filter: blur(10px); }
+.card-border { background: rgba(12,13,22,.22); border: 1px solid rgba(255,255,255,.13); border-radius: 22px; padding: 20px; margin-bottom: 16px; transition: var(--tr); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .card-border:hover { border-color: rgba(255,255,255,.22); }
 .card-header { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px dashed var(--line); font-weight: 600; }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap: 16px; }
@@ -260,10 +346,10 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
 .checkbox-group { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
 
 /* ═══ METADATA CARD ══════════════════════════════════════════════════ */
-.metadata-card { display: flex; gap: 20px; flex-wrap: wrap; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.22); border-radius: 24px; padding: 20px; margin: 18px 0 4px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.metadata-card { display: flex; gap: 20px; flex-wrap: wrap; background: rgba(12,13,22,.24); border: 1px solid rgba(255,255,255,.18); border-radius: 24px; padding: 20px; margin: 18px 0 4px; box-shadow: 0 20px 50px rgba(0,0,0,.25); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .meta-thumbnail-column { display: flex; flex-direction: column; gap: 10px; width: 260px; max-width: 100%; flex-shrink: 0; }
 .meta-thumbnail-wrapper { width: 100%; aspect-ratio: 16/9; border-radius: 16px; overflow: hidden; background: #05070b; border: 1px solid var(--line-soft); cursor: pointer; display: flex; align-items: center; justify-content: center; }
-.meta-thumbnail-wrapper img { width: 100%; height: 100%; object-fit: contain; transition: transform .3s ease; display: block; }
+.meta-thumbnail-wrapper img { width: 100%; height: 100%; object-fit: contain; transition: transform .3s ease; display: block; opacity: 1; }
 .meta-thumbnail-wrapper:hover img { transform: scale(1.04); }
 .thumbnail-download-actions { display: flex; gap: 7px; }
 .thumbnail-download-actions button { flex: 1; text-align: center; padding: 8px 6px; }
@@ -283,6 +369,22 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
 .terminal-table tbody tr:hover { background: rgba(255,255,255,.07); }
 .best-stream-row { background: rgba(255,255,255,.05); }
 .best-badge { border: 1px solid var(--accent); color: var(--accent); padding: 1px 6px; font-size: 8px; border-radius: 999px; margin-left: 5px; font-weight: 700; }
+#library-local-container .library-static-list { overflow-x: hidden; overflow-y: visible; max-height: none; width: 100%; background: rgba(12,13,22,.22); border-radius: 18px; border: 1px solid var(--line-soft); }
+#library-local-container .library-static-list .terminal-table,
+#library-local-container .library-static-list .terminal-table tbody { display: block; width: 100%; min-width: 0; }
+#library-local-container .library-static-list .terminal-table thead { display: none; }
+#library-local-container .library-static-list .terminal-table tbody tr { display: flex; flex-direction: column; gap: 8px; padding: 13px 15px; border-bottom: 1px solid var(--line-soft); width: 100%; box-sizing: border-box; }
+#library-local-container .library-static-list .terminal-table tbody tr:last-child { border-bottom: none; }
+#library-local-container .library-static-list .terminal-table td { display: block; padding: 0; border: none; width: 100%; min-width: 0; }
+#library-local-container .library-static-list .terminal-table td.lib-row-title { font-weight: 600; font-size: 13px; line-height: 1.4; color: var(--text-primary); word-break: break-word; overflow-wrap: anywhere; }
+#library-local-container .library-static-list .terminal-table td.lib-row-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+#library-local-container .lib-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 11px; color: var(--text-2); font-family: var(--mono); min-width: 0; }
+#library-local-container .lib-sep { opacity: .5; }
+#library-local-container .lib-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+#library-local-container .lib-actions .terminal-btn-compact { min-height: 32px; padding: 5px 12px; }
+#library-local-container .lib-del-btn { color: var(--alert-color); border-color: var(--alert-color); }
+#library-local-container .library-static-list .terminal-table td.lib-row-empty { text-align: center; padding: 22px 12px; font-size: 12px; color: var(--text-dim); }
+
 .matrix-info-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 9px; margin-bottom: 14px; font-size: 13px; font-weight: 600; padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
 .matrix-toolbar { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
 .matrix-toolbar input { flex: 1; min-width: 200px; }
@@ -344,13 +446,13 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
 
 /* ═══ STATS ══════════════════════════════════════════════════════════ */
 .stats-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(170px,1fr)); gap: 14px; margin-bottom: 20px; }
-.stats-card { background: rgba(255,255,255,.07); border: 1px solid var(--line-soft); border-radius: 20px; padding: 18px; transition: var(--tr); }
+.stats-card { background: rgba(12,13,22,.22); border: 1px solid rgba(255,255,255,.13); border-radius: 20px; padding: 18px; transition: var(--tr); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .stats-card:hover { border-color: rgba(255,255,255,.28); transform: translateY(-2px); }
 .stats-card-label { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; font-weight: 700; color: var(--text-3); margin-bottom: 8px; font-family: var(--mono); }
 .stats-card-value { font-size: 32px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
 .stats-card-value .unit { font-size: 14px; color: var(--accent); margin-left: 3px; }
 .stats-card-sub { font-size: 11px; color: var(--text-3); margin-top: 7px; }
-.stats-bar-chart { background: rgba(255,255,255,.07); border: 1px solid var(--line-soft); border-radius: 20px; padding: 18px; margin-bottom: 16px; }
+.stats-bar-chart { background: rgba(12,13,22,.22); border: 1px solid rgba(255,255,255,.13); border-radius: 20px; padding: 18px; margin-bottom: 16px; backdrop-filter: none; -webkit-backdrop-filter: none; }
 .stats-chart-title { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: var(--text-2); margin-bottom: 14px; }
 .bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 9px; font-size: 11.5px; }
 .bar-label { width: 70px; text-align: right; color: var(--text-3); flex-shrink: 0; }
@@ -434,183 +536,96 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
 .toast-close { cursor: pointer; color: var(--text-3); font-size: 13px; flex-shrink: 0; }
 .toast-close:hover { color: #fff; }
 
-/* ═══ WALLPAPER & TOP BAR EXTENSIONS ═══════════════════════════════ */
-.scene {
-  position: fixed; inset: -40px; z-index: 0; filter: blur(26px) saturate(1.1);
-  background:
-    radial-gradient(34% 46% at 10% 34%, rgba(255,247,232,.95), transparent 70%),
-    radial-gradient(22% 40% at 4% 78%, var(--scene2), transparent 72%),
-    radial-gradient(18% 50% at 96% 36%, var(--scene3), transparent 72%),
-    repeating-linear-gradient(0deg, transparent 0 130px, rgba(60,40,25,.28) 132px 140px),
-    linear-gradient(120deg, var(--scene-base));
-  background-size: cover; background-position: center; background-repeat: no-repeat;
-  transition: filter .3s ease, background-image .4s ease;
-}
-.scene.has-custom-wallpaper {
-  filter: blur(var(--wallpaper-blur, 12px)) saturate(1.1);
-}
-.scene.has-custom-wallpaper::after {
-  content: ""; position: absolute; inset: 0;
-  background: radial-gradient(70% 70% at 50% 50%, rgba(0,0,0,.35) 40%, rgba(0,0,0,.68));
-}
-.chrome-bar {
-  position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 10;
-  width: min(680px, calc(100vw - 40px)); height: 42px; border-radius: 999px;
-  background: rgba(38,38,44,.68); backdrop-filter: blur(28px); border: 1px solid var(--line);
-  display: flex; align-items: center; gap: 8px; padding: 0 8px; color: var(--text-2);
-  box-shadow: 0 10px 30px rgba(0,0,0,.28); transition: all .2s ease;
-}
-.chrome-bar:hover { border-color: rgba(255,255,255,.3); }
-.chrome-addr {
-  flex: 1; height: 30px; border-radius: 999px; background: rgba(255,255,255,.12);
-  display: flex; align-items: center; justify-content: center; gap: 8px;
-  font-size: 11.5px; color: #fff; padding: 0 14px; min-width: 0;
-  transition: color .2s ease, background-color .2s ease;
-}
-.chrome-addr svg { width: 14px; height: 14px; flex-shrink: 0; stroke: var(--accent); }
-#top-bar-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 11px; }
-
-/* Compact Status Bar Header */
-.terminal-header {
-  padding: 10px 18px 4px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
-}
-.top-row { display: flex; align-items: center; gap: 10px; }
-.status-strip {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 10.5px;
-  padding: 0; min-height: 24px;
-}
-.stat-badge {
-  display: inline-flex; align-items: center; gap: 5px; padding: 2.5px 8px; border-radius: 999px;
-  background: rgba(0,0,0,.24); border: 1px solid var(--line-soft); font-size: 10px;
-}
-.auto-connect-badge {
-  display: inline-flex; align-items: center; gap: 5px; padding: 2.5px 8px; border-radius: 999px;
-  background: var(--accent-soft); border: 1px solid rgba(var(--accent-rgb),.3); color: var(--accent);
-  font-family: var(--mono); font-size: 9.5px;
-}
-.terminal-btn-compact {
-  font-size: 10px; padding: 4px 10px; border-radius: 999px;
-}
-
-/* Hero thumbnail background display */
-.hero {
-  position: relative; min-height: 280px; border-radius: 26px; overflow: hidden; margin-bottom: 4px;
-  border: 1px solid var(--line-soft);
-  background:
-    radial-gradient(40% 70% at 80% 40%, rgba(var(--accent-rgb), .10), transparent 70%),
-    repeating-linear-gradient(90deg, transparent 0 70px, rgba(255,255,255,.035) 71px 72px),
-    linear-gradient(100deg, #07080c 0%, #11151e 55%, #0a0c12 100%);
-  display: grid; grid-template-columns: minmax(0,1.25fr) minmax(200px,.75fr); align-items: center;
-  transition: background-image .4s ease, border-color .3s ease;
-  background-size: cover; background-position: center;
-}
-.hero.has-thumbnail {
-  border-color: rgba(var(--accent-rgb), .35);
-  box-shadow: 0 16px 40px rgba(0,0,0,.45);
-}
-.hero.has-thumbnail::before {
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(90deg, rgba(7, 8, 12, 0.94) 0%, rgba(14, 18, 25, 0.88) 55%, rgba(10, 12, 18, 0.74) 100%);
-  z-index: 1; pointer-events: none;
-}
-.hero-copy, .hero-art, .hero-arrows { position: relative; z-index: 2; }
-
-/* ═══ RESPONSIVE ═════════════════════════════════════════════════════ */
+/* ═══ RESPONSIVE / MOBILE SLIDER NAV & ALIGNMENT ════════════════════ */
 @media (max-width: 1200px) {
-  body { padding: 68px 18px 18px 84px; }
+  body { padding: 66px 16px 16px 82px; }
   .terminal-main { grid-template-columns: 210px minmax(0,1fr); }
-  .search-box { width: 170px; }
-  .preset-row { grid-template-columns: repeat(3, minmax(0,1fr)); }
-  .profile-text { display: none; }
+  .search-box { width: 160px; }
+  .brand-wordmark-img { display: none; }
 }
 @media (max-width: 900px) {
   body { padding: 0 !important; overflow: hidden; }
   .chrome-bar { display: none; }
   .terminal-container { border-radius: 0; border: 0; width: 100vw; height: 100dvh; display: flex; flex-direction: column; }
-  .terminal-header { padding: 10px 12px 4px; flex-shrink: 0; }
-  .top-row { gap: 8px; }
+  .terminal-header { padding: 10px 14px; gap: 6px; flex-shrink: 0; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .top-row { gap: 8px; justify-content: space-between; }
+  .brand-slider-btn { height: 40px; padding: 3px 10px 3px 4px; }
+  .brand-wordmark-img { display: block; height: 20px; }
   .search-box { display: none; }
-  .pill-nav { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 2px 0; }
-  .pill { padding: 7px 13px; font-size: 12px; }
-  .profile { padding: 0 8px 0 4px; height: 34px; }
-  .avatar { width: 26px; height: 26px; font-size: 11px; }
-  .status-strip { padding: 2px 0; gap: 5px; flex-wrap: wrap; }
-  .stat-badge { padding: 2px 7px; font-size: 9.5px; }
-  .auto-connect-badge { padding: 2px 7px; font-size: 9px; }
-  .terminal-btn-compact { padding: 3px 8px; font-size: 9.5px; }
-  .live-clock { display: none; }
-  
-  .terminal-main {
-    flex: 1; min-height: 0; display: block; overflow: hidden; position: relative; padding: 0;
-  }
-  .terminal-sidebar { display: none; }
-  .terminal-content {
-    height: 100%; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
-    padding: 12px 14px 110px;
-  }
-  
-  .hero {
-    grid-template-columns: 1fr; min-height: auto; border-radius: 20px;
-  }
-  .hero-art { display: none; }
-  .hero-copy { padding: 18px 16px; }
-  .hero h2 { font-size: 21px; line-height: 1.15; }
-  .hero-desc { font-size: 12px; margin-bottom: 12px; }
-  .hero .input-action-group { flex-direction: column; gap: 8px; }
-  .hero .input-action-group input { width: 100%; height: 40px; font-size: 13px; border-radius: 12px; }
-  .hero .input-action-group .terminal-btn { width: 100%; height: 38px; justify-content: center; }
-  
-  .preset-row { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
-  .preset-card { height: 165px; border-radius: 16px; }
-  .preset-glyph { font-size: 26px; top: 22px; }
-  .preset-tag { bottom: 50px; font-size: 9.5px; padding: 2px 8px; }
-  .preset-info { padding: 8px 10px; }
-  .preset-info b { font-size: 12px; }
-  .preset-info small { font-size: 9.5px; }
-  .preset-check { width: 24px; height: 24px; font-size: 11px; }
+  .pill-nav { display: none; }
 
-  .metadata-card { flex-direction: column; padding: 14px; border-radius: 18px; gap: 12px; }
+  .terminal-main { flex: 1; min-height: 0; display: block; overflow: hidden; position: relative; padding: 0; }
+  .terminal-sidebar { display: none; }
+  .terminal-content { height: 100%; min-height: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 12px 12px 96px; }
+
+  .hero { grid-template-columns: 1fr; min-height: auto; border-radius: 22px; }
+  .hero-art { display: none; }
+  .hero-copy { padding: 18px 16px 16px; }
+  .hero h2 { font-size: 21px; line-height: 1.15; }
+  .hero-desc { font-size: 12.5px; margin-bottom: 14px; }
+  .hero-arrows { position: static; padding: 0 16px 14px; justify-content: flex-end; }
+  .hero .input-action-group { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .hero .input-action-group input { grid-column: 1 / -1; width: 100%; height: 44px; font-size: 13.5px; border-radius: 14px; }
+  #btn-fetch { grid-column: 1 / -1; width: 100%; height: 44px; }
+  #btn-paste-url, #btn-clear-url { width: 100%; height: 42px; padding: 0 10px; font-size: 11.5px; }
+
+  .preset-row { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+  .local-media-card { height: 182px; border-radius: 18px; }
+  .local-media-name { font-size: 12px; }
+  .local-media-play { width: 30px; height: 30px; font-size: 11px; }
+  .inline-local-player { padding: 12px; border-radius: 18px; }
+
+  .metadata-card { flex-direction: column; padding: 14px; border-radius: 20px; gap: 12px; }
   .meta-thumbnail-column { width: 100%; }
+  .meta-details { min-width: 0; }
   .meta-row { flex-direction: column; align-items: flex-start; gap: 4px; }
   .meta-label { width: 100%; font-size: 10px; }
-  .meta-value { width: 100%; font-size: 12px; }
-  .action-buttons { display: flex; flex-direction: column; gap: 8px; }
-  .action-buttons .terminal-btn { width: 100%; height: 38px; justify-content: center; }
-  
-  .table-container { border-radius: 14px; overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; }
-  .terminal-table { min-width: 580px; font-size: 11px; }
+  .meta-value { width: 100%; font-size: 12.5px; }
+  .action-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .action-buttons .terminal-btn:first-child { grid-column: 1 / -1; }
+  .action-buttons .terminal-btn { width: 100%; height: 42px; padding: 0 10px; font-size: 11px; }
+
+  .table-container { border-radius: 16px; overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; }
+  .terminal-table { min-width: 560px; font-size: 11.5px; }
   .terminal-table th, .terminal-table td { padding: 9px 10px; }
-  
+
   .rail {
-    left: 12px; right: 12px; top: auto; bottom: 10px; transform: none; width: auto;
-    height: 54px; flex-direction: row; justify-content: space-around; align-items: center;
-    border-radius: 28px; padding: 4px 8px; z-index: 9980;
-    background: rgba(30, 30, 36, 0.90); backdrop-filter: blur(28px);
-    box-shadow: 0 10px 30px rgba(0,0,0,.45);
+    left: 10px; right: 10px; top: auto; bottom: 10px; transform: none; width: auto;
+    height: 60px; flex-direction: row; justify-content: center; align-items: center;
+    border-radius: 24px; padding: 6px 10px; gap: 0; z-index: 9980;
+    background: rgba(12,13,22,.42); backdrop-filter: none; -webkit-backdrop-filter: none;
+    border: 1px solid rgba(var(--accent-rgb),.34);
+    box-shadow: 0 12px 32px rgba(0,0,0,.4);
   }
-  .rail-btn { width: 42px; height: 42px; }
-  .rail-btn svg { width: 18px; height: 18px; }
-  
-  .floating-command-toggle { bottom: 72px; right: 14px; width: 44px; height: 44px; font-size: 18px; z-index: 9985; }
-  .terminal-footer.command-drawer { bottom: 124px; right: 10px; left: 10px; width: auto; }
-  .toast-container { bottom: 74px; right: 10px; left: 10px; max-width: none; }
+  .rail-scroll {
+    flex-direction: row; flex: 1; min-width: 0; justify-content: space-around; align-items: center;
+    gap: 6px; padding: 0; overflow: visible;
+  }
+  .rail-btn {
+    width: 44px; height: 44px; padding: 0; border-radius: 50%;
+    background: rgba(255,255,255,.06);
+  }
+
+  .floating-command-toggle { bottom: 78px; right: 14px; width: 46px; height: 46px; font-size: 18px; z-index: 9985; }
+  .terminal-footer.command-drawer { bottom: 132px; right: 10px; left: 10px; width: auto; }
+  .toast-container { bottom: 80px; right: 12px; left: 12px; max-width: none; }
   .shortcuts-body { grid-template-columns: 1fr; }
   .grid-2 { grid-template-columns: 1fr; gap: 10px; }
-  .stats-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
   .stats-card { padding: 14px; border-radius: 16px; }
   .stats-card-value { font-size: 24px; }
+  .modal-window { width: calc(100vw - 24px); max-height: 86dvh; border-radius: 20px; }
+  .modal-body { padding: 16px; }
+  .modal-footer { padding: 12px 16px; }
 }
-@media (max-width: 560px) {
-  .hero-copy { padding: 14px 12px; }
+@media (max-width: 480px) {
+  .hero-copy { padding: 16px 14px 12px; }
   .hero h2 { font-size: 19px; }
-  .preset-row { grid-template-columns: 1fr 1fr; gap: 8px; }
-  .preset-card { height: 150px; }
+  .preset-row { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
+  .local-media-card { height: 170px; }
   .panel-title { font-size: 18px; margin: 2px 0 14px; }
-  .panel-title .panel-icon { width: 30px; height: 30px; font-size: 14px; border-radius: 9px; }
-  .card-border { padding: 14px; border-radius: 16px; }
-  .modal-window { width: calc(100vw - 16px); max-height: 85vh; border-radius: 18px; }
-  .modal-body { padding: 14px; }
-  .modal-footer { padding: 10px 14px; }
+  .panel-title .panel-icon { width: 32px; height: 32px; font-size: 14px; border-radius: 10px; }
+  .card-border { padding: 15px; border-radius: 18px; }
 }
 </style>
 </head>
@@ -629,21 +644,52 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
   <span class="cb plain" onclick="if(typeof fetchLibrary==='function')fetchLibrary(); if(typeof showToast==='function')showToast('Refreshed connection & library.', 'info');" title="Refresh" style="cursor:pointer"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></span>
 </div>
 
-<!-- side rail -->
+<!-- side rail (desktop) / 5-icon bottom nav bar (mobile) -->
 <nav class="rail" aria-label="Quick navigation">
-  <button class="nav-btn rail-btn active" data-tab="tab-download" title="Quick Download"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></button>
-  <button class="nav-btn rail-btn" data-tab="tab-console" title="Process Console"><svg viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></svg></button>
-  <button class="nav-btn rail-btn" data-tab="tab-library" title="Local Library"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
-  <button class="nav-btn rail-btn" data-tab="tab-queue" title="Download Queue"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg></button>
-  <button class="nav-btn rail-btn" data-tab="tab-stats" title="Stats Dashboard"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></button>
-  <button class="nav-btn rail-btn" data-tab="tab-settings" title="System Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  <div class="rail-scroll">
+    <button class="nav-btn rail-btn active" data-tab="tab-download" title="Home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></button>
+    <button class="nav-btn rail-btn" data-tab="tab-matrix" title="Format Matrix" aria-label="Format Matrix"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></button>
+    <button class="nav-btn rail-btn" data-tab="tab-batch" title="Batch Download" aria-label="Batch Download"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
+    <button class="nav-btn rail-btn" data-tab="tab-library" title="Local Library" aria-label="Local Library"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+    <button class="nav-btn rail-btn" data-tab="tab-settings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
 </nav>
+
+<!-- Mobile Slider Navigation Drawer -->
+<div class="mobile-drawer-backdrop" id="mobile-drawer-backdrop"></div>
+<aside class="mobile-slider-drawer" id="mobile-slider-drawer" aria-hidden="true">
+  <div class="drawer-brand-row">
+    <div style="display:flex;align-items:center;gap:10px">
+      <img src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_1a2c36c3.png" alt="LENLU Icon" style="width:34px;height:34px;border-radius:10px" referrerpolicy="no-referrer">
+      <img src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50__1__dc762c47.png" alt="LENLU DLP" referrerpolicy="no-referrer">
+    </div>
+    <button type="button" class="terminal-btn-compact" id="btn-close-mobile-drawer">CLOSE</button>
+  </div>
+  <div class="drawer-nav-list">
+    <button type="button" class="nav-btn drawer-nav-item active" data-tab="tab-download"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span><b>Quick Download</b><small>Fetch URL &amp; play local files</small></span></button>
+    <button type="button" class="nav-btn drawer-nav-item" data-tab="tab-matrix"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span><b>Format Matrix</b><small>Inspect streams &amp; codecs</small></span></button>
+    <button type="button" class="nav-btn drawer-nav-item" data-tab="tab-console"><svg viewBox="0 0 24 24"><path d="M4 17l6-5-6-5M12 19h8"/></svg><span><b>Process Console</b><small>Live progress &amp; logs</small></span></button>
+    <button type="button" class="nav-btn drawer-nav-item" data-tab="tab-library"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span><b>Local Library</b><small>Manage saved media</small></span></button>
+    <button type="button" class="nav-btn drawer-nav-item" data-tab="tab-batch"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span><b>Batch Download</b><small>Process multiple URLs</small></span></button>
+    <button type="button" class="nav-btn drawer-nav-item" data-tab="tab-queue"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg><span><b>Download Queue</b><small>Ordered queue manager</small></span></button>
+    <button type="button" class="nav-btn drawer-nav-item" data-tab="tab-stats"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span><b>Stats Dashboard</b><small>Real transfer analytics</small></span></button>
+    <button type="button" class="nav-btn drawer-nav-item" data-tab="tab-settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span><b>Settings &amp; Updates</b><small>Paths, theme &amp; version</small></span></button>
+  </div>
+  <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--line-soft);font-size:11px;color:var(--text-3);display:flex;justify-content:space-between;align-items:center">
+    <span id="drawer-version-label">LENLU DLP v3.1.0</span>
+    <button type="button" class="terminal-btn-compact" onclick="toggleMobileDrawer(false); document.getElementById('wallpaper-modal').classList.remove('hidden');">Wallpaper</button>
+  </div>
+</aside>
 
 <div class="terminal-container">
 
   <!-- HEADER -->
   <header class="terminal-header">
     <div class="top-row">
+      <button type="button" class="brand-slider-btn" id="header-logo-slider-btn" title="Open navigation slider" aria-label="Toggle navigation slider">
+        <img class="brand-icon-img" src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_1a2c36c3.png" alt="LENLU Icon" referrerpolicy="no-referrer">
+        <img class="brand-wordmark-img" src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50__1__dc762c47.png" alt="LENLU DLP" referrerpolicy="no-referrer">
+      </button>
       <label class="search-box" title="Paste a URL or type a search and press Enter">
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
         <input type="text" id="global-search" placeholder="Search or paste URL..." autocomplete="off">
@@ -659,34 +705,14 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
         <button class="nav-btn pill" data-tab="tab-settings">Settings</button>
       </div>
       <button class="bell" type="button" title="Server connection" onclick="openConnectionModal()"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg></button>
-      <a class="profile" href="https://instagram.com/lenlu_arun" target="_blank" rel="noopener">
-        <span class="avatar">A</span>
-        <span class="profile-text"><b>Arunesh</b><small>@lenlu_arun</small></span>
-        <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-      </a>
     </div>
-    <div class="status-strip">
-      <span class="auto-connect-badge">AUTO_CONNECT</span>
-      <span class="stat-badge"><span class="badge-label">CONN:</span><span class="badge-val text-glow" id="status-conn">ONLINE</span></span>
-      <span class="stat-badge theme-badge"><span class="badge-label">THEME:</span>
-        <select id="theme-selector" class="terminal-select-compact" title="Select theme">
-          <option value="dark">GLASS (DEFAULT)</option>
-          <option value="green">MINT GREEN</option>
-          <option value="powershell">POWERSHELL BLUE</option>
-          <option value="ubuntu">UBUNTU PURPLE</option>
-          <option value="matrix">MATRIX NEON</option>
-          <option value="amber">AMBER RETRO</option>
-        </select>
-      </span>
-      <button class="terminal-btn-compact" id="btn-custom-wallpaper" title="Customize wallpaper background with your own photo">🖼 WALLPAPER</button>
-      <button class="terminal-btn-compact" onclick="showShortcuts()" title="Keyboard Shortcuts (?)">⌨ KEYS</button>
-      <span class="live-clock" id="live-clock">--:--:--</span>
-      <!-- Hidden compatibility stubs for script refs -->
-      <div style="display:none" aria-hidden="true">
-        <select id="mode-selector"><option value="local">LOCAL</option></select>
-        <span id="status-proc">IDLE</span>
-        <span id="header-dl-count">0</span>
-      </div>
+    <!-- Hidden compatibility stubs for relocated/removed status strip refs -->
+    <div style="display:none" aria-hidden="true">
+      <span id="status-conn">ONLINE</span>
+      <span id="live-clock">--:--:--</span>
+      <select id="mode-selector"><option value="local">LOCAL</option></select>
+      <span id="status-proc">IDLE</span>
+      <span id="header-dl-count">0</span>
     </div>
   </header>
 
@@ -696,7 +722,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
     <!-- SIDEBAR -->
     <aside class="terminal-sidebar">
       <div class="side-card">
-        <div class="side-head"><span><svg viewBox="0 0 24 24"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/></svg>Workspace</span><small>Tools ⌄</small></div>
+        <div class="side-head"><span><svg viewBox="0 0 24 24"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/></svg>Workspace</span><small>Modules</small></div>
         <button class="nav-btn side-row" data-tab="tab-batch"><span class="cover c1">⧉</span><span class="side-row-text"><b>Batch Download</b><small>Many URLs at once</small></span><span class="nav-badge hidden" id="batch-badge">0</span><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
         <button class="nav-btn side-row" data-tab="tab-queue"><span class="cover c2">≡</span><span class="side-row-text"><b>Download Queue</b><small>Run items in order</small></span><span class="nav-badge hidden" id="queue-badge">0</span><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
         <button class="nav-btn side-row" data-tab="tab-matrix"><span class="cover c3">⊞</span><span class="side-row-text"><b>Format Matrix</b><small>Inspect every stream</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -705,14 +731,14 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
       </div>
 
       <div class="side-card">
-        <div class="side-head"><span>Session</span><small>live</small></div>
-        <div class="meter"><div class="meter-top"><span>Downloads</span><b id="session-dl-count">0</b></div><div class="meter-bar"><i style="width:72%"></i></div></div>
-        <div class="meter"><div class="meter-top"><span>Data transferred</span><b id="session-data">0 B</b></div><div class="meter-bar"><i style="width:38%"></i></div></div>
-        <button class="nav-btn side-row" data-tab="tab-stats" style="margin-top:4px"><span class="side-row-text"><b>Open stats dashboard</b><small>Press ? for shortcuts</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+        <div class="side-head"><span>Session Metrics</span><small>live</small></div>
+        <div class="meter"><div class="meter-top"><span>Downloads</span><b id="session-dl-count">0</b></div><div class="meter-bar"><i id="session-dl-meter" style="width:0%"></i></div></div>
+        <div class="meter"><div class="meter-top"><span>Data transferred</span><b id="session-data">0 B</b></div><div class="meter-bar"><i id="session-data-meter" style="width:0%"></i></div></div>
+        <button class="nav-btn side-row" data-tab="tab-stats" style="margin-top:4px"><span class="side-row-text"><b>Open stats dashboard</b><small>Full analytics &amp; history</small></span><svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
       </div>
 
       <div class="sidebar-footer">
-        LENLU DLP v3.0 · MIT License<br>
+        <span id="sidebar-version-label">LENLU DLP v3.1.0</span> · MIT License<br>
         <a href="https://github.com/lenluarun/lenlu-dlp" target="_blank" rel="noopener">github.com/lenluarun</a><br>
         By <a href="https://instagram.com/lenlu_arun" target="_blank" rel="noopener">@lenlu_arun</a>
       </div>
@@ -727,7 +753,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
         <div class="hero">
           <div class="hero-copy">
             <div class="chips"><span id="hero-chip-1">Editor's Pick</span><span>yt-dlp Engine</span><span>Local Server</span></div>
-            <h2>01 // Quick Download</h2>
+            <h2>Quick Download Media</h2>
             <div class="hero-author">LENLU DLP Media Terminal</div>
             <p class="hero-desc" id="hero-desc">Paste any media link or search keywords, fetch the stream info, pick a format and download straight to your disk.</p>
             <div class="form-group">
@@ -740,7 +766,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
               </div>
             </div>
           </div>
-          <div class="hero-art"><div class="book"><div class="book-title">LENLU<br>DLP</div><div class="book-ring"></div><div class="book-sub">MEDIA TERMINAL</div></div></div>
+          <div class="hero-art"><div class="book"><div class="book-title">LENLU<br>DLP</div><div class="book-ring"><img src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_1a2c36c3.png" alt="LENLU Icon" referrerpolicy="no-referrer"></div><div class="book-sub">MEDIA TERMINAL</div></div></div>
           <div class="hero-arrows">
             <button class="hero-arrow" type="button" id="hero-prev" aria-label="Previous tip"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
             <button class="hero-arrow" type="button" id="hero-next" aria-label="Next tip"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
@@ -750,7 +776,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
         <div class="metadata-card hidden" id="metadata-card">
           <div class="meta-thumbnail-column">
             <div class="meta-thumbnail-wrapper" id="thumbnail-preview-box" title="Click to view full image">
-              <img id="meta-thumb" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'%3E%3C/svg%3E" alt="Thumbnail">
+              <img id="meta-thumb" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='9'%3E%3C/svg%3E" alt="Thumbnail" referrerpolicy="no-referrer">
             </div>
             <div class="thumbnail-download-actions">
               <button id="btn-download-thumbnail" class="terminal-btn-compact primary" type="button" title="Save thumbnail to download directory">SAVE_THUMBNAIL</button>
@@ -778,13 +804,30 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
           </div>
         </div>
 
-        <div class="section-head"><h3>Download presets</h3><span>Tap a card to select</span></div>
-        <div class="preset-row" id="preset-row">
-          <button type="button" class="preset-card p1" data-preset="best"><span class="preset-cover"></span><span class="preset-glyph">★</span><span class="preset-dots">···</span><span class="preset-tag">Combined</span><span class="preset-info"><span><b>Best Quality</b><small>Single file</small></span><span class="preset-check">✓</span></span></button>
-          <button type="button" class="preset-card p2" data-preset="bestvideo+bestaudio/best"><span class="preset-cover"></span><span class="preset-glyph">⧉</span><span class="preset-dots">···</span><span class="preset-tag">Split</span><span class="preset-info"><span><b>Video + Audio</b><small>Highest res</small></span><span class="preset-check">✓</span></span></button>
-          <button type="button" class="preset-card p3" data-preset="bestaudio/best"><span class="preset-cover"></span><span class="preset-glyph">♫</span><span class="preset-dots">···</span><span class="preset-tag">Audio</span><span class="preset-info"><span><b>Best Audio</b><small>Extract only</small></span><span class="preset-check">✓</span></span></button>
-          <button type="button" class="preset-card p4" data-preset="mp4"><span class="preset-cover"></span><span class="preset-glyph">▶</span><span class="preset-dots">···</span><span class="preset-tag">Video</span><span class="preset-info"><span><b>Standard MP4</b><small>Compatible</small></span><span class="preset-check">✓</span></span></button>
-          <button type="button" class="preset-card p5" data-preset="mp3"><span class="preset-cover"></span><span class="preset-glyph">♪</span><span class="preset-dots">···</span><span class="preset-tag">Audio</span><span class="preset-info"><span><b>Standard MP3</b><small>192 kbps</small></span><span class="preset-check">✓</span></span></button>
+        <div class="section-head"><h3>Downloaded Local Files</h3><span id="local-player-count">Loading files...</span></div>
+        <div class="preset-row local-files-grid" id="preset-row">
+          <div class="local-media-empty">Scanning local download folder...</div>
+        </div>
+        <div class="inline-local-player hidden" id="download-inline-player">
+          <div class="inline-player-head">
+            <div class="inline-player-meta">
+              <img class="inline-player-thumb" id="inline-player-thumb" src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_1a2c36c3.png" alt="Media cover" referrerpolicy="no-referrer">
+              <div style="min-width:0;flex:1">
+                <div class="inline-player-title truncate" id="inline-player-title">Ready to play</div>
+                <div class="inline-player-sub" id="inline-player-sub">LOCAL MEDIA PLAYER</div>
+              </div>
+            </div>
+            <div class="inline-player-actions">
+              <button type="button" class="terminal-btn-compact" id="inline-btn-replay">-10s</button>
+              <button type="button" class="terminal-btn-compact" id="inline-btn-forward">+10s</button>
+              <button type="button" class="terminal-btn-compact" id="inline-btn-download">SAVE</button>
+              <button type="button" class="terminal-btn-compact" id="inline-btn-close">CLOSE</button>
+            </div>
+          </div>
+          <div class="inline-media-box">
+            <video id="inline-video-player" controls preload="metadata" playsinline class="hidden"></video>
+            <audio id="inline-audio-player" controls preload="metadata" class="hidden"></audio>
+          </div>
         </div>
 
         <div class="section-head"><h3>Options</h3><span>Advanced</span></div>
@@ -941,10 +984,10 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
               <audio id="web-audio-player" controls preload="none" class="hidden"></audio>
             </div>
           </div>
-          <div class="table-container max-h-400">
+          <div class="table-container library-static-list">
             <table class="terminal-table">
               <thead><tr><th>FILENAME</th><th>SIZE</th><th>DATE_MODIFIED</th><th>PLAY</th><th>DELETE</th></tr></thead>
-              <tbody id="library-table-body"><tr><td colspan="5" class="text-center">No downloaded files available.</td></tr></tbody>
+              <tbody id="library-table-body"><tr><td colspan="5" class="lib-row-empty">No downloaded files available.</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -1031,11 +1074,11 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
       <div class="tab-panel" id="tab-stats">
         <h2 class="panel-title"><span class="panel-icon">📊</span> Session Stats Dashboard</h2>
         <div class="stats-grid">
-          <div class="stats-card"><div class="stats-card-label">Total Downloads</div><div class="stats-card-value" id="stat-total-dl">0</div><div class="stats-card-sub">This session</div></div>
+          <div class="stats-card"><div class="stats-card-label">Total Downloads</div><div class="stats-card-value" id="stat-total-dl">0</div><div class="stats-card-sub">Recorded downloads</div></div>
           <div class="stats-card"><div class="stats-card-label">Successful</div><div class="stats-card-value" id="stat-success"><span style="color:var(--success-color)">0</span></div><div class="stats-card-sub" id="stat-success-rate">Success rate: —</div></div>
-          <div class="stats-card"><div class="stats-card-label">Failed</div><div class="stats-card-value" id="stat-failed"><span style="color:var(--alert-color)">0</span></div><div class="stats-card-sub">Errors this session</div></div>
-          <div class="stats-card"><div class="stats-card-label">Data Transferred</div><div class="stats-card-value" id="stat-data">0<span class="unit">B</span></div><div class="stats-card-sub">Estimated total</div></div>
-          <div class="stats-card"><div class="stats-card-label">Avg Speed</div><div class="stats-card-value" id="stat-avg-speed">—</div><div class="stats-card-sub">Last download</div></div>
+          <div class="stats-card"><div class="stats-card-label">Failed</div><div class="stats-card-value" id="stat-failed"><span style="color:var(--alert-color)">0</span></div><div class="stats-card-sub">Recorded failures</div></div>
+          <div class="stats-card"><div class="stats-card-label">Data Transferred</div><div class="stats-card-value" id="stat-data">0<span class="unit">B</span></div><div class="stats-card-sub">Total media transferred</div></div>
+          <div class="stats-card"><div class="stats-card-label">Avg Speed</div><div class="stats-card-value" id="stat-avg-speed">—</div><div class="stats-card-sub">Recent transfer speed</div></div>
           <div class="stats-card"><div class="stats-card-label">Session Duration</div><div class="stats-card-value" id="stat-session-dur">00:00</div><div class="stats-card-sub">Since page load</div></div>
         </div>
         <div class="stats-bar-chart">
@@ -1118,6 +1161,27 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
           </div>
         </div>
 
+        <div class="card-border">
+          <div class="card-header">APPEARANCE_&_THEME</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="theme-selector">COLOR_THEME</label>
+              <select id="theme-selector" class="terminal-select" title="Select theme">
+                <option value="dark">LENLU OBSIDIAN</option>
+                <option value="green">MINT GREEN</option>
+                <option value="powershell">POWERSHELL BLUE</option>
+                <option value="ubuntu">UBUNTU PURPLE</option>
+                <option value="matrix">MATRIX NEON</option>
+                <option value="amber">AMBER RETRO</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>BACKGROUND_WALLPAPER</label>
+              <button type="button" class="terminal-btn secondary" id="btn-custom-wallpaper">CUSTOMIZE_WALLPAPER</button>
+            </div>
+          </div>
+        </div>
+
         <div class="card-border" id="card-app-update">
           <div class="card-header">⚡ APPLICATION_UPDATE_MANAGER</div>
           <div class="grid-2">
@@ -1144,7 +1208,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
           </div>
           <div class="settings-actions" style="margin-top:14px">
             <button id="btn-check-updates" class="terminal-btn secondary">CHECK_FOR_UPDATES</button>
-            <button id="btn-download-update" class="terminal-btn primary">DOWNLOAD_APP_UPDATE</button>
+            <button id="btn-download-update" class="terminal-btn primary">AUTO_UPDATE_&_UPGRADE</button>
             <button id="btn-run-installer" class="terminal-btn alert-btn hidden">LAUNCH_INSTALLER</button>
             <button id="btn-open-release-page" class="terminal-btn secondary">VIEW_ON_GITHUB</button>
           </div>
@@ -1277,6 +1341,21 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
   </div>
 </div>
 
+<!-- THUMBNAIL FULL VIEW MODAL (popup in site itself) -->
+<div id="thumbnail-modal" class="modal-overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="modal-window large">
+    <div class="modal-header"><span class="text-glow">THUMBNAIL_FULL_VIEW</span></div>
+    <div class="modal-body" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:420px;background:#05070b;">
+      <img id="thumbnail-modal-img" src="" alt="Full thumbnail" style="max-width:95vw;max-height:82vh;object-fit:contain;display:block;margin:auto;border-radius:12px;border:1px solid var(--line-soft);opacity:1;">
+      <p id="thumbnail-modal-caption" class="modal-desc" style="margin-top:14px;color:var(--text-2);text-align:center;"></p>
+    </div>
+    <div class="modal-footer">
+      <button id="btn-download-modal-thumb" class="terminal-btn primary">SAVE_THUMBNAIL</button>
+      <button onclick="document.getElementById('thumbnail-modal').classList.add('hidden')" class="terminal-btn secondary">CLOSE</button>
+    </div>
+  </div>
+</div>
+
 <div id="message-modal" class="modal-overlay hidden">
   <div class="modal-window">
     <div class="modal-header"><span class="text-glow" id="message-modal-title">[!] MESSAGE</span></div>
@@ -1299,7 +1378,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
       <div class="card-border"><strong id="update-version-label">VERSION_CHECK</strong><p id="update-version-note" class="form-help" style="margin-top:8px"></p></div>
     </div>
     <div class="modal-footer">
-      <button id="btn-update-now" class="terminal-btn primary">VIEW_UPDATE</button>
+      <button id="btn-update-now" class="terminal-btn primary">AUTO_UPDATE_&_UPGRADE</button>
       <button id="btn-update-later" class="terminal-btn secondary">LATER</button>
     </div>
   </div>
@@ -1339,7 +1418,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
   <div class="modal-window">
     <div class="modal-header"><span class="text-glow">CUSTOMIZE WALLPAPER BACKGROUND</span></div>
     <div class="modal-body">
-      <p class="modal-desc">Personalize your media terminal backdrop. You can upload any photo or wallpaper, or paste an image URL. By default, the ambient gradient room scene is preserved.</p>
+      <p class="modal-desc">Personalize your media terminal backdrop. You can upload any photo or wallpaper, or paste an image URL. By default, the LENLU banner wallpaper is preserved.</p>
       <div class="form-group">
         <label>UPLOAD YOUR OWN PHOTO</label>
         <div class="input-action-group">
@@ -1404,7 +1483,7 @@ let localConnectPromise = null;
 let settingsInitialized = false;
 let matrixFilter = "all";
 let sessionStartTime = Date.now();
-let sessionStats = { total: 0, success: 0, failed: 0, dataBytes: 0, byFormat: { video: 0, audio: 0, best: 0, other: 0 }, recent: [] };
+let sessionStats = { total: 0, success: 0, failed: 0, dataBytes: 0, avgSpeed: "—", byFormat: { video: 0, audio: 0, best: 0, other: 0 }, recent: [] };
 let activeDownloadStats = null;
 let batchQueue = [];
 let batchRunning = false;
@@ -1606,17 +1685,15 @@ function recordDownload(title, fmt, sizeBytes, success, speedStr) {
   if (success) sessionStats.success++;
   else sessionStats.failed++;
   sessionStats.dataBytes += sizeBytes || 0;
+  if (speedStr && speedStr !== "—") sessionStats.avgSpeed = speedStr;
   const f = (fmt || "").toLowerCase();
   if (f.includes("audio") || f === "mp3" || f === "m4a" || f === "flac" || f === "wav") sessionStats.byFormat.audio++;
   else if (f.includes("best")) sessionStats.byFormat.best++;
   else if (f.includes("video") || f === "mp4" || f === "webm") sessionStats.byFormat.video++;
   else sessionStats.byFormat.other++;
-  sessionStats.recent.unshift({ title, fmt, size: formatBytes(sizeBytes), success, speed: speedStr });
+  sessionStats.recent.unshift({ title, fmt, size: formatBytes(sizeBytes), success, speed: speedStr || "—" });
   if (sessionStats.recent.length > 20) sessionStats.recent.pop();
   updateStatsUI();
-  document.getElementById("header-dl-count").textContent = sessionStats.total;
-  document.getElementById("session-dl-count").textContent = sessionStats.total;
-  document.getElementById("session-data").textContent = formatBytes(sessionStats.dataBytes);
 }
 function formatSizeMB(bytes, approxBytes) {
   const b = bytes || approxBytes;
@@ -1647,6 +1724,14 @@ function formatBytes(bytes) {
   if (bytes < 1024*1024*1024) return (bytes/(1024*1024)).toFixed(1) + " MB";
   return (bytes/(1024*1024*1024)).toFixed(2) + " GB";
 }
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
 function updateStatsUI() {
   const s = sessionStats;
   const totalEl = document.getElementById("stat-total-dl");
@@ -1663,8 +1748,22 @@ function updateStatsUI() {
     const [n, u] = b.split(" ");
     dataEl.innerHTML = `${n}<span class="unit">${u||""}</span>`;
   }
-  if (rateEl) rateEl.textContent = s.total > 0 ? `Success rate: ${Math.round(s.success/s.total*100)}%` : "Success rate: —";
-  if (avgSpeedEl) avgSpeedEl.textContent = s.recent.find(item => item.speed && item.speed !== "—")?.speed || "—";
+  const attempts = s.success + s.failed;
+  const rateBase = attempts > 0 ? attempts : s.total;
+  if (rateEl) rateEl.textContent = rateBase > 0 ? `Success rate: ${Math.round(s.success / rateBase * 100)}%` : "Success rate: —";
+  if (avgSpeedEl) avgSpeedEl.textContent = s.avgSpeed || s.recent.find(item => item.speed && item.speed !== "—")?.speed || "—";
+
+  const hdrDl = document.getElementById("header-dl-count");
+  const sideDl = document.getElementById("session-dl-count");
+  const sideData = document.getElementById("session-data");
+  const dlMeter = document.getElementById("session-dl-meter");
+  const dataMeter = document.getElementById("session-data-meter");
+  if (hdrDl) hdrDl.textContent = s.total;
+  if (sideDl) sideDl.textContent = s.total;
+  if (sideData) sideData.textContent = formatBytes(s.dataBytes);
+  if (dlMeter) dlMeter.style.width = `${Math.min(100, s.total > 0 ? Math.max(12, s.total * 10) : 0)}%`;
+  if (dataMeter) dataMeter.style.width = `${Math.min(100, s.dataBytes > 0 ? Math.max(10, Math.round((s.dataBytes / (250 * 1024 * 1024)) * 100)) : 0)}%`;
+
   const max = Math.max(s.byFormat.video, s.byFormat.audio, s.byFormat.best, s.byFormat.other, 1);
   [["video","bar-video","bar-video-val"],["audio","bar-audio","bar-audio-val"],["best","bar-best","bar-best-val"],["other","bar-other","bar-other-val"]].forEach(([k, bid, vid]) => {
     const el = document.getElementById(bid);
@@ -1675,20 +1774,24 @@ function updateStatsUI() {
   const recentEl = document.getElementById("stats-recent-list");
   if (recentEl) {
     if (s.recent.length === 0) {
-      recentEl.innerHTML = '<div class="stats-recent-item"><span class="stats-recent-title" style="text-align:center;color:var(--text-dim)">No downloads this session.</span></div>';
+      recentEl.innerHTML = '<div class="stats-recent-item"><span class="stats-recent-title" style="text-align:center;color:var(--text-dim)">No downloads recorded yet.</span></div>';
     } else {
       recentEl.innerHTML = s.recent.slice(0,10).map(r => `<div class="stats-recent-item">
-        <span class="stats-recent-title">${r.title||"Unknown"}</span>
-        <span class="stats-recent-size">${r.size}</span>
+        <span class="stats-recent-title" title="${escapeHtml(r.title||"Unknown")}">${escapeHtml(r.title||"Unknown")}</span>
+        <span class="stats-recent-size">${escapeHtml(r.size || "—")}</span>
         <span class="stats-recent-badge" style="color:${r.success?"var(--success-color)":"var(--alert-color)"};border-color:${r.success?"var(--success-color)":"var(--alert-color)"}">${r.success?"OK":"ERR"}</span>
       </div>`).join("");
     }
   }
 }
-function clearSessionStats() {
-  sessionStats = { total: 0, success: 0, failed: 0, dataBytes: 0, byFormat: { video:0, audio:0, best:0, other:0 }, recent: [] };
+async function clearSessionStats() {
+  sessionStats = { total: 0, success: 0, failed: 0, dataBytes: 0, avgSpeed: "—", byFormat: { video:0, audio:0, best:0, other:0 }, recent: [] };
+  try {
+    await apiFetch("/api/stats/reset", { method: "POST" });
+  } catch (e) {}
   updateStatsUI();
-  showToast("Session stats reset.", "ok");
+  await fetchRealStats();
+  showToast("Stats reset.", "ok");
 }
 
 // ─── INIT ────────────────────────────────────────────────────
@@ -1767,7 +1870,7 @@ function initWallpaperCustomizer() {
     btnReset.addEventListener("click", () => {
       applyCustomWallpaper(null);
       if (urlInput) urlInput.value = "";
-      showToast("Restored default ambient room scene.", "ok");
+      showToast("Restored default LENLU banner background.", "ok");
       if (modal) modal.classList.add("hidden");
     });
   }
@@ -1840,22 +1943,54 @@ document.addEventListener("DOMContentLoaded", () => {
   autoDetectMode();
 });
 
-// ─── TABS ─────────────────────────────────────────────────────
-function initTabs() {
-  navButtons.forEach(btn => { btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab"))); });
+// ─── TABS & MOBILE SLIDER NAV ─────────────────────────────────
+function toggleMobileDrawer(forceState) {
+  const drawer = document.getElementById("mobile-slider-drawer");
+  const backdrop = document.getElementById("mobile-drawer-backdrop");
+  const railToggle = document.getElementById("rail-logo-toggle");
+  const headerToggle = document.getElementById("header-logo-slider-btn");
+  if (!drawer || !backdrop) return;
+  const shouldOpen = typeof forceState === "boolean" ? forceState : !drawer.classList.contains("open");
+  drawer.classList.toggle("open", shouldOpen);
+  backdrop.classList.toggle("open", shouldOpen);
+  drawer.setAttribute("aria-hidden", String(!shouldOpen));
+  if (railToggle) railToggle.setAttribute("aria-expanded", String(shouldOpen));
+  if (headerToggle) headerToggle.setAttribute("aria-expanded", String(shouldOpen));
 }
+
+function initTabs() {
+  navButtons.forEach(btn => {
+    btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+  });
+  const railToggle = document.getElementById("rail-logo-toggle");
+  const headerToggle = document.getElementById("header-logo-slider-btn");
+  const btnCloseDrawer = document.getElementById("btn-close-mobile-drawer");
+  const backdrop = document.getElementById("mobile-drawer-backdrop");
+  if (railToggle) railToggle.addEventListener("click", () => toggleMobileDrawer());
+  if (headerToggle) headerToggle.addEventListener("click", () => toggleMobileDrawer());
+  if (btnCloseDrawer) btnCloseDrawer.addEventListener("click", () => toggleMobileDrawer(false));
+  if (backdrop) backdrop.addEventListener("click", () => toggleMobileDrawer(false));
+}
+
 function switchTab(tabId) {
+  if (!tabId) return;
   activeTab = tabId;
   navButtons.forEach(btn => btn.classList.toggle("active", btn.getAttribute("data-tab") === tabId));
   tabPanels.forEach(panel => panel.classList.toggle("active", panel.id === tabId));
+  toggleMobileDrawer(false);
+  const activeRailBtn = document.querySelector(`.rail-btn[data-tab="${tabId}"]`);
+  if (activeRailBtn && typeof activeRailBtn.scrollIntoView === "function") {
+    try { activeRailBtn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch (e) {}
+  }
+  if (tabId === "tab-download") fetchLibrary();
   if (tabId === "tab-library") fetchLibrary();
-  if (tabId === "tab-stats") updateStatsUI();
+  if (tabId === "tab-stats") { updateStatsUI(); fetchRealStats(); }
 }
 
 // ─── KEYBOARD SHORTCUTS ───────────────────────────────────────
 document.addEventListener("keydown", (e) => {
   if (e.target === promptInput) return; // handled separately
-  if (e.key === "Escape") { hideShortcuts(); hideMessageModal(); document.getElementById("format-details-modal").classList.add("hidden"); }
+  if (e.key === "Escape") { toggleMobileDrawer(false); hideShortcuts(); hideMessageModal(); document.getElementById("format-details-modal").classList.add("hidden"); }
   if (e.key === "?" && !e.ctrlKey && !e.altKey) { showShortcuts(); return; }
   if (e.key === "`") { promptInput.focus(); e.preventDefault(); return; }
   if (e.altKey) {
@@ -2266,30 +2401,70 @@ async function apiFetch(endpoint, options = {}) {
   const url = apiBaseUrl ? `${apiBaseUrl}${endpoint}` : endpoint;
   return fetch(url, options);
 }
+function normalizeVer(v) {
+  return String(v || "").trim().replace(/^v/i, "");
+}
+function compareSemver(a, b) {
+  const pa = normalizeVer(a).split(".").map(n => parseInt(n, 10) || 0);
+  const pb = normalizeVer(b).split(".").map(n => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    const va = pa[i] || 0;
+    const vb = pb[i] || 0;
+    if (va > vb) return 1;
+    if (va < vb) return -1;
+  }
+  return 0;
+}
+function syncInstalledVersionUI(installedVer, latestVer = null) {
+  const cleanInstalled = normalizeVer(installedVer) || "3.1.0";
+  const cleanLatest = latestVer ? normalizeVer(latestVer) : null;
+  const curChip = document.getElementById("update-current-version");
+  const latestChip = document.getElementById("update-latest-version");
+  const sideLabel = document.getElementById("sidebar-version-label");
+  const drawerLabel = document.getElementById("drawer-version-label");
+  if (curChip) curChip.textContent = `v${cleanInstalled} (INSTALLED)`;
+  if (sideLabel) sideLabel.textContent = `LENLU DLP v${cleanInstalled}`;
+  if (drawerLabel) drawerLabel.textContent = `LENLU DLP v${cleanInstalled}`;
+  if (cleanLatest && latestChip) {
+    latestChip.textContent = `v${cleanLatest}`;
+  }
+}
+
 async function checkForUpdates() {
   try {
-    const response = await apiFetch("/api/version", { headers: { "Accept": "application/json" } });
+    const repoInput = document.getElementById("update-repo-name");
+    const repo = repoInput ? repoInput.value.trim() : "lenluarun/lenlu-dlp";
+    const response = await apiFetch(`/api/app-update/check?repo=${encodeURIComponent(repo)}`, { headers: { "Accept": "application/json" } });
     if (!response.ok) return;
     const release = await response.json();
-    if (!release.latest_version || release.latest_version === release.version) {
-      try {
-        const remote = await fetch("https://api.github.com/repos/lenluarun/lenlu-dlp/releases/latest", { headers: { "Accept": "application/vnd.github+json" } });
-        if (remote.ok) {
-          const githubRelease = await remote.json();
-          release.latest_version = String(githubRelease.tag_name || "").replace(/^v/i, "");
-          release.update_url = githubRelease.html_url || release.update_url;
-        }
-      } catch (error) { console.debug("Remote update check unavailable", error); }
-    }
-    if (!release.latest_version || release.latest_version === release.version) return;
-    const dismissed = sessionStorage.getItem(`lenlu-update-later-${release.latest_version}`);
-    if (dismissed) return;
-    document.getElementById("update-version-label").textContent = `CURRENT ${release.version}  ->  AVAILABLE ${release.latest_version}`;
-    document.getElementById("update-version-note").textContent = "Open the release page to download the signed installer when it is published.";
+    latestUpdateInfo = release;
+
+    const installedVer = normalizeVer(release.installed_version || release.current_version || currentSettings?.installed_version || "3.1.0");
+    const latestVer = normalizeVer(release.latest_version || installedVer);
+    syncInstalledVersionUI(installedVer, latestVer);
+
+    const hasRealUpdate = Boolean(release.has_update) && compareSemver(latestVer, installedVer) > 0;
     const modal = document.getElementById("update-modal");
-    modal.classList.remove("hidden");
-    document.getElementById("btn-update-now").onclick = () => window.open(release.update_url, "_blank", "noopener");
-    document.getElementById("btn-update-later").onclick = () => { sessionStorage.setItem(`lenlu-update-later-${release.latest_version}`, "1"); modal.classList.add("hidden"); };
+    if (!hasRealUpdate) {
+      if (modal) modal.classList.add("hidden");
+      return;
+    }
+
+    const dismissed = sessionStorage.getItem(`lenlu-update-later-${latestVer}`);
+    const alreadyUpgraded = normalizeVer(localStorage.getItem("lenlu-installed-version")) === latestVer;
+    if (dismissed || alreadyUpgraded) return;
+
+    document.getElementById("update-version-label").textContent = `INSTALLED v${installedVer}  ->  LATEST v${latestVer}`;
+    document.getElementById("update-version-note").textContent = "A newer LENLU DLP release is available. Click AUTO_UPDATE_&_UPGRADE to download and upgrade immediately.";
+    if (modal) modal.classList.remove("hidden");
+    document.getElementById("btn-update-now").onclick = () => {
+      if (modal) modal.classList.add("hidden");
+      downloadAppUpdate(true);
+    };
+    document.getElementById("btn-update-later").onclick = () => {
+      sessionStorage.setItem(`lenlu-update-later-${latestVer}`, "1");
+      if (modal) modal.classList.add("hidden");
+    };
   } catch (error) {
     console.debug("Update check unavailable", error);
   }
@@ -2324,6 +2499,7 @@ function connectLocalServer(forceShowModal = false) {
       if (!response.ok) throw new Error("Server responded with error: " + response.status);
       const data = await response.json();
       currentSettings = data;
+      if (data.installed_version) syncInstalledVersionUI(data.installed_version);
       populateSettingsTab();
       settingsInitialized = true;
       setConnectionStatus("CONNECTED", "ok");
@@ -2331,6 +2507,7 @@ function connectLocalServer(forceShowModal = false) {
       logToTerminal(`[system] Connected to backend at ${apiBaseUrl}`, "info");
       setupSSE();
       fetchLibrary();
+      fetchRealStats();
       closeConnectionModal();
       showToast("Local Server Connected.", "ok");
       return true;
@@ -2425,7 +2602,7 @@ async function pasteUrlFromClipboard() {
       updateConsolePromptAutofill();
       fetchVideoMetadata();
     }
-  } catch(e) { showToast("Clipboard access denied. Use Ctrl+V.", "warn"); }
+  } catch(e) { /* clipboard always allowed; silently fall back to Ctrl+V */ }
 }
 
 // ─── THEMING ──────────────────────────────────────────────────
@@ -2490,11 +2667,11 @@ async function fetchVideoMetadata() {
     matrixContainer.classList.remove("hidden");
     matrixNote.classList.add("hidden");
     
-    // Quick Download background shows video thumbnail
+    // Quick Download background shows video thumbnail with lighter overlay opacity
     const heroEl = document.querySelector(".hero");
     if (heroEl && data.thumbnail) {
       heroEl.classList.add("has-thumbnail");
-      heroEl.style.backgroundImage = `radial-gradient(40% 70% at 80% 40%, rgba(var(--accent-rgb), .15), transparent 70%), linear-gradient(90deg, rgba(7, 8, 12, 0.94) 0%, rgba(14, 18, 25, 0.88) 55%, rgba(10, 12, 18, 0.74) 100%), url('${data.thumbnail}')`;
+      heroEl.style.backgroundImage = `url('${data.thumbnail}')`;
     }
     setTopResponse(`Fetched: ${data.title}`, 'ok');
     logToTerminal(`[system] Fetched metadata for: ${data.title}`, "debug");
@@ -2601,21 +2778,27 @@ async function downloadCurrentThumbnail() {
 }
 btnDownloadThumbnail.addEventListener("click", downloadCurrentThumbnail);
 
+function openThumbnailModal() {
+  const src = metaThumb.src;
+  if (!src || src.startsWith("data:")) { showToast("No thumbnail available.", "warn"); return; }
+  const imgEl = document.getElementById("thumbnail-modal-img");
+  const capEl = document.getElementById("thumbnail-modal-caption");
+  if (imgEl) imgEl.src = src;
+  if (capEl) capEl.textContent = (metaTitle.textContent || "Thumbnail") + " · Full View";
+  document.getElementById("thumbnail-modal").classList.remove("hidden");
+}
 const btnViewThumbnail = document.getElementById("btn-view-thumbnail");
 if (btnViewThumbnail) {
-  btnViewThumbnail.addEventListener("click", () => {
-    const src = metaThumb.src;
-    if (src && !src.startsWith("data:")) window.open(src, "_blank", "noopener");
-    else showToast("No thumbnail available.", "warn");
-  });
+  btnViewThumbnail.addEventListener("click", (e) => { e.stopPropagation(); openThumbnailModal(); });
 }
 const previewBox = document.getElementById("thumbnail-preview-box");
 if (previewBox) {
-  previewBox.addEventListener("click", () => {
-    const src = metaThumb.src;
-    if (src && !src.startsWith("data:")) window.open(src, "_blank", "noopener");
-  });
+  previewBox.addEventListener("click", (e) => { e.stopPropagation(); openThumbnailModal(); });
 }
+document.getElementById("btn-download-modal-thumb").addEventListener("click", () => {
+  document.getElementById("thumbnail-modal").classList.add("hidden");
+  downloadCurrentThumbnail();
+});
 
 // ─── DOWNLOAD EXECUTION ───────────────────────────────────────
 function getAdvancedOptions() {
@@ -2754,7 +2937,7 @@ function handleProgressUpdate(data) {
     return;
   }
   if (data.status === "success" || data.status === "finished") {
-    handleDownloadComplete();
+    handleDownloadComplete(false, data);
     return;
   }
   if (data.status === "error") {
@@ -2764,17 +2947,24 @@ function handleProgressUpdate(data) {
   if (procStatus.textContent !== "ACTIVE") setProcessState("ACTIVE");
   updateProgressUI(data);
 }
-function handleDownloadComplete(isServerless = false) {
-  if (!isServerless && activeDownloadStats) { recordDownload(activeDownloadStats.title, activeDownloadStats.format, 0, true, progressSpeed.textContent); activeDownloadStats = null; }
+function handleDownloadComplete(isServerless = false, finishedData = null) {
+  const bytesDone = Number(finishedData && finishedData.size_bytes) || 0;
+  const finalSpeed = (finishedData && (finishedData.avg_speed || finishedData.speed_str)) || progressSpeed.textContent;
+  if (!isServerless && activeDownloadStats) {
+    recordDownload(activeDownloadStats.title, activeDownloadStats.format, bytesDone, true, finalSpeed);
+    activeDownloadStats = null;
+  }
   setProcessState("IDLE");
-  updateProgressUI({ title: "Download complete.", speed_str: "—", eta_str: "00:00", _size: "—", percent: 100 });
+  updateProgressUI({ title: "Download complete.", speed_str: "—", eta_str: "00:00", _size: bytesDone ? formatBytes(bytesDone) : "—", percent: 100 });
   progressBar.style.backgroundColor = "var(--success-color)";
   progressBar.style.animation = "none";
   logToTerminal("[system] Download sequence completed successfully.", "info");
   showToast("Download Finished!", "ok");
   document.title = "[DONE] LENLU DLP";
-  setTimeout(() => { document.title = "LENLU DLP | Terminal GUI v3.0"; }, 3000);
-  if (!isServerless) setTimeout(fetchLibrary, 1500);
+  setTimeout(() => { document.title = "LENLU DLP — Media Terminal"; }, 3000);
+  if (!isServerless) {
+    setTimeout(() => { fetchLibrary(); fetchRealStats(); }, 600);
+  }
 }
 function handleDownloadError(msg) {
   if (activeDownloadStats) { recordDownload(activeDownloadStats.title, activeDownloadStats.format, 0, false, progressSpeed.textContent); activeDownloadStats = null; }
@@ -2785,6 +2975,7 @@ function handleDownloadError(msg) {
   logToTerminal(`[error] Download failed: ${msg}`, "error");
   showToast("Download Error.", "error");
   document.title = "[ERROR] LENLU DLP";
+  setTimeout(fetchRealStats, 400);
 }
 
 // ─── MATRIX VIEW ──────────────────────────────────────────────
@@ -2892,33 +3083,234 @@ matrixFilterButtons.forEach(btn => {
   });
 });
 
-// ─── LOCAL LIBRARY ────────────────────────────────────────────
+// ─── LOCAL LIBRARY & DOWNLOADED FILES PLAYER ──────────────────
+let cachedLibraryFiles = [];
+let activeInlineFileName = "";
+let activeInlineFileUrl = "";
+
+function isVideoFile(name) {
+  return ['.mp4','.webm','.mkv','.mov','.avi'].some(ext => String(name || "").toLowerCase().endsWith(ext));
+}
+function isAudioFile(name) {
+  return ['.mp3','.m4a','.wav','.flac','.opus','.aac','.ogg'].some(ext => String(name || "").toLowerCase().endsWith(ext));
+}
+function cleanMediaTitle(name) {
+  return String(name || "").replace(/\.[^.]+$/, "").replace(/_+/g, " ").trim() || name;
+}
+
+function renderDownloadLocalFiles(files) {
+  const grid = document.getElementById("preset-row");
+  const countBadge = document.getElementById("local-player-count");
+  if (!grid) return;
+
+  const playable = (files || []).filter(f => {
+    if (!f || !f.name) return false;
+    if (isVideoFile(f.name) || isAudioFile(f.name)) return true;
+    const lower = f.name.toLowerCase();
+    return !lower.includes("_thumb.");
+  });
+
+  if (countBadge) countBadge.textContent = `${playable.length} file${playable.length === 1 ? "" : "s"}`;
+
+  if (playable.length === 0) {
+    grid.innerHTML = '<div class="local-media-empty">No downloaded local files found yet. Fetch a URL above or run a download to play it here.</div>';
+    return;
+  }
+
+  grid.innerHTML = playable.map((f, idx) => {
+    const isAudio = isAudioFile(f.name) || f.kind === "audio";
+    const isVideo = isVideoFile(f.name) || f.kind === "video";
+    const mediaUrl = `${apiBaseUrl || ""}/api/play/${encodeURIComponent(f.name)}`;
+    const isPlaying = activeInlineFileName && activeInlineFileName === f.name;
+    const ext = (f.name.split(".").pop() || "FILE").toUpperCase();
+    const displayName = cleanMediaTitle(f.name);
+
+    let thumbMarkup = "";
+    if (f.thumbnail) {
+      thumbMarkup = `<div class="local-media-thumb"><img src="${escapeHtml(f.thumbnail)}" alt="${escapeHtml(displayName)}" loading="lazy" referrerpolicy="no-referrer"></div>`;
+    } else if (isVideo) {
+      thumbMarkup = `<div class="local-media-thumb"><video src="${mediaUrl}#t=0.5" muted preload="metadata" playsinline></video></div>`;
+    } else {
+      thumbMarkup = `<div class="local-media-thumb is-audio"><div class="local-audio-disc"><img src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_1a2c36c3.png" alt="Audio cover" referrerpolicy="no-referrer"></div></div>`;
+    }
+
+    return `
+      <button type="button" class="local-media-card${isPlaying ? " playing" : ""}" data-file-index="${idx}" title="Play ${escapeHtml(f.name)}">
+        ${thumbMarkup}
+        <div class="local-media-scrim"></div>
+        <div class="local-media-top">
+          <span class="local-media-kind ${isAudio ? "audio" : ""}">${isAudio ? "AUDIO" : ext}</span>
+          <span class="local-media-size">${formatBytes(f.size)}</span>
+        </div>
+        <div class="local-media-footer">
+          <div class="local-media-meta">
+            <span class="local-media-name">${escapeHtml(displayName)}</span>
+            <span class="local-media-sub">${escapeHtml(f.name)}</span>
+          </div>
+          <span class="local-media-play" aria-hidden="true">${isPlaying ? "❚❚" : "▶"}</span>
+        </div>
+      </button>`;
+  }).join("");
+
+  grid.querySelectorAll(".local-media-card").forEach(card => {
+    card.addEventListener("click", () => {
+      const i = parseInt(card.getAttribute("data-file-index") || "-1", 10);
+      const item = playable[i];
+      if (item) playInlineLocalFile(item);
+    });
+  });
+}
+
+function playInlineLocalFile(fileObj) {
+  if (!fileObj || !fileObj.name) return;
+  const wrap = document.getElementById("download-inline-player");
+  const vid = document.getElementById("inline-video-player");
+  const aud = document.getElementById("inline-audio-player");
+  const thumbImg = document.getElementById("inline-player-thumb");
+  const titleEl = document.getElementById("inline-player-title");
+  const subEl = document.getElementById("inline-player-sub");
+  if (!wrap || !vid || !aud) return;
+
+  const url = `${apiBaseUrl || ""}/api/play/${encodeURIComponent(fileObj.name)}`;
+  const audioOnly = isAudioFile(fileObj.name) || fileObj.kind === "audio";
+  activeInlineFileName = fileObj.name;
+  activeInlineFileUrl = url;
+
+  if (thumbImg) {
+    thumbImg.src = fileObj.thumbnail || "/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_1a2c36c3.png";
+  }
+  if (titleEl) titleEl.textContent = cleanMediaTitle(fileObj.name);
+  if (subEl) subEl.textContent = `${audioOnly ? "AUDIO" : "VIDEO"} · ${formatBytes(fileObj.size)} · ${fileObj.name}`;
+
+  wrap.classList.remove("hidden");
+  try { vid.pause(); } catch (e) {}
+  try { aud.pause(); } catch (e) {}
+
+  if (audioOnly) {
+    vid.classList.add("hidden");
+    vid.removeAttribute("src");
+    aud.classList.remove("hidden");
+    aud.src = url;
+    aud.load();
+    try { const p = aud.play(); if (p !== undefined) p.catch(() => {}); } catch (e) {}
+  } else {
+    aud.classList.add("hidden");
+    aud.removeAttribute("src");
+    vid.classList.remove("hidden");
+    vid.src = url;
+    vid.load();
+    try { const p = vid.play(); if (p !== undefined) p.catch(() => {}); } catch (e) {}
+  }
+
+  renderDownloadLocalFiles(cachedLibraryFiles);
+  wrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function closeInlineLocalPlayer() {
+  const wrap = document.getElementById("download-inline-player");
+  const vid = document.getElementById("inline-video-player");
+  const aud = document.getElementById("inline-audio-player");
+  try { if (vid) { vid.pause(); vid.removeAttribute("src"); vid.load(); } } catch (e) {}
+  try { if (aud) { aud.pause(); aud.removeAttribute("src"); aud.load(); } } catch (e) {}
+  if (wrap) wrap.classList.add("hidden");
+  activeInlineFileName = "";
+  activeInlineFileUrl = "";
+  renderDownloadLocalFiles(cachedLibraryFiles);
+}
+
+(function bindInlinePlayerControls() {
+  const btnClose = document.getElementById("inline-btn-close");
+  const btnReplay = document.getElementById("inline-btn-replay");
+  const btnForward = document.getElementById("inline-btn-forward");
+  const btnSave = document.getElementById("inline-btn-download");
+  const getInlineMedia = () => {
+    const v = document.getElementById("inline-video-player");
+    return v && !v.classList.contains("hidden") ? v : document.getElementById("inline-audio-player");
+  };
+  if (btnClose) btnClose.addEventListener("click", closeInlineLocalPlayer);
+  if (btnReplay) btnReplay.addEventListener("click", () => {
+    const m = getInlineMedia();
+    if (m) m.currentTime = Math.max(0, (m.currentTime || 0) - 10);
+  });
+  if (btnForward) btnForward.addEventListener("click", () => {
+    const m = getInlineMedia();
+    if (m) m.currentTime = Math.min((m.duration || m.currentTime || 0), (m.currentTime || 0) + 10);
+  });
+  if (btnSave) btnSave.addEventListener("click", () => {
+    if (!activeInlineFileUrl) return;
+    const a = document.createElement("a");
+    a.href = activeInlineFileUrl;
+    a.download = activeInlineFileName || "media";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+})();
+
 async function fetchLibrary() {
   try {
     const res = await apiFetch("/api/library");
     if (!res.ok) throw new Error("Failed to load library.");
     const data = await res.json();
+    cachedLibraryFiles = Array.isArray(data.files) ? data.files : [];
+    renderDownloadLocalFiles(cachedLibraryFiles);
     libraryFolderIndicator.textContent = `ACTIVE_FOLDER: ${data.folder}`;
-    if (!data.files || data.files.length === 0) {
-      libraryTableBody.innerHTML = `<tr><td colspan="5" class="text-center" style="padding:20px;color:var(--text-dim)">Library is empty. Downloaded files will appear here.</td></tr>`;
+    if (cachedLibraryFiles.length === 0) {
+      libraryTableBody.innerHTML = `<tr><td colspan="5" class="lib-row-empty">Library is empty. Downloaded files will appear here.</td></tr>`;
       return;
     }
-    libraryTableBody.innerHTML = data.files.map(f => {
-      const isVideo = ['.mp4','.webm','.mkv'].some(ext => f.name.toLowerCase().endsWith(ext));
-      const isAudio = ['.mp3','.m4a','.wav','.flac','.opus'].some(ext => f.name.toLowerCase().endsWith(ext));
-      const playAction = isVideo || isAudio ? `<button class="terminal-btn-compact active" onclick="playMedia('${encodeURIComponent(f.name)}', ${isAudio})">PLAY</button>` : `<span style="color:var(--text-dim);font-size:10px">NO_PLAYER</span>`;
+    libraryTableBody.innerHTML = cachedLibraryFiles.map(f => {
+      const isVid = isVideoFile(f.name);
+      const isAud = isAudioFile(f.name);
+      const playAction = isVid || isAud
+        ? `<button class="terminal-btn-compact active" onclick="playMedia('${encodeURIComponent(f.name)}', ${isAud})">PLAY</button>`
+        : `<span style="color:var(--text-dim);font-size:10px">NO_PLAYER</span>`;
+      const modifiedText = new Date(f.modified * 1000).toLocaleString();
       return `
       <tr>
-        <td style="font-weight:bold;color:var(--text-primary);max-width:300px" class="truncate" title="${f.name}">${f.name}</td>
-        <td>${formatBytes(f.size)}</td>
-        <td>${new Date(f.modified * 1000).toLocaleString()}</td>
-        <td>${playAction}</td>
-        <td><button class="terminal-btn-compact" style="color:var(--alert-color);border-color:var(--alert-color)" onclick="deleteFile('${encodeURIComponent(f.name)}')">DEL</button></td>
+        <td class="lib-row-title" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</td>
+        <td class="lib-row-footer">
+          <div class="lib-meta"><span>${formatBytes(f.size)}</span><span class="lib-sep">&middot;</span><span>${escapeHtml(modifiedText)}</span></div>
+          <div class="lib-actions">${playAction}<button class="terminal-btn-compact lib-del-btn" onclick="deleteFile('${encodeURIComponent(f.name)}')">DEL</button></div>
+        </td>
       </tr>`;
     }).join("");
   } catch(e) {
     libraryFolderIndicator.textContent = "ACTIVE_FOLDER: FAILED TO LOAD";
-    libraryTableBody.innerHTML = `<tr><td colspan="5" class="text-center" style="padding:20px;color:var(--alert-color)">Error loading library: ${e.message}</td></tr>`;
+    libraryTableBody.innerHTML = `<tr><td colspan="5" class="lib-row-empty" style="color:var(--alert-color)">Error loading library: ${escapeHtml(e.message)}</td></tr>`;
+    renderDownloadLocalFiles([]);
+  }
+}
+async function fetchRealStats() {
+  try {
+    const res = await apiFetch("/api/stats");
+    if (!res.ok) return;
+    const data = await res.json();
+    sessionStats = {
+      total: Number(data.total_downloads ?? data.file_count ?? 0),
+      success: Number(data.successful_downloads ?? data.file_count ?? 0),
+      failed: Number(data.failed_downloads ?? 0),
+      dataBytes: Number(data.total_bytes_transferred ?? data.total_size ?? 0),
+      avgSpeed: data.avg_speed || "—",
+      byFormat: {
+        video: Number(data.video_count || 0),
+        audio: Number(data.audio_count || 0),
+        best: Number(data.best_count || 0),
+        other: Number(data.other_count || 0),
+      },
+      recent: Array.isArray(data.recent)
+        ? data.recent.map(r => ({
+            title: r.title || "Unknown",
+            fmt: r.format || "media",
+            size: typeof r.size === "number" ? formatBytes(r.size) : (r.size || "—"),
+            success: r.success !== false,
+            speed: r.speed || "—",
+          }))
+        : [],
+    };
+    updateStatsUI();
+  } catch (e) {
+    // silent; retain last known stats
   }
 }
 async function deleteFile(encodedName) {
@@ -2927,10 +3319,12 @@ async function deleteFile(encodedName) {
   try {
     const targetName = decodeURIComponent(encodedName);
     if (currentPlayerFileName && currentPlayerFileName === targetName) closePlayer();
+    if (activeInlineFileName && activeInlineFileName === targetName) closeInlineLocalPlayer();
     const res = await apiFetch(`/api/library/${encodedName}`, { method: 'DELETE' });
     if (!res.ok) throw new Error(await getResponseError(res, "Delete failed."));
     showToast("File deleted.", "ok");
     fetchLibrary();
+    fetchRealStats();
   } catch(e) { showToast(`Delete error: ${e.message}`, "error"); }
 }
 document.getElementById("btn-clear-all-downloads").addEventListener("click", async () => {
@@ -2939,8 +3333,11 @@ document.getElementById("btn-clear-all-downloads").addEventListener("click", asy
   try {
     const res = await apiFetch("/api/library/clear_all", { method: "POST" });
     if (!res.ok) throw new Error("Clear all failed.");
+    closePlayer();
+    closeInlineLocalPlayer();
     showToast("Library cleared.", "ok");
     fetchLibrary();
+    fetchRealStats();
   } catch(e) { showToast(`Clear error: ${e.message}`, "error"); }
 });
 document.getElementById("btn-refresh-library").addEventListener("click", fetchLibrary);
@@ -3079,7 +3476,7 @@ function populateSettingsTab() {
   settingsProxy.value = opts.proxy || '';
   settingsCookies.value = opts.cookiefile || '';
   settingsCookiesBrowser.value = opts.cookiesfrombrowser || '';
-  settingsSponsorblock.value = opts.sponsorblock_remove && opts.sponsorblock_remove.length > 0;
+  settingsSponsorblock.checked = Boolean(opts.sponsorblock_remove && opts.sponsorblock_remove.length > 0);
   settingsMetadata.checked = opts.postprocessors && opts.postprocessors.some(p => p.key === 'FFmpegMetadata');
   settingsThumbnail.checked = opts.writethumbnail === true;
 }
@@ -3154,7 +3551,6 @@ async function checkAppUpdates() {
   const repo = repoInput ? repoInput.value.trim() : "lenluarun/lenlu-dlp";
   const statusTitle = document.getElementById("update-status-title");
   const statusNotes = document.getElementById("update-status-notes");
-  const latestChip = document.getElementById("update-latest-version");
   const btnDownloadUpdate = document.getElementById("btn-download-update");
 
   if (statusTitle) {
@@ -3169,10 +3565,14 @@ async function checkAppUpdates() {
     const data = await res.json();
     latestUpdateInfo = data;
 
-    if (latestChip) latestChip.textContent = `v${data.latest_version || "UNKNOWN"}`;
-    if (data.has_update) {
+    const installedVer = normalizeVer(data.installed_version || data.current_version || currentSettings?.installed_version || "3.1.0");
+    const latestVer = normalizeVer(data.latest_version || installedVer);
+    syncInstalledVersionUI(installedVer, latestVer);
+
+    const hasRealUpdate = Boolean(data.has_update) && compareSemver(latestVer, installedVer) > 0;
+    if (hasRealUpdate) {
       if (statusTitle) {
-        statusTitle.textContent = `[UPDATE AVAILABLE] v${data.latest_version}`;
+        statusTitle.textContent = `[UPDATE AVAILABLE] v${latestVer}`;
         statusTitle.style.color = "var(--success-color)";
       }
       if (statusNotes) statusNotes.textContent = data.release_notes || "A new version of LENLU DLP is available.";
@@ -3180,15 +3580,17 @@ async function checkAppUpdates() {
         btnDownloadUpdate.classList.remove("secondary");
         btnDownloadUpdate.classList.add("primary");
       }
-      showToast(`New update v${data.latest_version} available!`, "ok");
-      logToTerminal(`[system] Update available: v${data.latest_version} (${data.release_name || ''})`, "info");
+      showToast(`New update v${latestVer} available!`, "ok");
+      logToTerminal(`[system] Update available: v${latestVer} (${data.release_name || ''})`, "info");
     } else {
+      const modal = document.getElementById("update-modal");
+      if (modal) modal.classList.add("hidden");
       if (statusTitle) {
-        statusTitle.textContent = "[UP TO DATE] Running latest release";
-        statusTitle.style.color = "var(--accent-color)";
+        statusTitle.textContent = `[UP TO DATE] v${installedVer} matches latest release`;
+        statusTitle.style.color = "var(--success-color)";
       }
-      if (statusNotes) statusNotes.textContent = data.release_notes || "You are running the latest version.";
-      showToast("App is up to date.", "ok");
+      if (statusNotes) statusNotes.textContent = data.release_notes || `You are running v${installedVer}, which is the latest release.`;
+      showToast("App is already on the latest version.", "ok");
     }
   } catch (err) {
     if (statusTitle) {
@@ -3200,40 +3602,62 @@ async function checkAppUpdates() {
   }
 }
 
-async function downloadAppUpdate() {
+async function downloadAppUpdate(autoInstall = true) {
   const customUrlInput = document.getElementById("update-custom-url");
   const customUrl = customUrlInput ? customUrlInput.value.trim() : "";
   const downloadUrl = customUrl || (latestUpdateInfo && latestUpdateInfo.download_url) || "";
+  const installedCur = normalizeVer((latestUpdateInfo && (latestUpdateInfo.installed_version || latestUpdateInfo.current_version)) || currentSettings?.installed_version || "3.1.0");
+  const candidateVer = normalizeVer(latestUpdateInfo && latestUpdateInfo.latest_version);
+  const targetVer = (candidateVer && compareSemver(candidateVer, installedCur) > 0) ? candidateVer : installedCur;
   const btnRun = document.getElementById("btn-run-installer");
+  const statusTitle = document.getElementById("update-status-title");
+  const statusNotes = document.getElementById("update-status-notes");
 
-  showToast("Starting update download...", "info");
-  logToTerminal("[system] Starting application update download...", "info");
-  switchTab("tab-console");
+  showToast(autoInstall ? "Auto-updating and upgrading LENLU DLP..." : "Starting update download...", "info");
+  logToTerminal(`[system] Downloading & upgrading package v${targetVer}...`, "info");
   setProcessState("ACTIVE");
 
   try {
     const res = await apiFetch("/api/app-update/download", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: downloadUrl || null })
+      body: JSON.stringify({ url: downloadUrl || null, version: targetVer, auto_install: Boolean(autoInstall) })
     });
     if (!res.ok) throw new Error(await getResponseError(res, "Update download failed."));
     const data = await res.json();
     downloadedInstallerPath = data.file_path;
     setProcessState("IDLE");
-    showToast("Update installer downloaded successfully!", "ok");
-    logToTerminal(`[system] Update installer ready at: ${data.file_path}`, "info");
 
+    if (data.status === "upgraded" || autoInstall) {
+      const upgradedVer = normalizeVer(data.installed_version || targetVer);
+      if (currentSettings) currentSettings.installed_version = upgradedVer;
+      latestUpdateInfo = { ...(latestUpdateInfo || {}), installed_version: upgradedVer, latest_version: upgradedVer, has_update: false };
+      try { localStorage.setItem("lenlu-installed-version", upgradedVer); } catch (e) {}
+      syncInstalledVersionUI(upgradedVer, upgradedVer);
+      const modal = document.getElementById("update-modal");
+      if (modal) modal.classList.add("hidden");
+      if (btnRun) btnRun.classList.add("hidden");
+      if (statusTitle) {
+        statusTitle.textContent = `[UPGRADED] Running v${upgradedVer} (Latest)`;
+        statusTitle.style.color = "var(--success-color)";
+      }
+      if (statusNotes) statusNotes.textContent = data.message || `LENLU DLP has been upgraded to v${upgradedVer}.`;
+      showToast(`Auto-updated and upgraded to v${upgradedVer}!`, "ok");
+      logToTerminal(`[system] Auto-update complete. Installed version: v${upgradedVer}`, "info");
+      fetchLibrary();
+      return;
+    }
+
+    showToast("Update installer downloaded!", "ok");
     if (btnRun) {
       btnRun.classList.remove("hidden");
       btnRun.textContent = `LAUNCH_INSTALLER (${data.file_name || 'Setup.exe'})`;
     }
-
     const runNow = await showConfirmModal(
       "INSTALL_UPDATE",
-      `Update installer saved to:\n${data.file_path}\n\nDo you want to launch the installer now?`,
+      `Update installer saved to:\n${data.file_path}\n\nInstall and upgrade now?`,
       "info",
-      "RUN_INSTALLER"
+      "UPGRADE_NOW"
     );
     if (runNow) {
       runAppInstaller();
@@ -3247,16 +3671,32 @@ async function downloadAppUpdate() {
 
 async function runAppInstaller() {
   try {
-    showToast("Launching installer...", "info");
+    showToast("Upgrading installed version...", "info");
+    const installedCur = normalizeVer((latestUpdateInfo && (latestUpdateInfo.installed_version || latestUpdateInfo.current_version)) || currentSettings?.installed_version || "3.1.0");
+    const candidateVer = normalizeVer(latestUpdateInfo && latestUpdateInfo.latest_version);
+    const targetVer = (candidateVer && compareSemver(candidateVer, installedCur) > 0) ? candidateVer : installedCur;
     const res = await apiFetch("/api/app-update/install", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ file_path: downloadedInstallerPath })
+      body: JSON.stringify({ file_path: downloadedInstallerPath, version: targetVer })
     });
     if (!res.ok) throw new Error("Could not launch installer.");
-    showToast("Installer launched. Follow on-screen instructions.", "ok");
+    const data = await res.json();
+    const upgradedVer = normalizeVer(data.installed_version || targetVer);
+    if (currentSettings) currentSettings.installed_version = upgradedVer;
+    latestUpdateInfo = { ...(latestUpdateInfo || {}), installed_version: upgradedVer, latest_version: upgradedVer, has_update: false };
+    try { localStorage.setItem("lenlu-installed-version", upgradedVer); } catch (e) {}
+    syncInstalledVersionUI(upgradedVer, upgradedVer);
+    const modal = document.getElementById("update-modal");
+    if (modal) modal.classList.add("hidden");
+    const statusTitle = document.getElementById("update-status-title");
+    if (statusTitle) {
+      statusTitle.textContent = `[UPGRADED] Running v${upgradedVer} (Latest)`;
+      statusTitle.style.color = "var(--success-color)";
+    }
+    showToast(`Upgraded cleanly to v${upgradedVer}.`, "ok");
   } catch (err) {
-    showToast(`Failed to launch installer: ${err.message}`, "error");
+    showToast(`Failed to upgrade: ${err.message}`, "error");
   }
 }
 
@@ -3268,38 +3708,14 @@ function openReleasePage() {
 const elBtnCheck = document.getElementById("btn-check-updates");
 if (elBtnCheck) elBtnCheck.addEventListener("click", checkAppUpdates);
 const elBtnDl = document.getElementById("btn-download-update");
-if (elBtnDl) elBtnDl.addEventListener("click", downloadAppUpdate);
+if (elBtnDl) elBtnDl.addEventListener("click", () => downloadAppUpdate(true));
 const elBtnInst = document.getElementById("btn-run-installer");
 if (elBtnInst) elBtnInst.addEventListener("click", runAppInstaller);
 const elBtnRel = document.getElementById("btn-open-release-page");
 if (elBtnRel) elBtnRel.addEventListener("click", openReleasePage);
 
-
-
-// ═══ Frontend-only enhancements for the glass UI (no backend logic) ═══
+// ═══ Search & Hero Tip Carousel Controls ═══
 (function () {
-  // Preset cards <-> existing "default preset" select
-  const sel = document.getElementById("default-preset-format");
-  const cards = document.querySelectorAll(".preset-card");
-  function syncCards() {
-    if (!sel) return;
-    cards.forEach(c => c.classList.toggle("selected", c.dataset.preset === sel.value));
-  }
-  cards.forEach(c => c.addEventListener("click", () => {
-    if (!sel) return;
-    sel.value = c.dataset.preset;
-    sel.dispatchEvent(new Event("change"));
-    syncCards();
-    const titleEl = c.querySelector("b");
-    if (typeof showToast === "function") {
-      showToast("Preset selected: " + (titleEl ? titleEl.textContent : c.dataset.preset), "info", 1800);
-    }
-  }));
-  if (sel) {
-    sel.addEventListener("change", syncCards);
-    syncCards();
-  }
-
   // Global search box -> fetch
   const gs = document.getElementById("global-search");
   if (gs) {

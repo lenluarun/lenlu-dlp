@@ -1,13 +1,15 @@
 {
-    "downloads_dir": "downloads",
-    "format_default": "best",
-    "sponsorblock": false,
-    "embed_metadata": true,
-    "embed_thumbnail": true,
-    "speed_limit": "none",
-    "proxy": "",
-    "cookies_file": "",
-    "theme": "dark",
-    "open_browser": true,
-    "deployed_frontend_url": ""
+  "downloads_dir": "/app/applet/downloads",
+  "format_default": "best",
+  "sponsorblock": false,
+  "embed_metadata": true,
+  "embed_thumbnail": true,
+  "speed_limit": "none",
+  "proxy": "",
+  "cookies_file": "",
+  "cookies_from_browser": "",
+  "theme": "dark",
+  "open_browser": true,
+  "deployed_frontend_url": "",
+  "installed_version": "3.1.0"
 }

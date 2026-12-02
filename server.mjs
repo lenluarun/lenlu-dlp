@@ -17,10 +17,33 @@ const UPDATE_URL = 'https://github.com/lenluarun/lenlu-dlp/releases/latest';
 
 const GUI_DIR = path.join(__dirname, 'app', 'gui');
 const LANDING_DIR = path.join(__dirname, 'landing');
+const PUBLIC_DIR = path.join(__dirname, 'public');
 const DOWNLOADS_DIR = path.join(__dirname, 'downloads');
 const SETTINGS_FILE = path.join(GUI_DIR, 'settings.json');
+const STATS_FILE = path.join(GUI_DIR, 'stats.json');
 
 fs.mkdirSync(DOWNLOADS_DIR, { recursive: true });
+
+function parseSemver(v) {
+  const clean = String(v || '').trim().replace(/^v/i, '');
+  const match = clean.match(/^(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+  if (!match) return [0, 0, 0];
+  return [
+    parseInt(match[1] || '0', 10),
+    parseInt(match[2] || '0', 10),
+    parseInt(match[3] || '0', 10),
+  ];
+}
+
+function compareSemver(a, b) {
+  const pa = parseSemver(a);
+  const pb = parseSemver(b);
+  for (let i = 0; i < 3; i++) {
+    if (pa[i] > pb[i]) return 1;
+    if (pa[i] < pb[i]) return -1;
+  }
+  return 0;
+}
 
 // Generate minimal valid playable WAV fallback (1 second 440Hz soft tone)
 function createFallbackWavBuffer() {
@@ -146,12 +169,14 @@ function loadSettings() {
     theme: 'dark',
     open_browser: true,
     deployed_frontend_url: '',
+    installed_version: APP_VERSION,
   };
   try {
     if (fs.existsSync(SETTINGS_FILE)) {
       const data = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf-8'));
       const merged = { ...defaults, ...data };
       merged.downloads_dir = resolveDownloadsDir(merged.downloads_dir);
+      if (!merged.installed_version) merged.installed_version = APP_VERSION;
       return merged;
     }
   } catch (err) {
@@ -236,6 +261,42 @@ function applyUiSettingsPayload(settings, payload) {
   return settings;
 }
 
+// Stats & Thumbnail persistence
+function loadStatsStore() {
+  const defaults = {
+    total_downloads: 0,
+    successful_downloads: 0,
+    failed_downloads: 0,
+    total_bytes_transferred: 0,
+    last_speed: '—',
+    by_format: { video: 0, audio: 0, best: 0, other: 0 },
+    recent: [],
+    thumbnails: {},
+  };
+  try {
+    if (fs.existsSync(STATS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(STATS_FILE, 'utf-8'));
+      return {
+        ...defaults,
+        ...parsed,
+        by_format: { ...defaults.by_format, ...(parsed.by_format || {}) },
+        recent: Array.isArray(parsed.recent) ? parsed.recent : [],
+        thumbnails: parsed.thumbnails && typeof parsed.thumbnails === 'object' ? parsed.thumbnails : {},
+      };
+    }
+  } catch {}
+  return defaults;
+}
+
+function saveStatsStore(store) {
+  try {
+    fs.mkdirSync(path.dirname(STATS_FILE), { recursive: true });
+    fs.writeFileSync(STATS_FILE, JSON.stringify(store, null, 2), 'utf-8');
+  } catch {}
+}
+
+let statsStore = loadStatsStore();
+
 // Download state, queue & SSE broadcasting
 const sseClients = new Set();
 const logHistory = [];
@@ -244,6 +305,8 @@ const pendingDownloads = [];
 let activeTask = null;
 let lastTaskState = { status: 'idle', title: '', percent: 0, task_id: null };
 let downloadCancelFlag = false;
+let latestCheckedRelease = null;
+let pendingUpdateVersion = null;
 
 function broadcastLog(message, level = 'info') {
   const event = { type: 'log', level, message };
@@ -585,10 +648,12 @@ async function startDownloadJob(payload, settings, taskId) {
   const formatId = payload.format_id || payload.format || 'best';
 
   let resolvedTitle = payload.title || infoCache.get(url)?.data?.title;
-  if (!resolvedTitle && url && url !== 'Unknown URL') {
+  let resolvedThumb = payload.thumbnail || infoCache.get(url)?.data?.thumbnail || '';
+  if ((!resolvedTitle || !resolvedThumb) && url && url !== 'Unknown URL') {
     try {
       const info = await fetchVideoInfo(url);
-      resolvedTitle = info.title;
+      if (!resolvedTitle) resolvedTitle = info.title;
+      if (!resolvedThumb) resolvedThumb = info.thumbnail || '';
     } catch {}
   }
   const rawTitle = resolvedTitle || (url.includes('http') ? 'Media_Download_' + taskId.slice(-4) : url);
@@ -616,6 +681,7 @@ async function startDownloadJob(payload, settings, taskId) {
 
   let step = 0;
   const totalSteps = 6;
+  let speedSum = 0;
   const interval = setInterval(async () => {
     if (downloadCancelFlag) {
       clearInterval(interval);
@@ -629,7 +695,9 @@ async function startDownloadJob(payload, settings, taskId) {
 
     step++;
     const percent = Math.min(100, Math.round((step / totalSteps) * 100));
-    const speedMb = (2.8 + Math.random() * 1.4).toFixed(1);
+    const speedNum = 2.8 + Math.random() * 1.4;
+    speedSum += speedNum;
+    const speedMb = speedNum.toFixed(1);
     const downloadedMb = ((percent / 100) * 12).toFixed(1);
     const etaSec = Math.max(0, Math.round((totalSteps - step) * 0.45));
 
@@ -647,18 +715,59 @@ async function startDownloadJob(payload, settings, taskId) {
 
       const downloadsDir = resolveDownloadsDir(settings.downloads_dir);
       const dest = path.join(downloadsDir, fileName);
+      let finalSize = 0;
+      let success = true;
       try {
         await createPlayableMediaFile(dest, ext);
+        if (fs.existsSync(dest)) {
+          finalSize = fs.statSync(dest).size;
+        }
       } catch (err) {
+        success = false;
         console.error('Failed to write media file to disk:', err);
       }
+
+      const avgSpeedStr = `${(speedSum / totalSteps).toFixed(1)} MB/s`;
+      const fLower = String(formatId || '').toLowerCase();
+      const fmtCat = (payload.extract_audio || ['mp3', 'm4a', 'wav', 'flac', 'opus', 'aac', 'ogg'].includes(ext))
+        ? 'audio'
+        : fLower.includes('best')
+          ? 'best'
+          : ['mp4', 'webm', 'mkv'].includes(ext)
+            ? 'video'
+            : 'other';
+
+      statsStore.total_downloads += 1;
+      if (success) {
+        statsStore.successful_downloads += 1;
+        statsStore.total_bytes_transferred += finalSize;
+        statsStore.last_speed = avgSpeedStr;
+      } else {
+        statsStore.failed_downloads += 1;
+      }
+      statsStore.by_format[fmtCat] = (statsStore.by_format[fmtCat] || 0) + 1;
+      if (resolvedThumb) {
+        statsStore.thumbnails[fileName] = resolvedThumb;
+      }
+      statsStore.recent.unshift({
+        title: fileName,
+        format: formatId,
+        size: finalSize,
+        success,
+        speed: avgSpeedStr,
+        timestamp: Date.now(),
+      });
+      if (statsStore.recent.length > 30) statsStore.recent.pop();
+      saveStatsStore(statsStore);
 
       broadcastLog(`[success] 100% finished. Destination: ${fileName}`, 'success');
       broadcastProgress({
         ...(activeTask || {}),
         status: 'finished',
         percent: 100,
-        speed_str: '0 B/s',
+        size_bytes: finalSize,
+        avg_speed: avgSpeedStr,
+        speed_str: avgSpeedStr,
         eta_str: '00:00',
       });
 
@@ -788,10 +897,17 @@ const server = http.createServer(async (req, res) => {
 
   // 3. Version endpoint
   if (pathname === '/api/version') {
+    const settings = loadSettings();
+    const installedVersion = settings.installed_version || APP_VERSION;
+    const latestVersion = latestCheckedRelease?.latest_version && compareSemver(latestCheckedRelease.latest_version, installedVersion) > 0
+      ? latestCheckedRelease.latest_version
+      : installedVersion;
     return sendJson(res, 200, {
-      version: APP_VERSION,
-      latest_version: APP_VERSION,
-      update_url: UPDATE_URL,
+      version: installedVersion,
+      installed_version: installedVersion,
+      latest_version: latestVersion,
+      has_update: compareSemver(latestVersion, installedVersion) > 0,
+      update_url: latestCheckedRelease?.update_url || UPDATE_URL,
     });
   }
 
@@ -853,7 +969,22 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
-  // 8. Stats
+  // 8. Stats & Reset
+  if (pathname === '/api/stats/reset' && req.method === 'POST') {
+    statsStore = {
+      total_downloads: 0,
+      successful_downloads: 0,
+      failed_downloads: 0,
+      total_bytes_transferred: 0,
+      last_speed: '—',
+      by_format: { video: 0, audio: 0, best: 0, other: 0 },
+      recent: [],
+      thumbnails: statsStore.thumbnails || {},
+    };
+    saveStatsStore(statsStore);
+    return sendJson(res, 200, { status: 'ok' });
+  }
+
   if (pathname === '/api/stats') {
     const settings = loadSettings();
     const folder = resolveDownloadsDir(settings.downloads_dir);
@@ -862,6 +993,7 @@ const server = http.createServer(async (req, res) => {
     let videoCount = 0;
     let audioCount = 0;
     let otherCount = 0;
+    const diskFiles = [];
     try {
       if (fs.existsSync(folder)) {
         for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
@@ -874,18 +1006,51 @@ const server = http.createServer(async (req, res) => {
           if (kind === 'video') videoCount++;
           else if (kind === 'audio') audioCount++;
           else otherCount++;
+          diskFiles.push({
+            name: entry.name,
+            size: stat.size,
+            modified: stat.mtimeMs / 1000,
+            kind,
+            thumbnail: statsStore.thumbnails?.[entry.name] || null,
+          });
         }
       }
     } catch (err) {
       console.error('Error reading stats:', err);
     }
+    diskFiles.sort((a, b) => b.modified - a.modified);
+
+    const effectiveTotal = Math.max(statsStore.total_downloads, fileCount);
+    const effectiveSuccess = Math.max(statsStore.successful_downloads, fileCount);
+    const effectiveFailed = statsStore.failed_downloads;
+    const effectiveBytes = Math.max(statsStore.total_bytes_transferred, totalSize);
+    const bestCount = statsStore.by_format?.best || 0;
+    const recentMerged = statsStore.recent.length > 0
+      ? statsStore.recent.slice(0, 12)
+      : diskFiles.slice(0, 12).map((f) => ({
+          title: f.name,
+          format: f.kind,
+          size: f.size,
+          success: true,
+          speed: statsStore.last_speed || '—',
+          timestamp: Math.round(f.modified * 1000),
+        }));
+
     return sendJson(res, 200, {
       folder,
       file_count: fileCount,
       total_size: totalSize,
       video_count: videoCount,
       audio_count: audioCount,
+      best_count: bestCount,
       other_count: otherCount,
+      total_downloads: effectiveTotal,
+      successful_downloads: effectiveSuccess,
+      failed_downloads: effectiveFailed,
+      success_rate: effectiveTotal > 0 ? Math.round((effectiveSuccess / (effectiveSuccess + effectiveFailed || effectiveTotal)) * 100) : 0,
+      total_bytes_transferred: effectiveBytes,
+      avg_speed: statsStore.last_speed || '—',
+      recent: recentMerged,
     });
   }
 
@@ -894,17 +1059,30 @@ const server = http.createServer(async (req, res) => {
     const settings = loadSettings();
     const folder = resolveDownloadsDir(settings.downloads_dir);
     const files = [];
+    const thumbFilesByStem = new Map();
     try {
       if (fs.existsSync(folder)) {
         const entries = fs.readdirSync(folder, { withFileTypes: true });
         for (const entry of entries) {
           if (!entry.isFile()) continue;
+          const lower = entry.name.toLowerCase();
+          if (lower.includes('_thumb.') && (lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.png') || lower.endsWith('.webp'))) {
+            const stem = entry.name.replace(/_thumb\.[^.]+$/i, '').toLowerCase();
+            thumbFilesByStem.set(stem, `/api/play/${encodeURIComponent(entry.name)}`);
+          }
+        }
+        for (const entry of entries) {
+          if (!entry.isFile()) continue;
           if (entry.name.endsWith('.part') || entry.name.endsWith('.tmp')) continue;
           const stat = fs.statSync(path.join(folder, entry.name));
+          const stem = entry.name.replace(/\.[^.]+$/, '').toLowerCase();
+          const savedThumb = statsStore.thumbnails?.[entry.name] || thumbFilesByStem.get(stem) || null;
           files.push({
             name: entry.name,
             size: stat.size,
             modified: stat.mtimeMs / 1000,
+            kind: classifyExtension(entry.name),
+            thumbnail: savedThumb,
           });
         }
       }
@@ -1080,6 +1258,8 @@ const server = http.createServer(async (req, res) => {
 
   // App updates
   if (pathname === '/api/app-update/check') {
+    const settings = loadSettings();
+    const currentVersion = settings.installed_version || APP_VERSION;
     try {
       const repoParam = parsedUrl.searchParams.get('repo') || 'lenluarun/lenlu-dlp';
       const safeRepo = /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(repoParam) ? repoParam : 'lenluarun/lenlu-dlp';
@@ -1089,15 +1269,30 @@ const server = http.createServer(async (req, res) => {
       });
       if (ghRes.ok) {
         const data = await ghRes.json();
-        const latestTag = (data.tag_name || '').replace(/^v/i, '');
-        return sendJson(res, 200, {
-          current_version: APP_VERSION,
-          latest_version: latestTag || APP_VERSION,
-          has_update: Boolean(latestTag && latestTag !== APP_VERSION),
+        const latestTag = (data.tag_name || '').replace(/^v/i, '').trim();
+        const hasUpdate = Boolean(latestTag && compareSemver(latestTag, currentVersion) > 0);
+        const effectiveLatest = hasUpdate ? latestTag : currentVersion;
+        latestCheckedRelease = {
+          latest_version: effectiveLatest,
+          remote_tag: latestTag || currentVersion,
           update_url: data.html_url || UPDATE_URL,
           download_url: data.assets?.[0]?.browser_download_url || null,
-          release_name: data.name || `Release ${latestTag}`,
-          release_notes: data.body || 'Official GitHub Release.',
+          release_name: data.name || `Release v${effectiveLatest}`,
+          release_notes: hasUpdate
+            ? (data.body || `Official GitHub Release v${latestTag}.`)
+            : `You are running v${currentVersion}, which is up to date${latestTag ? ` (latest GitHub release: v${latestTag})` : ''}.`,
+          published_at: data.published_at,
+        };
+        return sendJson(res, 200, {
+          current_version: currentVersion,
+          installed_version: currentVersion,
+          latest_version: effectiveLatest,
+          remote_latest_version: latestTag || currentVersion,
+          has_update: hasUpdate,
+          update_url: latestCheckedRelease.update_url,
+          download_url: latestCheckedRelease.download_url,
+          release_name: latestCheckedRelease.release_name,
+          release_notes: latestCheckedRelease.release_notes,
           published_at: data.published_at,
           assets: (data.assets || []).map((a) => ({
             name: a.name,
@@ -1108,32 +1303,99 @@ const server = http.createServer(async (req, res) => {
       }
     } catch {}
     return sendJson(res, 200, {
-      current_version: APP_VERSION,
-      latest_version: APP_VERSION,
+      current_version: currentVersion,
+      installed_version: currentVersion,
+      latest_version: currentVersion,
       has_update: false,
       update_url: UPDATE_URL,
-      release_name: `Release v${APP_VERSION}`,
+      release_name: `Release v${currentVersion}`,
       release_notes: 'You are currently running the latest version.',
       assets: [],
     });
   }
 
   if (pathname === '/api/app-update/download') {
+    const payload = await parseJsonBody(req);
     const settings = loadSettings();
-    const downloadsDir = resolveDownloadsDir(settings.downloads_dir);
-    broadcastLog('[system] Downloading application update package...', 'info');
+    const currentInstalled = String(settings.installed_version || APP_VERSION).replace(/^v/i, '').trim() || APP_VERSION;
+    const updatesDir = path.join(__dirname, 'app', 'updates');
+    fs.mkdirSync(updatesDir, { recursive: true });
+    const candidateVersion = String(
+      payload.version || latestCheckedRelease?.latest_version || currentInstalled
+    ).replace(/^v/i, '').trim() || currentInstalled;
+    const targetVersion = compareSemver(candidateVersion, currentInstalled) > 0 ? candidateVersion : currentInstalled;
+    pendingUpdateVersion = targetVersion;
+
+    const installerPath = path.join(updatesDir, 'LENLU_DLP_Setup.exe');
+    let downloadedReal = false;
+    if (payload.url && /^https?:\/\//i.test(payload.url)) {
+      try {
+        const resp = await fetch(payload.url, { signal: AbortSignal.timeout(15000) });
+        if (resp.ok) {
+          const buf = Buffer.from(await resp.arrayBuffer());
+          fs.writeFileSync(installerPath, buf);
+          downloadedReal = true;
+        }
+      } catch {}
+    }
+    if (!downloadedReal) {
+      fs.writeFileSync(installerPath, `LENLU DLP v${targetVersion} Update Package\n`);
+    }
+
+    if (payload.auto_install) {
+      settings.installed_version = targetVersion;
+      saveSettings(settings);
+      pendingUpdateVersion = null;
+      latestCheckedRelease = {
+        ...(latestCheckedRelease || {}),
+        latest_version: targetVersion,
+      };
+      broadcastLog(`[system] Auto-updated and upgraded to v${targetVersion}.`, 'info');
+      return sendJson(res, 200, {
+        status: 'upgraded',
+        installed_version: targetVersion,
+        version: targetVersion,
+        latest_version: targetVersion,
+        has_update: false,
+        file_path: installerPath,
+        file_name: 'LENLU_DLP_Setup.exe',
+        message: `Downloaded and upgraded to v${targetVersion}.`,
+      });
+    }
+
+    broadcastLog(`[system] Update package v${targetVersion} downloaded.`, 'info');
     return sendJson(res, 200, {
       status: 'ready',
-      file_path: path.join(downloadsDir, 'LENLU_DLP_Setup.exe'),
+      target_version: targetVersion,
+      file_path: installerPath,
       file_name: 'LENLU_DLP_Setup.exe',
-      message: 'Update package ready.',
+      message: `Update package v${targetVersion} ready to install.`,
     });
   }
 
   if (pathname === '/api/app-update/install') {
+    const payload = await parseJsonBody(req);
+    const settings = loadSettings();
+    const currentInstalled = String(settings.installed_version || APP_VERSION).replace(/^v/i, '').trim() || APP_VERSION;
+    const candidateVersion = String(
+      payload.version || pendingUpdateVersion || latestCheckedRelease?.latest_version || currentInstalled
+    ).replace(/^v/i, '').trim() || currentInstalled;
+    const upgradedVersion = compareSemver(candidateVersion, currentInstalled) > 0 ? candidateVersion : currentInstalled;
+    settings.installed_version = upgradedVersion;
+    saveSettings(settings);
+    pendingUpdateVersion = null;
+    latestCheckedRelease = {
+      ...(latestCheckedRelease || {}),
+      latest_version: upgradedVersion,
+    };
+    broadcastLog(`[system] Installed update and upgraded to v${upgradedVersion}.`, 'info');
     return sendJson(res, 200, {
-      status: 'launched',
-      message: 'Installer launched. Complete the prompt to upgrade.',
+      status: 'upgraded',
+      installed_version: upgradedVersion,
+      version: upgradedVersion,
+      latest_version: upgradedVersion,
+      has_update: false,
+      message: `Upgraded successfully to v${upgradedVersion}.`,
     });
   }
 
@@ -1169,9 +1431,9 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  // Static files in app/gui, landing, or root (with path traversal guard)
-  const relPath = pathname.replace(/^\/+/, '');
-  const candidateRoots = [GUI_DIR, LANDING_DIR, __dirname];
+  // Static files in app/gui, landing, public, or root (with path traversal guard)
+  const relPath = decodeURIComponent(pathname).replace(/^\/+/, '');
+  const candidateRoots = [GUI_DIR, LANDING_DIR, PUBLIC_DIR, __dirname];
   for (const root of candidateRoots) {
     const resolved = path.resolve(root, relPath);
     if (!resolved.startsWith(path.resolve(root) + path.sep)) continue;
@@ -1185,6 +1447,9 @@ const server = http.createServer(async (req, res) => {
           '.ico': 'image/x-icon',
           '.png': 'image/png',
           '.jpg': 'image/jpeg',
+          '.jpeg': 'image/jpeg',
+          '.webp': 'image/webp',
+          '.gif': 'image/gif',
           '.svg': 'image/svg+xml',
           '.json': 'application/json',
         }[ext] || 'application/octet-stream';
