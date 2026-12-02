@@ -3,13 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0b0c12">
+  <meta name="theme-color" content="#08090e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="LENLU DLP — Futuristic mobile media downloader, full format matrix, folder picker, and local media vault.">
-  <meta property="og:title" content="LENLU DLP">
-  <meta property="og:description" content="Futuristic mobile media downloader, full format matrix, folder picker, and local media vault.">
+  <meta name="description" content="LENLU DLP Mobile — Futuristic media downloader, full format matrix, folder picker, and media vault.">
+  <meta property="og:title" content="LENLU DLP Mobile">
+  <meta property="og:description" content="Futuristic media downloader, full format matrix, folder picker, and media vault.">
   <title>LENLU DLP</title>
+  <script>
+    (function () {
+      var DESKTOP_MIN = 860;
+      var isMobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+      if (!isMobileUa && window.innerWidth >= DESKTOP_MIN && location.search.indexOf('lock=1') === -1) {
+        var last = Number(sessionStorage.getItem('lenlu_last_vp_ts') || '0');
+        if (Date.now() - last > 600) {
+          sessionStorage.setItem('lenlu_last_vp_ts', String(Date.now()));
+          sessionStorage.setItem('lenlu_skip_splash', '1');
+          location.replace('/?vp=windows');
+          return;
+        }
+      }
+      if (location.pathname === '/' && location.search.indexOf('vp=') !== -1) {
+        try { history.replaceState(null, '', '/'); } catch (e) {}
+      }
+    })();
+  </script>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" type="image/png" href="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_58d3cbe2.png">
   <link rel="apple-touch-icon" href="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_58d3cbe2.png">
@@ -28,16 +46,11 @@
       to { --gradient-angle: 360deg; }
     }
 
-    @keyframes logo-pulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.04); }
-    }
-
     :root {
-      /* Light Theme synced to LENLU DLP White & Deep Ink Brand */
+      /* Light Theme synced to LENLU DLP White & Ink + Violet/Cyan Beam */
       --bg-canvas: #ffffff;
-      --bg-well: #f3f4f8;
-      --bg-well-hover: #e8eaf2;
+      --bg-well: #f4f5f8;
+      --bg-well-hover: #eaecf4;
       --bg-bar: rgba(255, 255, 255, 0.92);
       --bg-drawer: #fafbfd;
       --border-hair: rgba(14, 16, 23, 0.1);
@@ -45,18 +58,19 @@
       --text-1: #0e1017;
       --text-2: #4b5162;
       --text-3: #6c7284;
-      --accent: #6d28d9;
-      --accent-2: #4f46e5;
-      --accent-hover: #5b21b6;
-      --accent-soft: rgba(109, 40, 217, 0.1);
+      --accent: #7c3aed;
+      --accent-2: #06b6d4;
+      --accent-hover: #6d28d9;
+      --accent-soft: rgba(124, 58, 237, 0.1);
       --accent-ink: #ffffff;
-      --beam-a: #0e1017;
-      --beam-b: #6d28d9;
+      --beam-a: #8b5cf6;
+      --beam-b: #06b6d4;
       --success: #059669;
       --danger: #dc2626;
       --danger-soft: rgba(220, 38, 38, 0.1);
-      --console-bg: #0d0f17;
+      --console-bg: #08090e;
       --console-fg: #e2e8f0;
+      --scurve-stroke: rgba(14, 16, 23, 0.08);
       --font-display: 'Outfit', system-ui, sans-serif;
       --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, monospace;
@@ -66,29 +80,30 @@
     }
 
     html[data-theme="dark"] {
-      /* Dark Theme synced to LENLU DLP Obsidian & Violet Brand */
-      --bg-canvas: #0b0c12;
-      --bg-well: #141621;
-      --bg-well-hover: #1c1f2e;
-      --bg-bar: rgba(11, 12, 18, 0.92);
-      --bg-drawer: #10121b;
+      /* Dark Obsidian Theme (#030303 / #08090e + Violet #8b5cf6 / Cyan #06b6d4 Beam) */
+      --bg-canvas: #08090e;
+      --bg-well: #11131d;
+      --bg-well-hover: #191c2b;
+      --bg-bar: rgba(8, 9, 14, 0.92);
+      --bg-drawer: #0d0f17;
       --border-hair: rgba(255, 255, 255, 0.09);
-      --border-strong: rgba(139, 92, 246, 0.34);
+      --border-strong: rgba(139, 92, 246, 0.36);
       --text-1: #f8fafc;
       --text-2: #a0a6ba;
       --text-3: #6b7287;
-      --accent: #7c4dff;
-      --accent-2: #a78bfa;
-      --accent-hover: #8b5cf6;
-      --accent-soft: rgba(124, 77, 255, 0.16);
+      --accent: #8b5cf6;
+      --accent-2: #06b6d4;
+      --accent-hover: #7c3aed;
+      --accent-soft: rgba(139, 92, 246, 0.16);
       --accent-ink: #ffffff;
-      --beam-a: #7c4dff;
-      --beam-b: #a78bfa;
+      --beam-a: #8b5cf6;
+      --beam-b: #06b6d4;
       --success: #34d399;
       --danger: #f87171;
       --danger-soft: rgba(248, 113, 113, 0.14);
-      --console-bg: #07080d;
+      --console-bg: #030305;
       --console-fg: #e2e8f0;
+      --scurve-stroke: rgba(255, 255, 255, 0.08);
       color-scheme: dark;
     }
 
@@ -116,7 +131,7 @@
     .hidden { display: none !important; }
     button, input, select, textarea { font-family: inherit; }
 
-    /* Pill Reveal Launch Loader (Inspired by Wild Pill Reveal + Brand Logo) */
+    /* Stylish Wild Pill Reveal + LightBeam Launch Loader (from refrence_9825b61d.txt) */
     .splash-screen {
       position: fixed;
       inset: 0;
@@ -126,104 +141,141 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 14px;
-      transition: opacity 0.35s ease, visibility 0.35s ease;
+      padding: 20px;
+      overflow: hidden;
+      transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.4s ease;
     }
     .splash-screen.done {
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
     }
-    .splash-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
+    .splash-curves {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0;
     }
-    .splash-word {
-      font-family: var(--font-display);
-      font-size: 28px;
-      font-weight: 800;
-      letter-spacing: -0.04em;
-      color: var(--text-1);
+    .splash-pill-stage {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+      max-width: 320px;
     }
     .splash-pill {
       position: relative;
-      height: 52px;
-      width: 2px;
+      height: 74px;
+      width: 3px;
       border-radius: 999px;
       overflow: hidden;
-      display: grid;
-      place-items: center;
-      background: var(--bg-well);
-      border: 1px solid var(--border-strong);
-      padding: 2px;
+      background: #030303;
+      box-shadow: 0 0 32px -6px rgba(139, 92, 246, 0.48), 0 0 22px -8px rgba(6, 182, 212, 0.36);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .splash-pill-beam {
       position: absolute;
       inset: 0;
-      border-radius: 999px;
-      background: conic-gradient(from var(--gradient-angle), transparent 0%, var(--beam-a) 38%, var(--beam-b) 55%, transparent 72%, transparent 100%);
-      animation: border-spin 1.6s linear infinite;
+      border-radius: inherit;
+      background: conic-gradient(from var(--gradient-angle), transparent 0%, #8b5cf6 40%, #06b6d4 52%, transparent 64%, transparent 100%);
+      animation: border-spin 1.8s linear infinite;
     }
     .splash-pill-inner {
       position: relative;
       z-index: 2;
-      width: 100%;
-      height: 100%;
-      border-radius: 999px;
-      background: var(--bg-canvas);
+      width: calc(100% - 3px);
+      height: calc(100% - 3px);
+      border-radius: inherit;
+      background: radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.16) 0%, #05060a 68%);
       display: flex;
       align-items: center;
       justify-content: center;
+      padding: 12px 22px;
       overflow: hidden;
     }
     .splash-pill-inner img {
-      height: 36px;
+      height: 40px;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 10px rgba(139, 92, 246, 0.25));
+    }
+    .splash-curtain {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      background: #8b5cf6;
+      opacity: 0.9;
+      pointer-events: none;
+    }
+    .splash-footer-row {
+      width: min(260px, 76vw);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+    }
+    .splash-rule {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--beam-a), var(--beam-b), transparent);
+      transform-origin: center;
+    }
+    .splash-caption {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--text-2);
+      white-space: nowrap;
+    }
+
+    /* Inline Busy Loader Pill with Transparent Logo */
+    .busy-pill {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #06070b;
+      color: #f8fafc;
+      font-size: 10.5px;
+      font-weight: 600;
+      box-shadow: 0 0 16px -4px rgba(139, 92, 246, 0.45);
+    }
+    .busy-pill::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -2;
+      border-radius: inherit;
+      background: conic-gradient(from var(--gradient-angle), transparent 0%, #8b5cf6 40%, #06b6d4 52%, transparent 66%);
+      animation: border-spin 1.6s linear infinite;
+    }
+    .busy-pill::after {
+      content: "";
+      position: absolute;
+      inset: 1.5px;
+      z-index: -1;
+      border-radius: inherit;
+      background: #06070b;
+    }
+    .busy-pill img {
+      height: 14px;
       width: auto;
       object-fit: contain;
     }
-    .splash-rule {
-      width: 140px;
-      height: 1px;
-      background: var(--border-strong);
-      transform-origin: center;
-    }
 
-    /* Inline Busy Loader Modal / Bar using Square Brand Logo */
-    .busy-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 4px 10px 4px 5px;
-      border-radius: 999px;
-      background: var(--bg-well);
-      border: 1px solid var(--border-strong);
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-1);
-    }
-    .busy-logo-ring {
-      position: relative;
-      width: 22px;
-      height: 22px;
-      border-radius: 7px;
-      padding: 1.5px;
-      overflow: hidden;
-      display: grid;
-      place-items: center;
-      background: conic-gradient(from var(--gradient-angle), transparent 0%, var(--beam-a) 45%, var(--beam-b) 60%, transparent 80%);
-      animation: border-spin 1.4s linear infinite;
-    }
-    .busy-logo-ring img {
-      width: 100%;
-      height: 100%;
-      border-radius: 5.5px;
-      object-fit: cover;
-      background: var(--bg-canvas);
-    }
-
-    /* Status-Bar Gap + Header Bar (Logo Slide-Bar Button + Horizontal Brand Image) */
+    /* Status-Bar Space + Header Bar (Logo Slide-Bar Button + Background-Removed Brand Logo) */
     .status-header {
       position: fixed;
       top: 0;
@@ -244,10 +296,11 @@
     .status-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
       min-width: 0;
     }
     .slide-logo-btn {
+      position: relative;
       width: 34px;
       height: 34px;
       padding: 1.5px;
@@ -261,7 +314,7 @@
       flex-shrink: 0;
       transition: transform 0.15s ease, border-color 0.15s ease;
     }
-    .slide-logo-btn:hover { border-color: var(--accent); }
+    .slide-logo-btn:hover { border-color: var(--beam-b); }
     .slide-logo-btn:active { transform: scale(0.94); }
     .slide-logo-btn img {
       width: 100%;
@@ -271,13 +324,12 @@
       display: block;
     }
     .hdr-brand-img {
-      height: 24px;
+      height: 22px;
       width: auto;
-      max-width: 146px;
+      max-width: 148px;
       object-fit: contain;
       object-position: left center;
       display: block;
-      border-radius: 4px;
     }
     .hdr-icon-btn {
       width: 34px;
@@ -311,12 +363,12 @@
     .di-anchor.expanded { width: min(calc(100vw - 24px), 340px); }
     .di-pill {
       pointer-events: auto;
-      background: #07080d;
+      background: #030303;
       color: #f8fafc;
-      border: 1px solid rgba(124, 77, 255, 0.5);
+      border: 1px solid rgba(139, 92, 246, 0.52);
       border-radius: 999px;
       padding: 4px 9px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 18px -6px rgba(6, 182, 212, 0.4);
       cursor: pointer;
       user-select: none;
     }
@@ -324,8 +376,8 @@
     .di-row { display: flex; align-items: center; gap: 7px; min-height: 22px; }
     .di-ring-wrap { position: relative; width: 18px; height: 18px; flex-shrink: 0; display: grid; place-items: center; }
     .di-ring-svg { width: 18px; height: 18px; transform: rotate(-90deg); }
-    .di-ring-bg { fill: none; stroke: rgba(167, 139, 250, 0.25); stroke-width: 2.5; }
-    .di-ring-fg { fill: none; stroke: #8b5cf6; stroke-width: 2.5; stroke-linecap: round; transition: stroke-dashoffset 0.2s ease; }
+    .di-ring-bg { fill: none; stroke: rgba(139, 92, 246, 0.25); stroke-width: 2.5; }
+    .di-ring-fg { fill: none; stroke: #06b6d4; stroke-width: 2.5; stroke-linecap: round; transition: stroke-dashoffset 0.2s ease; }
     .di-meta { flex: 1; min-width: 0; }
     .di-title { font-family: var(--font-display); font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .di-sub { font-family: var(--font-mono); font-size: 9.5px; color: #a0a6ba; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -336,12 +388,12 @@
     }
     .di-expanded-body {
       margin-top: 8px; padding-top: 8px;
-      border-top: 1px solid rgba(167, 139, 250, 0.2);
+      border-top: 1px solid rgba(139, 92, 246, 0.22);
       display: flex; flex-direction: column; gap: 7px;
     }
     .di-open-area {
       padding: 6px 8px; border-radius: 8px;
-      background: rgba(124, 77, 255, 0.2); font-size: 11px; color: #ddd6fe;
+      background: rgba(139, 92, 246, 0.18); font-size: 11px; color: #ddd6fe;
       text-align: center; font-weight: 600; cursor: pointer;
     }
     .di-ctrl-row { display: flex; gap: 6px; }
@@ -382,7 +434,7 @@
       min-height: 38px; padding: 7px 10px; border-radius: 9px; border: 0;
       background: transparent; color: var(--text-1); font-size: 12.5px; font-weight: 600;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      cursor: pointer; text-align: left; width: 100%;
+      cursor: pointer; text-align: left; width: 100%; text-decoration: none;
     }
     .drawer-item:hover { background: var(--bg-well); }
     .drawer-item.active { background: var(--accent-soft); color: var(--accent); }
@@ -409,7 +461,7 @@
       width: 100%;
       max-width: 840px;
       margin: 0 auto;
-      padding: 6px 12px 20px;
+      padding: 6px clamp(10px, 3vw, 22px) 20px;
     }
     .flat-section {
       padding: 10px 0;
@@ -449,16 +501,16 @@
     .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
     .btn-sm { min-height: 32px; padding: 5px 9px; border-radius: 7px; font-size: 11.5px; }
 
-    /* LightBeamButton Integration (from refrence_9825b61d.txt) */
+    /* LightBeamButton from public/assets/aistudio/refrence_9825b61d.txt */
     .btn-beam {
       position: relative;
       isolation: isolate;
       overflow: hidden;
       min-height: 38px;
-      padding: 7px 14px;
+      padding: 7px 15px;
       border-radius: 999px;
       border: 0;
-      background: #0d0e14;
+      background: #030303;
       color: #ffffff;
       font-size: 12px;
       font-weight: 700;
@@ -468,13 +520,8 @@
       justify-content: center;
       gap: 6px;
       white-space: nowrap;
-      transition: transform 0.16s ease, box-shadow 0.2s ease;
-      box-shadow: 0 0 18px -6px rgba(124, 77, 255, 0.45);
-    }
-    html[data-theme="light"] .btn-beam {
-      background: #0e1017;
-      color: #ffffff;
-      box-shadow: 0 4px 14px -4px rgba(109, 40, 217, 0.35);
+      transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+      box-shadow: 0 0 20px -5px rgba(139, 92, 246, 0.35);
     }
     .btn-beam::before {
       content: "";
@@ -482,20 +529,27 @@
       inset: 0;
       z-index: -2;
       border-radius: inherit;
-      background: conic-gradient(from var(--gradient-angle), transparent 0%, var(--beam-a) 40%, var(--beam-b) 52%, transparent 64%, transparent 100%);
-      animation: border-spin 2.2s linear infinite;
+      background: conic-gradient(from var(--gradient-angle), transparent 0%, #8b5cf6 40%, #06b6d4 50%, transparent 60%, transparent 100%);
+      animation: border-spin 2s linear infinite;
     }
     .btn-beam::after {
       content: "";
       position: absolute;
-      inset: 1.5px;
+      inset: 1px;
       z-index: -1;
       border-radius: inherit;
-      background: inherit;
+      background: radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.16) 0%, #08090e 65%);
     }
-    .btn-beam:hover { transform: scale(1.015); box-shadow: 0 0 22px -4px rgba(124, 77, 255, 0.6); }
+    html[data-theme="light"] .btn-beam {
+      background: #0e1017;
+      box-shadow: 0 4px 16px -4px rgba(139, 92, 246, 0.38);
+    }
+    .btn-beam:hover {
+      transform: scale(1.02);
+      box-shadow: 0 0 25px -5px rgba(139, 92, 246, 0.55);
+    }
     .btn-beam:active { transform: scale(0.98); }
-    .btn-beam.btn-sm { min-height: 32px; padding: 5px 11px; font-size: 11.5px; }
+    .btn-beam.btn-sm { min-height: 32px; padding: 5px 12px; font-size: 11.5px; }
 
     .url-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
     .split-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -504,7 +558,6 @@
       .split-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     }
 
-    /* Preset Grid */
     .preset-item {
       min-height: 44px; padding: 7px 9px; border-radius: 9px;
       border: 1px solid var(--border-hair); background: var(--bg-well);
@@ -516,7 +569,7 @@
     .preset-meta { font-family: var(--font-mono); font-size: 10px; color: var(--text-2); }
 
     .progress-track { height: 4px; border-radius: 999px; background: var(--bg-well); overflow: hidden; }
-    .progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s ease; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #8b5cf6, #06b6d4); transition: width 0.2s ease; }
 
     .preview-strip {
       display: grid; grid-template-columns: 92px minmax(0, 1fr);
@@ -528,7 +581,6 @@
     }
     .thumb-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-    /* Segmented Controls */
     .seg-bar {
       display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px;
       padding: 2px; border-radius: 8px; background: var(--bg-well); border: 1px solid var(--border-hair);
@@ -540,26 +592,24 @@
     }
     .seg-btn.active { background: var(--accent); color: var(--accent-ink); }
 
-    /* Flat Rows */
     .flat-list { display: flex; flex-direction: column; }
     .flat-row {
-      display: grid; grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center; gap: 8px; padding: 8px 2px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 8px 2px;
       border-bottom: 1px solid var(--border-hair);
     }
+    .flat-row > div:first-child { flex: 1 1 170px; min-width: 0; }
     .flat-row:last-child { border-bottom: 0; }
 
-    /* Folder Destination Bar */
     .folder-bar {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 6px 9px; border-radius: 9px; background: var(--bg-well);
       border: 1px solid var(--border-hair);
     }
 
-    /* Inline Player */
     .player-stage {
       width: 100%; aspect-ratio: 16 / 9; max-height: 200px;
-      border-radius: 9px; background: #07080d; border: 1px solid var(--border-hair);
+      border-radius: 9px; background: #030305; border: 1px solid var(--border-hair);
       overflow: hidden; display: grid; place-items: center;
     }
     .player-stage video, .player-stage img { width: 100%; height: 100%; object-fit: contain; }
@@ -594,10 +644,9 @@
     .stat-lbl { font-size: 11px; color: var(--text-2); }
     .stat-val { font-family: var(--font-mono); font-size: 15px; font-weight: 700; color: var(--text-1); }
 
-    /* Modal & Toast */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 95;
-      background: rgba(5, 6, 10, 0.65); backdrop-filter: blur(4px);
+      background: rgba(3, 3, 5, 0.68); backdrop-filter: blur(4px);
       display: grid; place-items: center; padding: 14px;
     }
     .modal-panel {
@@ -619,35 +668,54 @@
 </head>
 <body>
 
-  <!-- Logo Pill Reveal Launch Loader (Wild Pill Reveal + Uploaded Brand Logo) -->
+  <!-- Stylish Wild Pill Reveal + LightBeam Launch Loader (with Background-Removed Wide Logo) -->
   <div id="splashScreen" class="splash-screen">
-    <div class="splash-row">
-      <span class="splash-word">LEN</span>
+    <svg id="splashCurves" class="splash-curves" viewBox="0 0 800 900" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M-40,780 C180,690 360,520 840,340" fill="none" stroke="var(--scurve-stroke)" stroke-width="1.5"/>
+      <path d="M-40,840 C210,740 420,560 840,390" fill="none" stroke="var(--scurve-stroke)" stroke-width="2"/>
+      <path d="M-40,710 C150,620 330,450 840,260" fill="none" stroke="var(--scurve-stroke)" stroke-width="1.2"/>
+      <path d="M-40,620 C190,540 410,380 840,180" fill="none" stroke="var(--scurve-stroke)" stroke-width="1.8"/>
+      <path d="M-40,510 C220,420 460,280 840,90" fill="none" stroke="var(--scurve-stroke)" stroke-width="1.3"/>
+      <path d="M-40,390 C180,310 420,180 840,20" fill="none" stroke="var(--scurve-stroke)" stroke-width="1.6"/>
+      <path d="M-40,260 C210,190 450,90 840,-40" fill="none" stroke="var(--scurve-stroke)" stroke-width="1.2"/>
+      <path d="M-40,920 C240,810 490,640 840,470" fill="none" stroke="var(--scurve-stroke)" stroke-width="2.2"/>
+      <path d="M-40,880 C280,760 520,590 840,420" fill="none" stroke="var(--scurve-stroke)" stroke-width="1.4"/>
+      <path d="M-40,660 C260,570 500,400 840,210" fill="none" stroke="var(--scurve-stroke)" stroke-width="1.1"/>
+      <path d="M-40,450 C250,360 490,220 840,50" fill="none" stroke="var(--scurve-stroke)" stroke-width="1.7"/>
+      <path d="M-40,320 C220,250 470,130 840,-10" fill="none" stroke="var(--scurve-stroke)" stroke-width="1.3"/>
+    </svg>
+
+    <div class="splash-pill-stage">
       <div id="splashPill" class="splash-pill">
         <div class="splash-pill-beam"></div>
+        <div id="splashCurtain" class="splash-curtain"></div>
         <div class="splash-pill-inner">
-          <img id="splashLogoImg" src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_58d3cbe2.png" alt="LENLU DLP Logo">
+          <img src="/assets/lenlu_logo_nobg.png" alt="LENLU DLP">
         </div>
       </div>
-      <span class="splash-word">DLP</span>
+
+      <div id="splashFooterRow" class="splash-footer-row">
+        <div id="splashRule" class="splash-rule"></div>
+        <span class="splash-caption">MOBILE ENGINE</span>
+        <div class="splash-rule"></div>
+      </div>
     </div>
-    <div id="splashRule" class="splash-rule"></div>
   </div>
 
-  <!-- Minimal Status-Bar Gap + Header with Logo Slide-Bar Button & Brand Wordmark Image -->
+  <!-- Minimal Status-Bar Gap + Header with Logo Slide-Bar Button & Background-Removed Brand Logo -->
   <header class="status-header">
     <div class="status-left">
       <button type="button" id="openDrawerBtn" class="slide-logo-btn" aria-label="Open navigation menu" title="Menu">
         <img id="drawerBtnLogoImg" src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_58d3cbe2.png" alt="Menu">
       </button>
-      <img id="headerBrandImg" class="hdr-brand-img" src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50__1__9089ce50.png" alt="LENLU DLP">
+      <img id="headerBrandImg" class="hdr-brand-img" src="/assets/lenlu_logo_nobg.png" alt="LENLU DLP">
     </div>
     <div class="status-right">
       <div id="globalLoadingPill" class="busy-pill hidden">
-        <span class="busy-logo-ring"><img id="busyLogoImg" src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_58d3cbe2.png" alt=""></span>
-        <span id="globalLoadingText">Loading...</span>
+        <img src="/assets/lenlu_logo_nobg.png" alt="">
+        <span id="globalLoadingText">Loading</span>
       </div>
-      <button type="button" id="pwaInstallBtn" class="btn btn-primary btn-sm hidden">Install</button>
+      <button type="button" id="pwaInstallBtn" class="btn-beam btn-sm hidden">Install</button>
       <button type="button" id="quickThemeBtn" class="hdr-icon-btn" aria-label="Toggle Light or Dark mode" title="Theme">
         <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/></svg>
       </button>
@@ -686,17 +754,17 @@
   <div id="drawerBackdrop" class="drawer-backdrop"></div>
   <aside id="slideDrawer" class="slide-drawer" aria-label="Navigation Drawer">
     <div class="drawer-head">
-      <img id="drawerBrandImg" class="hdr-brand-img" src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50__1__9089ce50.png" alt="LENLU DLP">
+      <img id="drawerBrandImg" class="hdr-brand-img" src="/assets/lenlu_logo_nobg.png" alt="LENLU DLP">
       <button type="button" id="closeDrawerBtn" class="hdr-icon-btn" aria-label="Close menu">×</button>
     </div>
 
-    <div class="drawer-group-lbl">PRIMARY</div>
+    <div class="drawer-group-lbl">MOBILE STUDIO</div>
     <button type="button" class="drawer-item active" data-tab="download">Download</button>
     <button type="button" class="drawer-item" data-tab="matrix">Format Matrix</button>
     <button type="button" class="drawer-item" data-tab="vault">Media Vault</button>
     <button type="button" class="drawer-item" data-tab="settings">Settings</button>
 
-    <div class="drawer-group-lbl">PRO TOOLS</div>
+    <div class="drawer-group-lbl">TOOLS</div>
     <button type="button" class="drawer-item" data-tab="batch">Batch Download</button>
     <button type="button" class="drawer-item" data-tab="queue">
       <span>Download Queue</span>
@@ -706,7 +774,7 @@
     <button type="button" class="drawer-item" data-tab="stats">Stats &amp; Storage</button>
   </aside>
 
-  <!-- Main Card-Free Flat Workspace -->
+  <!-- Main Card-Free Mobile Workspace -->
   <div class="workspace">
 
     <!-- 1. DOWNLOAD TAB -->
@@ -739,7 +807,6 @@
           <button type="button" id="startDownloadBtn" class="btn-beam">Download Now</button>
         </div>
 
-        <!-- Optional Clip Trim & Post-Process Bar -->
         <div>
           <button type="button" id="toggleAdvDlBtn" class="btn btn-sm" style="width:100%; justify-content:space-between;">
             <span>Clip Range, Subtitles &amp; Options</span>
@@ -765,7 +832,6 @@
           </div>
         </div>
 
-        <!-- Live Search Results List (Real ytsearch8) -->
         <div id="searchResultsBox" class="hidden" style="padding-top:4px;">
           <div class="sec-head" style="margin-bottom:4px;">
             <span class="sec-sub" id="searchResultsSummary">Search results</span>
@@ -774,7 +840,6 @@
           <div id="searchResultsList" class="flat-list"></div>
         </div>
 
-        <!-- Real Metadata Preview Strip -->
         <div id="mediaPreviewStrip" class="preview-strip hidden">
           <div class="thumb-box"><img id="previewThumb" alt="Cover" referrerpolicy="no-referrer"></div>
           <div style="min-width:0; display:flex; flex-direction:column; gap:4px;">
@@ -837,7 +902,7 @@
 
         <div class="url-row">
           <input type="text" id="matrixUrlInput" class="input" placeholder="Paste URL directly to inspect all streams...">
-          <button type="button" id="matrixQuickFetchBtn" class="btn btn-primary">Fetch</button>
+          <button type="button" id="matrixQuickFetchBtn" class="btn-beam btn-sm">Fetch</button>
         </div>
 
         <div class="seg-bar" id="formatFilterBar">
@@ -857,7 +922,6 @@
           </select>
         </div>
 
-        <!-- Custom Video + Audio Track Muxer -->
         <div id="customMuxBox" class="hidden" style="padding:8px; border-radius:9px; background:var(--bg-well); border:1px solid var(--border-hair); display:flex; flex-direction:column; gap:6px;">
           <div style="font-size:11px; font-weight:700; color:var(--accent);">Custom Video + Audio Merge (FFmpeg)</div>
           <div class="split-2">
@@ -867,7 +931,6 @@
           <button type="button" id="runCustomMuxBtn" class="btn-beam btn-sm" style="width:100%;">Merge &amp; Download Selected Streams</button>
         </div>
 
-        <!-- Chapters / Subtitles summary when present -->
         <div id="extraTracksStrip" class="hidden" style="font-size:11px; color:var(--text-2); padding:4px 0;"></div>
 
         <div id="formatMatrixList" class="flat-list"></div>
@@ -922,7 +985,7 @@
       </section>
     </main>
 
-    <!-- 4. BATCH DOWNLOAD (Slide Bar) -->
+    <!-- 4. BATCH DOWNLOAD -->
     <main id="tab-batch" class="hidden">
       <section class="flat-section">
         <div class="sec-head">
@@ -940,7 +1003,7 @@
       </section>
     </main>
 
-    <!-- 5. DOWNLOAD QUEUE (Slide Bar) -->
+    <!-- 5. DOWNLOAD QUEUE -->
     <main id="tab-queue" class="hidden">
       <section class="flat-section">
         <div class="sec-head">
@@ -957,7 +1020,7 @@
       </section>
     </main>
 
-    <!-- 6. PROCESS CONSOLE (Slide Bar) -->
+    <!-- 6. PROCESS CONSOLE -->
     <main id="tab-console" class="hidden">
       <section class="flat-section">
         <div class="sec-head">
@@ -978,7 +1041,7 @@
       </section>
     </main>
 
-    <!-- 7. STATS & STORAGE (Slide Bar) -->
+    <!-- 7. STATS & STORAGE -->
     <main id="tab-stats" class="hidden">
       <section class="flat-section">
         <div class="sec-head">
@@ -1154,7 +1217,7 @@
     </button>
   </nav>
 
-  <!-- Folder Picker Modal (Real Directory Navigator + New Folder) -->
+  <!-- Folder Picker Modal -->
   <div id="folderModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="folderModalTitle">
     <div class="modal-panel">
       <div class="sec-head">
@@ -1229,8 +1292,8 @@
       const ASSETS = {
         darkSquare: '/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_58d3cbe2.png',
         lightSquare: '/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50__4__4d20e9c6.png',
-        darkWide: '/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50__1__9089ce50.png',
-        lightWide: '/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50__2__abe134f6.png',
+        darkWideNoBg: '/assets/lenlu_logo_nobg.png',
+        lightWideNoBg: '/assets/lenlu_logo_nobg_light.png',
       };
 
       const state = {
@@ -1269,40 +1332,74 @@
         setTimeout(() => el.remove(), 3200);
       }
 
-      function setGlobalLoading(active, text = 'Loading...') {
+      function setGlobalLoading(active, text = 'Loading') {
         $('globalLoadingText').textContent = text;
         $('globalLoadingPill').classList.toggle('hidden', !active);
       }
 
+      // Stylish Wild Pill Reveal Timeline (adapted from refrence_9825b61d.txt)
       function runSplashReveal() {
         const screen = $('splashScreen');
         const pill = $('splashPill');
+        const curtain = $('splashCurtain');
+        const curves = $('splashCurves');
+        const footerRow = $('splashFooterRow');
         const rule = $('splashRule');
         if (!screen || !pill) return;
 
-        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (reduced || !pill.animate) {
-          pill.style.width = '76px';
-          setTimeout(() => screen.classList.add('done'), 450);
+        if (sessionStorage.getItem('lenlu_skip_splash') === '1') {
+          sessionStorage.removeItem('lenlu_skip_splash');
+          screen.classList.add('done');
           return;
         }
 
+        const targetW = `${Math.min(286, Math.max(200, window.innerWidth - 48))}px`;
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced || !pill.animate) {
+          pill.style.width = targetW;
+          if (curtain) curtain.style.opacity = '0';
+          if (curves) curves.style.opacity = '1';
+          if (footerRow) footerRow.style.opacity = '1';
+          setTimeout(() => screen.classList.add('done'), 400);
+          return;
+        }
+
+        const dur = 1450;
         pill.animate(
           [
             { width: '3px', clipPath: 'inset(50% 0)' },
-            { width: '3px', clipPath: 'inset(0% 0)', offset: 0.18 },
-            { width: '52px', clipPath: 'inset(0% 0)', offset: 0.55 },
-            { width: '88px', clipPath: 'inset(0% 0)' }
+            { width: '3px', clipPath: 'inset(0)', offset: 0.14 },
+            { width: '48px', clipPath: 'inset(0)', offset: 0.30 },
+            { width: '74px', clipPath: 'inset(0)', offset: 0.56 },
+            { width: targetW, clipPath: 'inset(0)' }
           ],
-          { duration: 920, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+          { duration: dur, easing: 'cubic-bezier(.45, 0, .2, 1)', fill: 'forwards' }
         );
-        if (rule) {
-          rule.animate(
-            [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }],
-            { duration: 850, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }
+        if (curtain) {
+          curtain.animate(
+            [{ opacity: 0.9 }, { opacity: 0.9, offset: 0.14 }, { opacity: 0, offset: 0.36 }, { opacity: 0 }],
+            { duration: dur, fill: 'forwards' }
           );
         }
-        setTimeout(() => screen.classList.add('done'), 1150);
+        if (curves) {
+          curves.animate(
+            [{ opacity: 0 }, { opacity: 0, offset: 0.42 }, { opacity: 1, offset: 0.78 }, { opacity: 1 }],
+            { duration: dur, fill: 'forwards' }
+          );
+        }
+        if (footerRow) {
+          footerRow.animate(
+            [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 0, transform: 'translateY(14px)', offset: 0.50 }, { opacity: 1, transform: 'translateY(0)' }],
+            { duration: dur, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }
+          );
+        }
+        if (rule) {
+          rule.animate(
+            [{ transform: 'scaleX(0)' }, { transform: 'scaleX(0)', offset: 0.40 }, { transform: 'scaleX(1)' }],
+            { duration: dur, fill: 'forwards' }
+          );
+        }
+        setTimeout(() => screen.classList.add('done'), 1650);
       }
 
       function compareSemver(remote, current) {
@@ -1340,22 +1437,19 @@
         return String(str || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
       }
 
-      // Sync Theme & Brand Logos (Light vs Dark)
       function applyTheme(mode) {
         const normalized = mode === 'light' ? 'light' : 'dark';
         state.theme = normalized;
         localStorage.setItem('lenlu_theme', normalized);
         document.documentElement.setAttribute('data-theme', normalized);
         const metaTheme = document.querySelector('meta[name="theme-color"]');
-        if (metaTheme) metaTheme.setAttribute('content', normalized === 'dark' ? '#0b0c12' : '#ffffff');
+        if (metaTheme) metaTheme.setAttribute('content', normalized === 'dark' ? '#08090e' : '#ffffff');
 
         const sq = normalized === 'dark' ? ASSETS.darkSquare : ASSETS.lightSquare;
-        const wide = normalized === 'dark' ? ASSETS.darkWide : ASSETS.lightWide;
+        const wideNoBg = normalized === 'dark' ? ASSETS.darkWideNoBg : ASSETS.lightWideNoBg;
         $('drawerBtnLogoImg').src = sq;
-        $('splashLogoImg').src = sq;
-        $('busyLogoImg').src = sq;
-        $('headerBrandImg').src = wide;
-        $('drawerBrandImg').src = wide;
+        $('headerBrandImg').src = wideNoBg;
+        $('drawerBrandImg').src = wideNoBg;
 
         document.querySelectorAll('#themeModeBar .seg-btn').forEach((b) => {
           b.classList.toggle('active', b.dataset.theme === normalized);
@@ -1378,7 +1472,6 @@
         });
       });
 
-      // Slide-Out Drawer triggered by Logo Button
       function setDrawerOpen(open) {
         $('slideDrawer').classList.toggle('open', open);
         $('drawerBackdrop').classList.toggle('open', open);
@@ -1403,22 +1496,18 @@
         if (tabId === 'settings') loadRequirements(false);
       }
 
-      document.querySelectorAll('[data-tab]').forEach((btn) => {
+      document.querySelectorAll('.bottom-btn[data-tab], .drawer-item[data-tab]').forEach((btn) => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
-      // Toggle Clip / Subtitles panel
       $('toggleAdvDlBtn').addEventListener('click', () => {
         const hidden = $('advDlBody').classList.toggle('hidden');
         $('advDlCaret').textContent = hidden ? '▾' : '▴';
       });
 
-      // Notification-Only Dynamic Island
+      // Dynamic Island
       function clearIslandTimer() {
-        if (state.diAutoCloseTimer) {
-          clearTimeout(state.diAutoCloseTimer);
-          state.diAutoCloseTimer = null;
-        }
+        if (state.diAutoCloseTimer) { clearTimeout(state.diAutoCloseTimer); state.diAutoCloseTimer = null; }
       }
       function hideDynamicIsland() {
         clearIslandTimer();
@@ -1429,10 +1518,7 @@
         $('diExpandedBody').classList.add('hidden');
       }
       function showDynamicIsland({ title, sub, percent = 0, contextTab = 'download', transient = false, stoppable = false }) {
-        if (state.settings.island_enabled === false) {
-          hideDynamicIsland();
-          return;
-        }
+        if (state.settings.island_enabled === false) { hideDynamicIsland(); return; }
         clearIslandTimer();
         state.diContextTab = contextTab;
         $('diAnchor').classList.remove('hidden');
@@ -1492,10 +1578,7 @@
         $('diPill').classList.remove('expanded');
         $('diExpandedBody').classList.add('hidden');
       });
-      $('diCloseX').addEventListener('click', (e) => {
-        e.stopPropagation();
-        hideDynamicIsland();
-      });
+      $('diCloseX').addEventListener('click', (e) => { e.stopPropagation(); hideDynamicIsland(); });
       $('diActionStop').addEventListener('click', async () => {
         if (state.activeDownload) await cancelActiveTask();
         const m = getActiveMediaEl();
@@ -1503,19 +1586,15 @@
         hideDynamicIsland();
       });
 
-      // Stop all background tasks when closed
       function stopAllBackgroundTasksOnClose() {
         if ($('cfgStopOnClose') && !$('cfgStopOnClose').checked) return;
-        try {
-          const m = getActiveMediaEl();
-          if (m) { m.pause(); m.src = ''; }
-        } catch {}
+        try { const m = getActiveMediaEl(); if (m) { m.pause(); m.src = ''; } } catch {}
         if (navigator.sendBeacon) navigator.sendBeacon('/api/cancel');
       }
       window.addEventListener('pagehide', stopAllBackgroundTasksOnClose);
       window.addEventListener('beforeunload', stopAllBackgroundTasksOnClose);
 
-      // Folder Select Browser Modal
+      // Folder Browser
       async function loadFolderBrowser(targetPath) {
         const url = targetPath ? `/api/folders?path=${encodeURIComponent(targetPath)}` : '/api/folders';
         const res = await fetch(url);
@@ -1570,13 +1649,8 @@
           body: JSON.stringify({ parent: state.browsingFolderPath, name }),
         });
         const data = await res.json();
-        if (res.ok) {
-          $('newFolderNameInput').value = '';
-          toast('Folder created');
-          loadFolderBrowser(data.path);
-        } else {
-          toast(data.detail || 'Create failed', 'error');
-        }
+        if (res.ok) { $('newFolderNameInput').value = ''; toast('Folder created'); loadFolderBrowser(data.path); }
+        else toast(data.detail || 'Create failed', 'error');
       });
       $('confirmFolderBtn').addEventListener('click', async () => {
         if (!state.browsingFolderPath) return;
@@ -1597,16 +1671,14 @@
       });
 
       $('nativeDeviceFolderBtn').addEventListener('click', async () => {
-        if (!window.showDirectoryPicker) {
-          return toast('Use Browse Folder above on this browser', 'error');
-        }
+        if (!window.showDirectoryPicker) return toast('Use Browse Folder above on this browser', 'error');
         try {
           const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
           toast(`Device folder linked: ${handle.name}`);
         } catch {}
       });
 
-      // Cookies Modal
+      // Cookies
       $('openCookiesModalBtn').addEventListener('click', () => $('cookiesModal').classList.remove('hidden'));
       $('closeCookiesModalBtn').addEventListener('click', () => $('cookiesModal').classList.add('hidden'));
       $('saveCookiesBtn').addEventListener('click', async () => {
@@ -1617,11 +1689,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ cookies }),
         });
-        if (res.ok) {
-          $('cookiesStatusTxt').textContent = 'Loaded';
-          $('cookiesModal').classList.add('hidden');
-          toast('Cookies saved for yt-dlp');
-        }
+        if (res.ok) { $('cookiesStatusTxt').textContent = 'Loaded'; $('cookiesModal').classList.add('hidden'); toast('Cookies saved'); }
       });
       $('clearCookiesBtn').addEventListener('click', async () => {
         await fetch('/api/settings/cookies', {
@@ -1651,10 +1719,7 @@
       function initSse() {
         const es = new EventSource('/api/progress/stream');
         es.addEventListener('log', (e) => {
-          try {
-            const payload = JSON.parse(e.data);
-            appendLogLine(payload.message, payload.level || 'info');
-          } catch {}
+          try { const payload = JSON.parse(e.data); appendLogLine(payload.message, payload.level || 'info'); } catch {}
         });
         es.addEventListener('progress', (e) => {
           try {
@@ -1719,7 +1784,7 @@
         if (res.ok) { $('shellCmdInput').value = ''; toast('Executed'); }
       });
 
-      // Presets & Real Metadata Fetch / Live Search
+      // Presets & Capture
       document.querySelectorAll('#presetGrid .preset-item').forEach((tile) => {
         tile.addEventListener('click', () => {
           document.querySelectorAll('#presetGrid .preset-item').forEach((t) => t.classList.remove('active'));
@@ -1734,9 +1799,7 @@
         try {
           const text = await navigator.clipboard.readText();
           if (text) { $('urlInput').value = text.trim(); toast('Pasted'); }
-        } catch {
-          toast('Paste directly into field', 'error');
-        }
+        } catch { toast('Paste directly into field', 'error'); }
       });
 
       window.addEventListener('focus', async () => {
@@ -1753,7 +1816,7 @@
       async function inspectMediaUrl(rawUrl) {
         const url = (rawUrl || '').trim();
         if (!url) return toast('Enter URL or search keywords', 'error');
-        setGlobalLoading(true, 'Inspecting streams...');
+        setGlobalLoading(true, 'Inspecting');
         $('fetchInfoBtn').textContent = 'Scanning...';
         try {
           const res = await fetch('/api/info', {
@@ -1763,11 +1826,7 @@
           });
           const data = await res.json();
           if (!res.ok) {
-            if (data.needs_cookies) {
-              toast('Site requested cookies — paste cookies.txt in Settings', 'error');
-            } else {
-              toast(data.detail || 'Lookup failed', 'error');
-            }
+            toast(data.needs_cookies ? 'Site requested cookies — paste cookies.txt in Settings' : (data.detail || 'Lookup failed'), 'error');
             return;
           }
 
@@ -1788,10 +1847,7 @@
               </div>
             `).join('');
             $('searchResultsList').querySelectorAll('[data-pickurl]').forEach((b) => {
-              b.addEventListener('click', () => {
-                $('urlInput').value = b.dataset.pickurl;
-                inspectMediaUrl(b.dataset.pickurl);
-              });
+              b.addEventListener('click', () => { $('urlInput').value = b.dataset.pickurl; inspectMediaUrl(b.dataset.pickurl); });
             });
             $('searchResultsList').querySelectorAll('[data-qdlurl]').forEach((b) => {
               b.addEventListener('click', () => triggerDownload(b.dataset.qdlurl, state.selectedFormat, b.dataset.qdltitle));
@@ -1863,9 +1919,7 @@
 
       $('startDownloadBtn').addEventListener('click', () => {
         const val = $('urlInput').value.trim();
-        if (!/^https?:\/\//i.test(val)) {
-          return inspectMediaUrl(val);
-        }
+        if (!/^https?:\/\//i.test(val)) return inspectMediaUrl(val);
         triggerDownload(val, state.selectedFormat, state.currentInfo?.title);
       });
 
@@ -1876,11 +1930,9 @@
       }
       $('cancelActiveBtn').addEventListener('click', cancelActiveTask);
 
-      // Format Matrix (100% Real Streams + Custom Video/Audio Merge + Counts + Sorting)
       function renderFormatMatrix() {
         const list = $('formatMatrixList');
         const allFormats = state.currentInfo?.formats || [];
-
         const combined = allFormats.filter((f) => f.type === 'combined');
         const videoOnly = allFormats.filter((f) => f.type === 'video_only');
         const audioOnly = allFormats.filter((f) => f.type === 'audio');
@@ -1890,7 +1942,6 @@
         $('cntVid').textContent = String(videoOnly.length);
         $('cntAud').textContent = String(audioOnly.length);
 
-        // Populate Custom Mux selects whenever adaptive streams exist
         if (videoOnly.length && audioOnly.length) {
           $('customMuxBox').classList.remove('hidden');
           $('muxVideoSel').innerHTML = videoOnly.map((v) => `<option value="${escapeHtml(v.format_id)}">[${escapeHtml(v.format_id)}] ${escapeHtml(v.resolution)} (${escapeHtml(v.vcodec)})</option>`).join('');
@@ -2042,7 +2093,7 @@
         await cancelActiveTask();
       });
 
-      // Vault & Real FFprobe Inspector
+      // Vault
       async function refreshVault() {
         try {
           const [libRes, statsRes] = await Promise.all([fetch('/api/library'), fetch('/api/stats')]);
@@ -2197,9 +2248,9 @@
         if (m) { m.muted = !m.muted; $('playerMuteBtn').textContent = m.muted ? 'Unmute' : 'Mute'; }
       });
 
-      // Requirements & FFmpeg Install
+      // Requirements
       async function loadRequirements(install = false) {
-        if (install) setGlobalLoading(true, 'Installing requirements...');
+        if (install) setGlobalLoading(true, 'Installing');
         try {
           const res = await fetch(install ? '/api/system/install-requirements' : '/api/system/requirements', {
             method: install ? 'POST' : 'GET',
@@ -2218,13 +2269,7 @@
           `).join('');
           if (install) {
             toast('yt-dlp, FFmpeg & requirements ready');
-            showDynamicIsland({
-              title: 'Requirements Ready',
-              sub: 'yt-dlp & FFmpeg verified',
-              percent: 100,
-              contextTab: 'settings',
-              transient: true,
-            });
+            showDynamicIsland({ title: 'Requirements Ready', sub: 'yt-dlp & FFmpeg verified', percent: 100, contextTab: 'settings', transient: true });
           }
         } finally {
           if (install) setGlobalLoading(false);
@@ -2232,7 +2277,7 @@
       }
       $('installReqsBtn').addEventListener('click', () => loadRequirements(true));
 
-      // Real GitHub Releases Auto-Update Checker (Zero Fake Releases)
+      // Auto-Update
       async function checkForApkUpdate(silent = false) {
         try {
           const url = `/api/app-update/check?platform=android&repo=lenluarun/lenlu-dlp${!silent ? '&manual=1' : ''}`;
@@ -2257,13 +2302,7 @@
 
           if (isNewer && !isDismissed) {
             state.pendingUpdate = data;
-            showDynamicIsland({
-              title: `Update v${displayLatest}`,
-              sub: 'Tap to upgrade app',
-              percent: 0,
-              contextTab: 'settings',
-              transient: true,
-            });
+            showDynamicIsland({ title: `Update v${displayLatest}`, sub: 'Tap to upgrade app', percent: 0, contextTab: 'settings', transient: true });
             openUpdateModal(data, installedVer);
           } else {
             state.pendingUpdate = null;
@@ -2289,11 +2328,7 @@
         if (state.pendingUpdate?.latest_version) {
           const ver = state.pendingUpdate.latest_version;
           localStorage.setItem('lenlu_dismissed_version', ver);
-          fetch('/api/app-update/dismiss', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ version: ver }),
-          }).catch(() => {});
+          fetch('/api/app-update/dismiss', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: ver }) }).catch(() => {});
         }
         $('updateModal').classList.add('hidden');
         toast('Postponed');
@@ -2356,7 +2391,6 @@
 
       $('checkGithubReleaseBtn').addEventListener('click', () => checkForApkUpdate(false));
 
-      // Info Modal
       function openInfoModal(title, html) {
         $('infoModalTitle').textContent = title;
         $('infoModalBody').innerHTML = html;
@@ -2366,8 +2400,8 @@
 
       $('nativeApkGuideBtn').addEventListener('click', () => {
         openInfoModal('Native Android APK Project', `
-          <p style="margin-bottom:6px;">This cloud Linux container lacks Android SDK, JDK, and Gradle to compile a binary <code class="tabular">.apk</code> directly.</p>
-          <p>The native Kotlin + Jetpack Compose project lives in <code class="tabular">/android-app/</code> alongside <code class="tabular">.github/workflows/build-apk.yml</code> for automated APK builds on GitHub Actions.</p>
+          <p style="margin-bottom:6px;">Mobile Web / PWA source lives in <code class="tabular">/app/mobile/</code> and Windows Desktop Studio lives separately in <code class="tabular">/app/windows/</code>.</p>
+          <p>The native Kotlin + Jetpack Compose project lives in <code class="tabular">/android-app/</code> with <code class="tabular">.github/workflows/build-apk.yml</code> for automated APK compilation.</p>
         `);
       });
 
@@ -2401,9 +2435,7 @@
             }
           }
 
-          if (cfg.auto_check_updates !== false) {
-            checkForApkUpdate(true);
-          }
+          if (cfg.auto_check_updates !== false) checkForApkUpdate(true);
         } catch {}
       }
 
@@ -2435,7 +2467,6 @@
       $('cfgIslandEnabled').addEventListener('change', () => saveSettingsQuiet(false));
       $('saveAllSettingsBtn').addEventListener('click', () => saveSettingsQuiet(true));
 
-      // PWA Install
       if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
       window.addEventListener('beforeinstallprompt', (e) => {
@@ -2449,6 +2480,45 @@
         const choice = await state.deferredInstallPrompt.userChoice;
         if (choice.outcome === 'accepted') $('pwaInstallBtn').classList.add('hidden');
         state.deferredInstallPrompt = null;
+      });
+
+      // Restore synced state across responsive desktop/mobile transitions
+      try {
+        const synced = JSON.parse(sessionStorage.getItem('lenlu_sync_state') || 'null');
+        if (synced) {
+          sessionStorage.removeItem('lenlu_sync_state');
+          if (synced.url) {
+            $('urlInput').value = synced.url;
+            $('matrixUrlInput').value = synced.url;
+          }
+          if (synced.trimStart) $('dlTrimStart').value = synced.trimStart;
+          if (synced.trimEnd) $('dlTrimEnd').value = synced.trimEnd;
+          if (synced.tab && ['download', 'matrix', 'vault', 'batch', 'queue', 'console', 'stats', 'settings'].includes(synced.tab)) {
+            switchTab(synced.tab);
+          }
+        }
+      } catch {}
+
+      let resizeSwitchTimer = null;
+      window.addEventListener('resize', () => {
+        if (resizeSwitchTimer) clearTimeout(resizeSwitchTimer);
+        resizeSwitchTimer = setTimeout(() => {
+          const isMobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+          if (!isMobileUa && window.innerWidth >= 860 && location.search.indexOf('lock=1') === -1) {
+            const last = Number(sessionStorage.getItem('lenlu_last_vp_ts') || '0');
+            if (Date.now() - last > 600) {
+              sessionStorage.setItem('lenlu_last_vp_ts', String(Date.now()));
+              sessionStorage.setItem('lenlu_skip_splash', '1');
+              sessionStorage.setItem('lenlu_sync_state', JSON.stringify({
+                url: $('urlInput').value || '',
+                trimStart: $('dlTrimStart').value || '',
+                trimEnd: $('dlTrimEnd').value || '',
+                tab: state.activeTab,
+              }));
+              location.replace('/?vp=windows');
+            }
+          }
+        }, 180);
       });
 
       // Boot

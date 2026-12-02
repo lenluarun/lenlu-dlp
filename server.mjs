@@ -16,20 +16,30 @@ const HOST = '0.0.0.0';
 const APP_VERSION = '3.1.0';
 const UPDATE_URL = 'https://github.com/lenluarun/lenlu-dlp/releases/latest';
 
-const GUI_DIR = path.join(__dirname, 'app', 'gui');
+const MOBILE_DIR = path.join(__dirname, 'app', 'mobile');
+const WINDOWS_DIR = path.join(__dirname, 'app', 'windows');
+const CONFIG_DIR = path.join(__dirname, 'app', 'config');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const LANDING_DIR = path.join(__dirname, 'landing');
 const DOWNLOADS_DIR = path.join(__dirname, 'downloads');
 const BIN_DIR = path.join(__dirname, 'bin');
-const SETTINGS_FILE = path.join(GUI_DIR, 'settings.json');
-const COOKIES_FILE = path.join(GUI_DIR, 'cookies.txt');
+const SETTINGS_FILE = path.join(CONFIG_DIR, 'settings.json');
+const COOKIES_FILE = path.join(CONFIG_DIR, 'cookies.txt');
+
+fs.mkdirSync(CONFIG_DIR, { recursive: true });
 
 fs.mkdirSync(DOWNLOADS_DIR, { recursive: true });
 fs.mkdirSync(BIN_DIR, { recursive: true });
 
 function resolveYtDlpBinary() {
   const localBin = path.join(BIN_DIR, 'yt-dlp');
-  if (fs.existsSync(localBin)) return localBin;
+  if (fs.existsSync(localBin)) {
+    try {
+      const mode = fs.statSync(localBin).mode & 0o777;
+      if ((mode & 0o111) === 0) fs.chmodSync(localBin, 0o755);
+    } catch {}
+    return localBin;
+  }
   return 'yt-dlp';
 }
 
@@ -693,7 +703,7 @@ async function inspectSystemRequirements() {
   checks.push({
     id: 'pwa',
     name: 'PWA Service Worker & Manifest',
-    installed: fs.existsSync(path.join(GUI_DIR, 'sw.js')) && fs.existsSync(path.join(GUI_DIR, 'manifest.webmanifest')),
+    installed: fs.existsSync(path.join(MOBILE_DIR, 'sw.js')) && fs.existsSync(path.join(MOBILE_DIR, 'manifest.webmanifest')),
     version: APP_VERSION,
     detail: 'Standalone mobile shell ready',
   });
@@ -808,7 +818,16 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/api/system/install-requirements' && req.method === 'POST') {
     broadcastLog('[system] Checking & updating yt-dlp and verifying FFmpeg dependencies...', 'info');
     const localYt = path.join(BIN_DIR, 'yt-dlp');
-    if (!fs.existsSync(localYt)) {
+    let needsDownload = !fs.existsSync(localYt);
+    if (!needsDownload) {
+      try {
+        fs.chmodSync(localYt, 0o755);
+        await execFileAsync(localYt, ['--version'], { timeout: 5000 });
+      } catch {
+        needsDownload = true;
+      }
+    }
+    if (needsDownload) {
       try {
         const resp = await fetch('https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp', { signal: AbortSignal.timeout(20000) });
         if (resp.ok) {
@@ -1404,9 +1423,9 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { status: 'executed' });
   }
 
-  // PWA Manifest & Service Worker
+  // PWA Manifest & Service Worker (from app/mobile/)
   if (pathname === '/manifest.webmanifest' || pathname === '/manifest.json') {
-    const manifestPath = path.join(GUI_DIR, 'manifest.webmanifest');
+    const manifestPath = path.join(MOBILE_DIR, 'manifest.webmanifest');
     if (fs.existsSync(manifestPath)) {
       res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8' });
       fs.createReadStream(manifestPath).pipe(res);
@@ -1415,7 +1434,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/sw.js') {
-    const swPath = path.join(GUI_DIR, 'sw.js');
+    const swPath = path.join(MOBILE_DIR, 'sw.js');
     if (fs.existsSync(swPath)) {
       res.writeHead(200, {
         'Content-Type': 'application/javascript; charset=utf-8',
@@ -1426,33 +1445,66 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  // Mobile entry routes
-  const androidPath = path.join(GUI_DIR, 'android.html');
-  const fallbackHtml = path.join(GUI_DIR, 'local_host.html');
+  // Separated Entry Routes: Mobile (/app/mobile/index.html) & Windows (/app/windows/index.html)
+  const mobileHtmlPath = path.join(MOBILE_DIR, 'index.html');
+  const windowsHtmlPath = path.join(WINDOWS_DIR, 'index.html');
+
   if (
-    pathname === '/' ||
-    pathname === '/app' ||
-    pathname === '/android' ||
-    pathname === '/android.html' ||
-    pathname === '/index.html' ||
+    pathname === '/windows' ||
+    pathname === '/windows/' ||
     pathname === '/desktop' ||
     pathname === '/local_host.html'
   ) {
-    const htmlPath = fs.existsSync(androidPath) ? androidPath : fallbackHtml;
-    if (fs.existsSync(htmlPath)) {
-      const htmlContent = fs.readFileSync(htmlPath, 'utf-8');
+    if (fs.existsSync(windowsHtmlPath)) {
       res.writeHead(200, {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'no-store, must-revalidate',
       });
-      res.end(htmlContent);
+      res.end(fs.readFileSync(windowsHtmlPath, 'utf-8'));
       return;
     }
   }
 
-  // Static files across app/gui, public, landing, and root
+  if (
+    pathname === '/' ||
+    pathname === '/app' ||
+    pathname === '/index.html'
+  ) {
+    const vp = (parsedUrl.searchParams.get('vp') || '').toLowerCase();
+    const ua = String(req.headers['user-agent'] || '');
+    const chMobile = req.headers['sec-ch-ua-mobile'] === '?1';
+    const isMobileUa = chMobile || /android|iphone|ipad|ipod|mobile/i.test(ua);
+    const preferMobile = vp === 'mobile' ? true : vp === 'windows' ? false : isMobileUa;
+    const chosenHtml = preferMobile ? mobileHtmlPath : windowsHtmlPath;
+    if (fs.existsSync(chosenHtml)) {
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store, must-revalidate',
+      });
+      res.end(fs.readFileSync(chosenHtml, 'utf-8'));
+      return;
+    }
+  }
+
+  if (
+    pathname === '/mobile' ||
+    pathname === '/mobile/' ||
+    pathname === '/android' ||
+    pathname === '/android.html'
+  ) {
+    if (fs.existsSync(mobileHtmlPath)) {
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store, must-revalidate',
+      });
+      res.end(fs.readFileSync(mobileHtmlPath, 'utf-8'));
+      return;
+    }
+  }
+
+  // Static files across app/mobile, app/windows, public, landing, and root
   const relPath = pathname.replace(/^\/+/, '');
-  const candidateRoots = [GUI_DIR, PUBLIC_DIR, LANDING_DIR, __dirname];
+  const candidateRoots = [MOBILE_DIR, WINDOWS_DIR, PUBLIC_DIR, LANDING_DIR, __dirname];
   for (const root of candidateRoots) {
     const resolved = path.resolve(root, relPath);
     if (!resolved.startsWith(path.resolve(root) + path.sep)) continue;
@@ -1476,13 +1528,13 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  // SPA fallback
-  if (fs.existsSync(androidPath)) {
+  // SPA fallback to Mobile shell
+  if (fs.existsSync(mobileHtmlPath)) {
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store, must-revalidate',
     });
-    res.end(fs.readFileSync(androidPath, 'utf-8'));
+    res.end(fs.readFileSync(mobileHtmlPath, 'utf-8'));
     return;
   }
 
@@ -1491,5 +1543,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`[LENLU DLP] Mobile Studio & Server listening on http://${HOST}:${PORT}`);
+  console.log(`[LENLU DLP] Mobile (/mobile) & Windows (/windows) Studio listening on http://${HOST}:${PORT}`);
 });

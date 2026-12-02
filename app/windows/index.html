@@ -1,0 +1,2115 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#08090e">
+  <meta name="description" content="LENLU DLP Windows Studio — Desktop media downloader, format matrix, FFmpeg muxer, and media vault.">
+  <meta property="og:title" content="LENLU DLP | Windows Studio">
+  <meta property="og:description" content="Desktop media downloader, format matrix, FFmpeg muxer, and media vault.">
+  <title>LENLU DLP | Windows Studio</title>
+  <script>
+    (function () {
+      var DESKTOP_MIN = 860;
+      var isMobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+      if ((isMobileUa || window.innerWidth < DESKTOP_MIN) && location.search.indexOf('lock=1') === -1) {
+        var last = Number(sessionStorage.getItem('lenlu_last_vp_ts') || '0');
+        if (Date.now() - last > 600) {
+          sessionStorage.setItem('lenlu_last_vp_ts', String(Date.now()));
+          sessionStorage.setItem('lenlu_skip_splash', '1');
+          location.replace('/?vp=mobile');
+          return;
+        }
+      }
+      if (location.pathname === '/' && location.search.indexOf('vp=') !== -1) {
+        try { history.replaceState(null, '', '/'); } catch (e) {}
+      }
+    })();
+  </script>
+  <link rel="icon" type="image/png" href="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_58d3cbe2.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    @property --gradient-angle {
+      syntax: "<angle>";
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    @keyframes border-spin {
+      from { --gradient-angle: 0deg; }
+      to { --gradient-angle: 360deg; }
+    }
+
+    :root {
+      --bg-canvas: #ffffff;
+      --bg-sidebar: #fafbfd;
+      --bg-well: #f4f5f9;
+      --bg-well-hover: #eaecf4;
+      --bg-bar: rgba(255, 255, 255, 0.92);
+      --border-hair: rgba(14, 16, 23, 0.1);
+      --border-strong: rgba(14, 16, 23, 0.22);
+      --text-1: #0e1017;
+      --text-2: #4b5162;
+      --text-3: #6c7284;
+      --accent: #7c3aed;
+      --accent-2: #06b6d4;
+      --accent-hover: #6d28d9;
+      --accent-soft: rgba(124, 58, 237, 0.1);
+      --accent-ink: #ffffff;
+      --beam-a: #8b5cf6;
+      --beam-b: #06b6d4;
+      --success: #059669;
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.1);
+      --console-bg: #08090e;
+      --console-fg: #e2e8f0;
+      --scurve-stroke: rgba(14, 16, 23, 0.08);
+      --font-display: 'Outfit', system-ui, sans-serif;
+      --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+      color-scheme: light;
+    }
+
+    html[data-theme="dark"] {
+      --bg-canvas: #08090e;
+      --bg-sidebar: #0b0d14;
+      --bg-well: #11131d;
+      --bg-well-hover: #191c2b;
+      --bg-bar: rgba(8, 9, 14, 0.92);
+      --border-hair: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(139, 92, 246, 0.36);
+      --text-1: #f8fafc;
+      --text-2: #a0a6ba;
+      --text-3: #6b7287;
+      --accent: #8b5cf6;
+      --accent-2: #06b6d4;
+      --accent-hover: #7c3aed;
+      --accent-soft: rgba(139, 92, 246, 0.16);
+      --accent-ink: #ffffff;
+      --beam-a: #8b5cf6;
+      --beam-b: #06b6d4;
+      --success: #34d399;
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --console-bg: #030305;
+      --console-fg: #e2e8f0;
+      --scurve-stroke: rgba(255, 255, 255, 0.08);
+      color-scheme: dark;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-1);
+      background: var(--bg-canvas);
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: clamp(206px, 18vw, 252px) minmax(0, 1fr);
+      overflow-x: hidden;
+      transition: background-color 0.18s ease, color 0.18s ease;
+    }
+
+    .tabular { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+    button, input, select, textarea { font-family: inherit; }
+
+    /* Stylish Wild Pill Reveal Launch Loader (refrence_9825b61d.txt) */
+    .splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      background: var(--bg-canvas);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow: hidden;
+      transition: opacity 0.42s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.42s ease;
+    }
+    .splash-screen.done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-curves {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0;
+    }
+    .splash-pill-stage {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+    .splash-pill {
+      position: relative;
+      height: 82px;
+      width: 3px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #030303;
+      box-shadow: 0 0 38px -6px rgba(139, 92, 246, 0.5), 0 0 26px -8px rgba(6, 182, 212, 0.36);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .splash-pill-beam {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: conic-gradient(from var(--gradient-angle), transparent 0%, #8b5cf6 40%, #06b6d4 52%, transparent 64%, transparent 100%);
+      animation: border-spin 1.8s linear infinite;
+    }
+    .splash-pill-inner {
+      position: relative;
+      z-index: 2;
+      width: calc(100% - 3px);
+      height: calc(100% - 3px);
+      border-radius: inherit;
+      background: radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.18) 0%, #05060a 70%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 28px;
+      overflow: hidden;
+    }
+    .splash-pill-inner img {
+      height: 44px;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 12px rgba(139, 92, 246, 0.28));
+    }
+    .splash-curtain {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      background: #8b5cf6;
+      opacity: 0.9;
+      pointer-events: none;
+    }
+    .splash-footer-row {
+      width: min(320px, 76vw);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      opacity: 0;
+    }
+    .splash-rule {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--beam-a), var(--beam-b), transparent);
+      transform-origin: center;
+    }
+    .splash-caption {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      color: var(--text-2);
+      white-space: nowrap;
+    }
+
+    /* Inline LightBeam Busy Pill */
+    .busy-pill {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: #06070b;
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 600;
+      box-shadow: 0 0 18px -4px rgba(139, 92, 246, 0.45);
+    }
+    .busy-pill::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -2;
+      border-radius: inherit;
+      background: conic-gradient(from var(--gradient-angle), transparent 0%, #8b5cf6 40%, #06b6d4 52%, transparent 66%);
+      animation: border-spin 1.6s linear infinite;
+    }
+    .busy-pill::after {
+      content: "";
+      position: absolute;
+      inset: 1.5px;
+      z-index: -1;
+      border-radius: inherit;
+      background: #08090e;
+    }
+    .busy-pill img { height: 14px; width: auto; object-fit: contain; }
+
+    /* LightBeam Primary Button (refrence_9825b61d.txt) */
+    .btn-beam {
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 0;
+      background: #05060a;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 0 22px -6px rgba(139, 92, 246, 0.45);
+      transition: transform 0.14s ease, box-shadow 0.18s ease;
+    }
+    .btn-beam::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -2;
+      border-radius: inherit;
+      background: conic-gradient(from var(--gradient-angle), transparent 0%, #8b5cf6 40%, #06b6d4 50%, transparent 62%, transparent 100%);
+      animation: border-spin 2.1s linear infinite;
+    }
+    .btn-beam::after {
+      content: "";
+      position: absolute;
+      inset: 1.5px;
+      z-index: -1;
+      border-radius: inherit;
+      background: radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.2) 0%, #08090e 66%);
+    }
+    .btn-beam:hover {
+      transform: scale(1.02);
+      box-shadow: 0 0 28px -5px rgba(139, 92, 246, 0.62);
+    }
+    .btn-beam:active { transform: scale(0.98); }
+    .btn-beam:disabled { opacity: 0.55; pointer-events: none; }
+    .btn-beam.btn-sm { height: 32px; padding: 0 12px; font-size: 11.5px; }
+
+    /* Left Sidebar Rail */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-hair);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 14px;
+      gap: 16px;
+      overflow-y: auto;
+    }
+
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 4px 10px;
+      border-bottom: 1px solid var(--border-hair);
+    }
+    .brand-sq {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      object-fit: cover;
+      border: 1px solid var(--border-hair);
+    }
+    .brand-wide {
+      height: 22px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .nav-group-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-3);
+      padding: 4px 10px 2px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+    .nav-btn:hover {
+      background: var(--bg-well);
+      color: var(--text-1);
+    }
+    .nav-btn.active {
+      background: var(--accent-soft);
+      border-color: rgba(139, 92, 246, 0.3);
+      color: var(--accent);
+    }
+
+    .sidebar-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-hair);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .engine-badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-2);
+      padding: 2px 4px;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      margin-right: 6px;
+    }
+    .status-dot.warn { background: var(--danger); }
+
+    /* Main Desktop Canvas */
+    .desktop-main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: 54px;
+      padding: 0 clamp(14px, 2vw, 24px);
+      background: var(--bg-bar);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-hair);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .topbar-title {
+      font-family: var(--font-display);
+      font-size: clamp(14px, 1.4vw, 16px);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .topbar-sub {
+      font-size: 12px;
+      color: var(--text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .content-wrap {
+      padding: clamp(14px, 2vw, 22px) clamp(14px, 2.2vw, 26px) 36px;
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Card-Free Flat Architectural Grids & Hairline Sections */
+    .desktop-grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.9fr);
+      gap: clamp(16px, 2vw, 24px);
+      align-items: start;
+    }
+
+    .flat-section {
+      padding: 14px 0 18px;
+      border-bottom: 1px solid var(--border-hair);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .flat-section:last-child { border-bottom: none; }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .sec-title {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .sec-sub {
+      font-size: 11.5px;
+      color: var(--text-2);
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      background: var(--bg-well);
+      border: 1px solid var(--border-hair);
+      color: var(--text-1);
+      border-radius: 9px;
+      padding: 0 12px;
+      height: 38px;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--accent);
+    }
+    .textarea {
+      height: auto;
+      min-height: 110px;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      resize: vertical;
+    }
+
+    .btn {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border-hair);
+      background: var(--bg-well);
+      color: var(--text-1);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .btn:hover { background: var(--bg-well-hover); border-color: var(--border-strong); }
+    .btn:disabled { opacity: 0.48; pointer-events: none; }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger {
+      background: var(--danger-soft);
+      border-color: rgba(248, 113, 113, 0.35);
+      color: var(--danger);
+    }
+    .btn-sm { height: 31px; padding: 0 10px; font-size: 11.5px; border-radius: 7px; }
+
+    .url-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
+    .split-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .split-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .split-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+    .folder-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      background: var(--bg-well);
+      border: 1px solid var(--border-hair);
+    }
+
+    .preset-item {
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border-hair);
+      background: var(--bg-well);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text-1);
+    }
+    .preset-item.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .preset-name { font-size: 12px; font-weight: 700; }
+    .preset-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-2); }
+
+    .seg-bar {
+      display: inline-grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      background: var(--bg-well);
+      border: 1px solid var(--border-hair);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .seg-btn {
+      height: 30px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--bg-canvas);
+      color: var(--text-1);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+    }
+
+    .flat-list { display: flex; flex-direction: column; }
+    .flat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 4px;
+      border-bottom: 1px solid var(--border-hair);
+    }
+    .flat-row:last-child { border-bottom: none; }
+
+    .preview-strip {
+      display: grid;
+      grid-template-columns: 168px 1fr;
+      gap: 12px;
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--bg-well);
+      border: 1px solid var(--border-hair);
+      align-items: center;
+    }
+    .thumb-box {
+      width: 168px;
+      height: 95px;
+      border-radius: 7px;
+      overflow: hidden;
+      background: #000;
+    }
+    .thumb-box img { width: 100%; height: 100%; object-fit: cover; }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-well);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--beam-a), var(--beam-b));
+      transition: width 0.2s linear;
+    }
+
+    .player-stage {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border-hair);
+    }
+    .player-stage video, .player-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .console-box {
+      background: var(--console-bg);
+      color: var(--console-fg);
+      border: 1px solid var(--border-hair);
+      border-radius: 10px;
+      padding: 12px;
+      height: 400px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+    .log-line { word-break: break-all; margin-bottom: 2px; }
+    .log-success { color: #34d399; }
+    .log-warning { color: #fbbf24; }
+    .log-error { color: #f87171; }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .stat-cell {
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--bg-well);
+      border: 1px solid var(--border-hair);
+    }
+    .stat-lbl { font-size: 10.5px; font-weight: 600; color: var(--text-3); text-transform: uppercase; }
+    .stat-val { font-family: var(--font-mono); font-size: 16px; font-weight: 700; margin-top: 2px; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 0;
+    }
+    .switch {
+      position: relative;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: var(--border-strong);
+      cursor: pointer;
+      transition: background 0.16s ease;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.16s ease;
+    }
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider::before { transform: translateX(18px); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 220;
+      background: rgba(5, 6, 10, 0.72);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-panel {
+      width: min(520px, 100%);
+      max-height: 85vh;
+      overflow-y: auto;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-hair);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .toast-stack {
+      position: fixed;
+      bottom: 20px;
+      right: 24px;
+      z-index: 260;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .toast {
+      padding: 9px 14px;
+      border-radius: 9px;
+      background: #0e1017;
+      color: #fff;
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    }
+    .toast.error { background: #450a0a; border-color: #f87171; }
+
+    @media (max-width: 1120px) {
+      .desktop-grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 980px) {
+      .stat-grid { grid-template-columns: repeat(2, 1fr); }
+      .split-4 { grid-template-columns: repeat(2, 1fr); }
+      .topbar-sub { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Wild Pill Hero Reveal Splash with Transparent Logo -->
+  <div id="splashScreen" class="splash-screen" aria-hidden="true">
+    <svg id="splashCurves" class="splash-curves" viewBox="0 0 1440 900" preserveAspectRatio="none">
+      <path d="M-90,820 C240,630 560,690 880,360 C1120,115 1290,115 1540,-30" fill="none" stroke="var(--scurve-stroke)" stroke-width="2.1"/>
+      <path d="M-70,690 C280,500 540,560 850,240 C1090,30 1270,50 1540,-70" fill="none" stroke="var(--scurve-stroke)" stroke-width="1.6"/>
+      <path d="M-110,510 C220,390 480,450 770,180 C1020,-20 1230,20 1540,-100" fill="none" stroke="var(--scurve-stroke)" stroke-width="2.6"/>
+      <path d="M-90,890 C320,760 660,790 990,460 C1230,210 1370,160 1560,60" fill="none" stroke="var(--scurve-stroke)" stroke-width="1.8"/>
+      <path d="M-110,940 C360,820 740,860 1070,560 C1280,350 1390,260 1560,180" fill="none" stroke="var(--scurve-stroke)" stroke-width="3.0"/>
+      <path d="M100,980 C440,760 760,630 1050,350 C1270,140 1390,100 1560,-10" fill="none" stroke="var(--scurve-stroke)" stroke-width="1.4"/>
+      <path d="M-120,340 C200,260 440,310 710,90 C940,-70 1160,-60 1490,-150" fill="none" stroke="var(--scurve-stroke)" stroke-width="2.2"/>
+    </svg>
+    <div class="splash-pill-stage">
+      <div id="splashPill" class="splash-pill">
+        <div class="splash-pill-beam"></div>
+        <div class="splash-pill-inner">
+          <img src="/assets/lenlu_logo_nobg.png" alt="LENLU DLP">
+        </div>
+        <div id="splashCurtain" class="splash-curtain"></div>
+      </div>
+      <div id="splashFooterRow" class="splash-footer-row">
+        <div id="splashRule" class="splash-rule"></div>
+        <span class="splash-caption">WINDOWS DESKTOP STUDIO</span>
+        <div class="splash-rule"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Left Desktop Sidebar Rail -->
+  <aside class="sidebar" aria-label="Windows Desktop Navigation">
+    <div class="brand-bar">
+      <img id="sidebarSqLogo" class="brand-sq" src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_58d3cbe2.png" alt="LENLU">
+      <img id="sidebarWideLogo" class="brand-wide" src="/assets/lenlu_logo_nobg.png" alt="LENLU DLP">
+    </div>
+
+    <div class="nav-list">
+      <div class="nav-group-label">WORKSPACE</div>
+      <button type="button" class="nav-btn active" data-view="download"><span>Download Studio</span></button>
+      <button type="button" class="nav-btn" data-view="matrix"><span>Format Matrix</span><span id="navMatrixBadge" class="tabular" style="font-size:11px;">0</span></button>
+      <button type="button" class="nav-btn" data-view="vault"><span>Media Vault &amp; Player</span><span id="navVaultBadge" class="tabular" style="font-size:11px;">0</span></button>
+      <button type="button" class="nav-btn" data-view="batch"><span>Batch &amp; Queue</span><span id="navQueueBadge" class="tabular" style="font-size:11px;">0</span></button>
+
+      <div class="nav-group-label" style="margin-top:8px;">ENGINE</div>
+      <button type="button" class="nav-btn" data-view="ffmpeg"><span>FFmpeg Toolkit</span></button>
+      <button type="button" class="nav-btn" data-view="console"><span>Process Console</span></button>
+      <button type="button" class="nav-btn" data-view="settings"><span>Settings &amp; Updates</span></button>
+    </div>
+
+    <div class="sidebar-foot">
+      <div class="engine-badge-row">
+        <span><span id="ytDot" class="status-dot"></span>yt-dlp</span>
+        <span id="ytVerLbl" class="tabular">checking...</span>
+      </div>
+      <div class="engine-badge-row">
+        <span><span id="ffDot" class="status-dot"></span>FFmpeg</span>
+        <span id="ffVerLbl" class="tabular">checking...</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Desktop Area -->
+  <div class="desktop-main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span id="topViewTitle" class="topbar-title">Download Studio</span>
+        <span id="topFolderDisplay" class="topbar-sub tabular">downloads/</span>
+      </div>
+      <div class="topbar-right">
+        <div id="globalLoadingPill" class="busy-pill hidden">
+          <img src="/assets/lenlu_logo_nobg.png" alt="">
+          <span id="globalLoadingText">Working</span>
+        </div>
+        <button type="button" id="topBrowseFolderBtn" class="btn btn-sm">Choose Folder</button>
+        <button type="button" id="topCookiesBtn" class="btn btn-sm">Cookies (<span id="topCookiesLbl">None</span>)</button>
+        <button type="button" id="topThemeBtn" class="btn btn-sm">Theme</button>
+      </div>
+    </header>
+
+    <div class="content-wrap">
+      <!-- 1. DOWNLOAD STUDIO -->
+      <section id="view-download">
+        <div class="desktop-grid-2">
+          <div>
+            <div class="flat-section">
+              <div class="sec-head">
+                <div>
+                  <h1 class="sec-title">Source Input &amp; Search</h1>
+                  <p class="sec-sub">Paste any media URL or enter keywords to search via live yt-dlp</p>
+                </div>
+                <span id="dlPctBadge" class="tabular" style="font-size:14px; font-weight:700; color:var(--accent);">0%</span>
+              </div>
+
+              <div class="url-row">
+                <input type="text" id="urlInput" class="input" placeholder="https://... or search keywords">
+                <button type="button" id="fetchInfoBtn" class="btn">Fetch / Search</button>
+                <button type="button" id="startDownloadBtn" class="btn-beam">Download Now</button>
+              </div>
+
+              <div class="split-2">
+                <input type="text" id="dlTrimStart" class="input" placeholder="Clip start (optional, e.g. 00:00:15)">
+                <input type="text" id="dlTrimEnd" class="input" placeholder="Clip end (optional, e.g. 00:01:00)">
+              </div>
+
+              <div class="folder-bar">
+                <div style="min-width:0;">
+                  <div style="font-size:10px; font-weight:700; color:var(--text-3);">DESTINATION FOLDER</div>
+                  <div id="dlFolderPath" class="tabular" style="font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">downloads/</div>
+                </div>
+                <button type="button" id="dlChooseFolderBtn" class="btn btn-sm">Browse</button>
+              </div>
+
+              <div id="activeTransferRow" class="hidden" style="display:flex; flex-direction:column; gap:6px;">
+                <div class="progress-track"><div id="dlProgressFill" class="progress-fill"></div></div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                  <span id="dlStatusText" class="tabular" style="font-size:11.5px; color:var(--text-2);">Connecting...</span>
+                  <button type="button" id="cancelActiveBtn" class="btn btn-danger btn-sm">Cancel Download</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="searchResultsBox" class="flat-section hidden">
+              <div class="sec-head">
+                <div>
+                  <h2 class="sec-title">Live Search Results</h2>
+                  <p class="sec-sub" id="searchResultsSummary">Click any result to inspect all streams</p>
+                </div>
+                <button type="button" id="closeSearchResultsBtn" class="btn btn-sm">Clear</button>
+              </div>
+              <div id="searchResultsList" class="flat-list"></div>
+            </div>
+
+            <div id="mediaPreviewBox" class="flat-section hidden">
+              <div class="sec-head">
+                <h2 class="sec-title">Inspected Stream Summary</h2>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" id="saveThumbBtn" class="btn btn-sm">Save Thumbnail</button>
+                  <button type="button" id="gotoMatrixBtn" class="btn btn-primary btn-sm">Open Format Matrix</button>
+                </div>
+              </div>
+              <div class="preview-strip">
+                <div class="thumb-box"><img id="previewThumb" alt="Thumbnail" referrerpolicy="no-referrer"></div>
+                <div style="min-width:0; display:flex; flex-direction:column; gap:4px;">
+                  <div id="previewTitle" style="font-weight:700; font-size:14px;">Title</div>
+                  <div id="previewMeta" class="tabular" style="font-size:11.5px; color:var(--text-2);">Channel · Duration</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flat-section">
+              <div class="sec-head">
+                <div>
+                  <h2 class="sec-title">Quick Quality Profiles</h2>
+                  <p class="sec-sub" id="activePresetLabel">Best Video + Audio · MP4</p>
+                </div>
+              </div>
+              <div class="split-2" id="presetGrid">
+                <button type="button" class="preset-item active" data-format="bestvideo+bestaudio/best" data-label="Best Video + Audio · MP4">
+                  <span class="preset-name">Auto Best</span><span class="preset-meta">Muxed MP4</span>
+                </button>
+                <button type="button" class="preset-item" data-format="bestvideo[height<=2160]+bestaudio/best" data-label="Up to 4K 2160p">
+                  <span class="preset-name">Up to 4K</span><span class="preset-meta">2160p Max</span>
+                </button>
+                <button type="button" class="preset-item" data-format="bestvideo[height<=1080]+bestaudio/best" data-label="Up to 1080p HD">
+                  <span class="preset-name">Up to 1080p</span><span class="preset-meta">FHD Max</span>
+                </button>
+                <button type="button" class="preset-item" data-format="bestvideo[height<=720]+bestaudio/best" data-label="Up to 720p">
+                  <span class="preset-name">Up to 720p</span><span class="preset-meta">HD Max</span>
+                </button>
+                <button type="button" class="preset-item" data-format="mp3-320" data-label="Extract Audio · MP3">
+                  <span class="preset-name">MP3 320k</span><span class="preset-meta">Audio Extract</span>
+                </button>
+                <button type="button" class="preset-item" data-format="flac" data-label="Extract Audio · FLAC">
+                  <span class="preset-name">FLAC</span><span class="preset-meta">Lossless Audio</span>
+                </button>
+                <button type="button" class="preset-item" data-format="wav" data-label="Extract Audio · WAV">
+                  <span class="preset-name">PCM WAV</span><span class="preset-meta">Uncompressed</span>
+                </button>
+                <button type="button" class="preset-item" data-format="m4a" data-label="Extract Audio · M4A">
+                  <span class="preset-name">M4A AAC</span><span class="preset-meta">Native AAC</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flat-section">
+              <div class="sec-head">
+                <h2 class="sec-title">Storage Footprint</h2>
+                <button type="button" id="dlRefreshStatsBtn" class="btn btn-sm">Refresh</button>
+              </div>
+              <div class="stat-grid" style="grid-template-columns: repeat(2, 1fr);">
+                <div class="stat-cell"><div class="stat-lbl">Saved Files</div><div class="stat-val" id="statFileCount">0</div></div>
+                <div class="stat-cell"><div class="stat-lbl">Total Size</div><div class="stat-val" id="statTotalSize">0 B</div></div>
+                <div class="stat-cell"><div class="stat-lbl">Videos</div><div class="stat-val" id="statVideoCount">0</div></div>
+                <div class="stat-cell"><div class="stat-lbl">Audio Tracks</div><div class="stat-val" id="statAudioCount">0</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. FORMAT MATRIX -->
+      <section id="view-matrix" class="hidden">
+        <div class="flat-section">
+          <div class="sec-head">
+            <div>
+              <h1 class="sec-title">Full Stream &amp; Format Matrix</h1>
+              <p class="sec-sub" id="matrixSourceMeta">Inspect any URL to list all available muxed, video-only, and audio streams</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input type="text" id="matrixUrlInput" class="input" style="width:min(320px, 34vw); min-width:170px;" placeholder="Paste media URL to inspect...">
+              <button type="button" id="matrixInspectBtn" class="btn-beam btn-sm">Inspect Streams</button>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+            <div class="seg-bar" id="formatFilterBar">
+              <button type="button" class="seg-btn active" data-filter="all">All (<span id="cntAll">0</span>)</button>
+              <button type="button" class="seg-btn" data-filter="combined">Muxed (<span id="cntComb">0</span>)</button>
+              <button type="button" class="seg-btn" data-filter="video_only">Video Only (<span id="cntVid">0</span>)</button>
+              <button type="button" class="seg-btn" data-filter="audio">Audio (<span id="cntAud">0</span>)</button>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="formatSearchInput" class="input" style="width:200px;" placeholder="Filter codec, id, res...">
+              <select id="formatSortSelect" class="select" style="width:160px;">
+                <option value="quality">Sort: Resolution</option>
+                <option value="bitrate">Sort: Bitrate</option>
+                <option value="size">Sort: File Size</option>
+                <option value="fps">Sort: FPS</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="customMuxBox" class="hidden" style="padding:10px 12px; border-radius:10px; background:var(--bg-well); border:1px solid var(--border-hair); display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span style="font-size:12px; font-weight:700; color:var(--accent);">Custom FFmpeg Merge:</span>
+            <select id="muxVideoSel" class="select" style="flex:1; min-width:180px;"></select>
+            <select id="muxAudioSel" class="select" style="flex:1; min-width:180px;"></select>
+            <button type="button" id="runCustomMuxBtn" class="btn-beam btn-sm">Merge &amp; Download</button>
+          </div>
+
+          <div id="extraTracksStrip" class="hidden" style="font-size:11.5px; color:var(--text-2);"></div>
+          <div id="formatMatrixList" class="flat-list"></div>
+        </div>
+      </section>
+
+      <!-- 3. VAULT & PLAYER -->
+      <section id="view-vault" class="hidden">
+        <div class="desktop-grid-2">
+          <div class="flat-section">
+            <div class="sec-head">
+              <div>
+                <h1 class="sec-title">Downloaded Media Vault</h1>
+                <p class="sec-sub tabular" id="vaultFolderPath">downloads/</p>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button type="button" id="vaultRefreshBtn" class="btn btn-sm">Refresh</button>
+                <button type="button" id="vaultClearBtn" class="btn btn-danger btn-sm">Clear All</button>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <div class="seg-bar" id="vaultFilterBar">
+                <button type="button" class="seg-btn active" data-kind="all">All</button>
+                <button type="button" class="seg-btn" data-kind="video">Video</button>
+                <button type="button" class="seg-btn" data-kind="audio">Audio</button>
+              </div>
+              <input type="text" id="vaultSearchInput" class="input" placeholder="Search downloaded files...">
+            </div>
+            <div id="vaultList" class="flat-list"></div>
+          </div>
+
+          <div class="flat-section">
+            <div class="sec-head">
+              <div>
+                <h2 class="sec-title">Built-in Media Player</h2>
+                <p class="sec-sub" id="nowPlayingLabel">Select any downloaded file to play</p>
+              </div>
+              <button type="button" id="stopPlayerBtn" class="btn btn-danger btn-sm hidden">Stop</button>
+            </div>
+            <div id="playerStage" class="player-stage">
+              <span style="color:var(--text-3); font-size:12px;">Click Play on any Vault item</span>
+            </div>
+            <div class="split-4">
+              <button type="button" id="playerRewBtn" class="btn btn-sm">-10s</button>
+              <button type="button" id="playerFwdBtn" class="btn btn-sm">+10s</button>
+              <button type="button" id="playerSpeedBtn" class="btn btn-sm tabular">1.0x</button>
+              <button type="button" id="playerMuteBtn" class="btn btn-sm">Mute</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. BATCH & QUEUE -->
+      <section id="view-batch" class="hidden">
+        <div class="desktop-grid-2">
+          <div class="flat-section">
+            <div class="sec-head">
+              <div>
+                <h1 class="sec-title">Batch URL Queue</h1>
+                <p class="sec-sub">Paste multiple URLs (one per line) using active quality preset</p>
+              </div>
+            </div>
+            <textarea id="batchUrlsInput" class="textarea" style="min-height:190px;" placeholder="https://...&#10;https://..."></textarea>
+            <div style="display:flex; gap:8px;">
+              <button type="button" id="runBatchBtn" class="btn-beam">Queue All URLs</button>
+              <button type="button" id="clearBatchBtn" class="btn">Clear</button>
+            </div>
+          </div>
+
+          <div class="flat-section">
+            <div class="sec-head">
+              <div>
+                <h2 class="sec-title">Live Queue</h2>
+                <p class="sec-sub" id="queueSummarySub">0 pending tasks</p>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button type="button" id="refreshQueueBtn" class="btn btn-sm">Refresh</button>
+                <button type="button" id="clearQueueBtn" class="btn btn-danger btn-sm">Stop All</button>
+              </div>
+            </div>
+            <div id="queueList" class="flat-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. FFMPEG TOOLKIT -->
+      <section id="view-ffmpeg" class="hidden">
+        <div class="flat-section">
+          <div class="sec-head">
+            <div>
+              <h1 class="sec-title">FFmpeg Transcode &amp; Audio Extract</h1>
+              <p class="sec-sub">Convert or extract real tracks from any downloaded Vault file using local FFmpeg</p>
+            </div>
+          </div>
+          <div class="split-3">
+            <select id="ffmpegSourceSel" class="select"></select>
+            <select id="ffmpegTargetSel" class="select">
+              <option value="mp3">Extract MP3 (320 kbps)</option>
+              <option value="flac">Extract FLAC (Lossless)</option>
+              <option value="m4a">Extract M4A (AAC 256k)</option>
+              <option value="wav">Extract WAV (PCM)</option>
+              <option value="opus">Extract Opus</option>
+              <option value="mp4">Transcode MP4 (H.264/AAC)</option>
+            </select>
+            <button type="button" id="runFfmpegBtn" class="btn-beam">Convert Media</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. PROCESS CONSOLE -->
+      <section id="view-console" class="hidden">
+        <div class="flat-section">
+          <div class="sec-head">
+            <div>
+              <h1 class="sec-title">Live Engine Console</h1>
+              <p class="sec-sub">Real-time stdout/stderr from yt-dlp and FFmpeg</p>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" id="exportLogsBtn" class="btn btn-sm">Export Logs</button>
+              <button type="button" id="clearLogsBtn" class="btn btn-sm">Clear</button>
+            </div>
+          </div>
+          <div id="consoleOutput" class="console-box"></div>
+          <div class="url-row">
+            <input type="text" id="shellCmdInput" class="input" style="font-family:var(--font-mono);" placeholder="yt-dlp --version or ffmpeg -version">
+            <button type="button" id="runShellCmdBtn" class="btn">Run</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. SETTINGS & UPDATES -->
+      <section id="view-settings" class="hidden">
+        <div class="desktop-grid-2">
+          <div>
+            <div class="flat-section">
+              <div class="sec-head">
+                <div>
+                  <h1 class="sec-title">Windows Release Updates</h1>
+                  <p class="sec-sub" id="updateStatusLine">Checking GitHub Releases...</p>
+                </div>
+                <button type="button" id="checkGithubReleaseBtn" class="btn-beam btn-sm">Check Updates</button>
+              </div>
+              <div class="split-2">
+                <div class="stat-cell"><div class="stat-lbl">Installed Version</div><div class="stat-val" id="updInstalledVer">v3.1.0</div></div>
+                <div class="stat-cell"><div class="stat-lbl">Latest Available</div><div class="stat-val" id="updLatestVer">v3.1.0</div></div>
+              </div>
+              <label class="toggle-row">
+                <div>
+                  <div style="font-weight:600;">Auto-Check GitHub Releases</div>
+                  <div class="sec-sub">Prompts only when a strictly newer release tag exists</div>
+                </div>
+                <span class="switch"><input type="checkbox" id="cfgAutoUpdate" checked><span class="slider"></span></span>
+              </label>
+            </div>
+
+            <div class="flat-section">
+              <div class="sec-head">
+                <div>
+                  <h2 class="sec-title">Storage &amp; Preferences</h2>
+                </div>
+                <button type="button" id="saveAllSettingsBtn" class="btn btn-primary btn-sm">Save Settings</button>
+              </div>
+              <div class="split-2">
+                <div>
+                  <label style="font-size:11px; color:var(--text-2); display:block; margin-bottom:4px;">Default Format</label>
+                  <select id="cfgDefaultFormat" class="select">
+                    <option value="bestvideo+bestaudio/best">Best Video + Audio</option>
+                    <option value="bestvideo[height<=1080]+bestaudio/best">1080p HD</option>
+                    <option value="mp3-320">MP3 Audio</option>
+                    <option value="flac">FLAC Audio</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size:11px; color:var(--text-2); display:block; margin-bottom:4px;">Speed Limit</label>
+                  <select id="cfgSpeedLimit" class="select">
+                    <option value="none">Unlimited</option>
+                    <option value="10M">10 MB/s</option>
+                    <option value="5M">5 MB/s</option>
+                    <option value="2M">2 MB/s</option>
+                  </select>
+                </div>
+              </div>
+              <input type="text" id="cfgProxy" class="input" placeholder="Proxy URL (optional, e.g. http://127.0.0.1:8080)">
+              <label class="toggle-row">
+                <span style="font-weight:600;">Embed Metadata &amp; Thumbnail</span>
+                <span class="switch"><input type="checkbox" id="cfgEmbedMeta" checked><span class="slider"></span></span>
+              </label>
+              <label class="toggle-row">
+                <span style="font-weight:600;">SponsorBlock Auto-Skip</span>
+                <span class="switch"><input type="checkbox" id="cfgSponsorblock"><span class="slider"></span></span>
+              </label>
+              <div style="display:flex; gap:8px;">
+                <button type="button" id="replaySplashBtn" class="btn btn-sm">Replay Pill Reveal</button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flat-section">
+              <div class="sec-head">
+                <div>
+                  <h2 class="sec-title">System Requirements &amp; Libraries</h2>
+                  <p class="sec-sub">Verifies yt-dlp, FFmpeg, FFprobe &amp; Node runtime</p>
+                </div>
+                <button type="button" id="installReqsBtn" class="btn-beam btn-sm">Install / Verify</button>
+              </div>
+              <div id="requirementsList" class="flat-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Folder Picker Modal -->
+  <div id="folderModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="sec-head">
+        <h3 class="sec-title">Select Destination Folder</h3>
+        <button type="button" id="closeFolderModalBtn" class="btn btn-sm">Close</button>
+      </div>
+      <div id="folderQuickRow" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+      <div class="folder-bar">
+        <span id="folderBrowserCurrent" class="tabular" style="font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">/</span>
+        <button type="button" id="folderUpBtn" class="btn btn-sm">Up</button>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="newFolderNameInput" class="input" placeholder="New folder name...">
+        <button type="button" id="createFolderBtn" class="btn btn-sm">Create</button>
+      </div>
+      <div id="folderListBox" class="flat-list" style="max-height:240px; overflow-y:auto;"></div>
+      <button type="button" id="confirmFolderBtn" class="btn-beam" style="width:100%;">Use This Folder</button>
+    </div>
+  </div>
+
+  <!-- Cookies Modal -->
+  <div id="cookiesModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="sec-head">
+        <h3 class="sec-title">Netscape cookies.txt</h3>
+        <button type="button" id="closeCookiesModalBtn" class="btn btn-sm">Close</button>
+      </div>
+      <p class="sec-sub">Paste exported Netscape cookies.txt so yt-dlp can inspect &amp; download private or bot-checked URLs.</p>
+      <textarea id="cookiesTextarea" class="textarea" placeholder="# Netscape HTTP Cookie File"></textarea>
+      <div class="split-2">
+        <button type="button" id="saveCookiesBtn" class="btn-beam">Save Cookies</button>
+        <button type="button" id="clearCookiesBtn" class="btn btn-danger">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Update Modal -->
+  <div id="updateModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div>
+        <div id="updateTagBadge" class="tabular" style="font-size:11px; font-weight:700; color:var(--accent);">NEW RELEASE</div>
+        <h3 id="updateModalTitle" class="sec-title" style="font-size:16px; margin-top:2px;">Windows Update Available</h3>
+        <p id="updateAssetSummary" class="sec-sub"></p>
+      </div>
+      <div id="updateNotesBox" style="padding:10px; border-radius:9px; background:var(--bg-well); font-size:12px; white-space:pre-wrap; max-height:150px; overflow-y:auto;"></div>
+      <div id="updateDownloadProgress" class="hidden" style="display:flex; flex-direction:column; gap:5px;">
+        <div class="progress-track"><div id="updateProgressBar" class="progress-fill" style="width:55%;"></div></div>
+        <div id="updateProgressStatus" class="tabular" style="font-size:11px; color:var(--text-2);">Downloading...</div>
+      </div>
+      <div class="split-2">
+        <button type="button" id="updateDownloadNowBtn" class="btn-beam">Download &amp; Update</button>
+        <button type="button" id="updateLaterBtn" class="btn">Later</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FFprobe Info Modal -->
+  <div id="infoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel">
+      <div class="sec-head">
+        <h3 id="infoModalTitle" class="sec-title">Media Stream Details</h3>
+        <button type="button" id="closeInfoModalBtn" class="btn btn-sm">Close</button>
+      </div>
+      <div id="infoModalBody" style="font-size:12.5px; color:var(--text-2); line-height:1.5;"></div>
+    </div>
+  </div>
+
+  <div id="toastStack" class="toast-stack"></div>
+
+  <script>
+    (() => {
+      const ASSETS = {
+        darkSquare: '/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_58d3cbe2.png',
+        lightSquare: '/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50__4__4d20e9c6.png',
+        darkWideNoBg: '/assets/lenlu_logo_nobg.png',
+        lightWideNoBg: '/assets/lenlu_logo_nobg_light.png',
+      };
+
+      const VIEW_TITLES = {
+        download: 'Download Studio',
+        matrix: 'Format Matrix',
+        vault: 'Media Vault & Player',
+        batch: 'Batch & Queue',
+        ffmpeg: 'FFmpeg Toolkit',
+        console: 'Live Engine Console',
+        settings: 'Settings & Updates',
+      };
+
+      const state = {
+        activeView: 'download',
+        selectedFormat: 'bestvideo+bestaudio/best',
+        selectedFormatLabel: 'Best Video + Audio · MP4',
+        formatFilter: 'all',
+        formatSort: 'quality',
+        vaultFilter: 'all',
+        currentInfo: null,
+        vaultFiles: [],
+        logs: [],
+        settings: {},
+        pendingUpdate: null,
+        playbackRates: [0.75, 1, 1.25, 1.5, 2],
+        rateIdx: 1,
+        browsingFolderPath: '',
+        theme: localStorage.getItem('lenlu_theme') || 'dark',
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function toast(msg, kind = 'info') {
+        const el = document.createElement('div');
+        el.className = `toast ${kind}`;
+        el.textContent = msg;
+        $('toastStack').appendChild(el);
+        setTimeout(() => el.remove(), 3200);
+      }
+
+      function setGlobalLoading(active, text = 'Working') {
+        $('globalLoadingText').textContent = text;
+        $('globalLoadingPill').classList.toggle('hidden', !active);
+      }
+
+      function runSplashReveal() {
+        const screen = $('splashScreen');
+        const pill = $('splashPill');
+        const curtain = $('splashCurtain');
+        const curves = $('splashCurves');
+        const footerRow = $('splashFooterRow');
+        const rule = $('splashRule');
+        if (!screen || !pill) return;
+
+        if (sessionStorage.getItem('lenlu_skip_splash') === '1') {
+          sessionStorage.removeItem('lenlu_skip_splash');
+          screen.classList.add('done');
+          return;
+        }
+
+        screen.classList.remove('done');
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduced || !pill.animate) {
+          pill.style.width = '340px';
+          if (curtain) curtain.style.opacity = '0';
+          if (curves) curves.style.opacity = '1';
+          if (footerRow) footerRow.style.opacity = '1';
+          setTimeout(() => screen.classList.add('done'), 450);
+          return;
+        }
+
+        const dur = 1450;
+        pill.animate(
+          [
+            { width: '3px', clipPath: 'inset(50% 0)' },
+            { width: '3px', clipPath: 'inset(0)', offset: 0.14 },
+            { width: '54px', clipPath: 'inset(0)', offset: 0.30 },
+            { width: '82px', clipPath: 'inset(0)', offset: 0.56 },
+            { width: '340px', clipPath: 'inset(0)' }
+          ],
+          { duration: dur, easing: 'cubic-bezier(.45, 0, .2, 1)', fill: 'forwards' }
+        );
+        if (curtain) {
+          curtain.animate(
+            [{ opacity: 0.9 }, { opacity: 0.9, offset: 0.14 }, { opacity: 0, offset: 0.36 }, { opacity: 0 }],
+            { duration: dur, fill: 'forwards' }
+          );
+        }
+        if (curves) {
+          curves.animate(
+            [{ opacity: 0 }, { opacity: 0, offset: 0.42 }, { opacity: 1, offset: 0.78 }, { opacity: 1 }],
+            { duration: dur, fill: 'forwards' }
+          );
+        }
+        if (footerRow) {
+          footerRow.animate(
+            [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 0, transform: 'translateY(14px)', offset: 0.50 }, { opacity: 1, transform: 'translateY(0)' }],
+            { duration: dur, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' }
+          );
+        }
+        if (rule) {
+          rule.animate(
+            [{ transform: 'scaleX(0)' }, { transform: 'scaleX(0)', offset: 0.40 }, { transform: 'scaleX(1)' }],
+            { duration: dur, fill: 'forwards' }
+          );
+        }
+        setTimeout(() => screen.classList.add('done'), 1650);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      }
+
+      function formatBytes(bytes) {
+        const b = Number(bytes || 0);
+        if (!b) return 'Stream';
+        if (b < 1024) return `${b} B`;
+        if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+        return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+      }
+
+      function classifyExt(name) {
+        const ext = (name.split('.').pop() || '').toLowerCase();
+        if (['mp4', 'webm', 'mkv', 'mov', 'avi', 'gif'].includes(ext)) return 'video';
+        if (['mp3', 'wav', 'flac', 'm4a', 'opus', 'aac', 'ogg'].includes(ext)) return 'audio';
+        return 'other';
+      }
+
+      function compareSemver(remote, current) {
+        const parse = (v) => String(v || '0').replace(/^v/i, '').split('.').map((p) => parseInt(p.replace(/[^0-9]/g, ''), 10) || 0);
+        const r = parse(remote), c = parse(current);
+        for (let i = 0; i < Math.max(r.length, c.length); i++) {
+          if ((r[i] || 0) !== (c[i] || 0)) return (r[i] || 0) > (c[i] || 0) ? 1 : -1;
+        }
+        return 0;
+      }
+
+      function applyTheme(mode) {
+        const norm = mode === 'light' ? 'light' : 'dark';
+        state.theme = norm;
+        localStorage.setItem('lenlu_theme', norm);
+        document.documentElement.setAttribute('data-theme', norm);
+        $('sidebarSqLogo').src = norm === 'dark' ? ASSETS.darkSquare : ASSETS.lightSquare;
+        $('sidebarWideLogo').src = norm === 'dark' ? ASSETS.darkWideNoBg : ASSETS.lightWideNoBg;
+        $('topThemeBtn').textContent = norm === 'dark' ? 'Light Theme' : 'Dark Theme';
+      }
+      applyTheme(state.theme);
+      runSplashReveal();
+
+      $('topThemeBtn').addEventListener('click', () => {
+        applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+        saveSettingsQuiet(false);
+      });
+      $('replaySplashBtn').addEventListener('click', runSplashReveal);
+
+      function switchView(viewId) {
+        state.activeView = viewId;
+        Object.keys(VIEW_TITLES).forEach((v) => $(`view-${v}`).classList.toggle('hidden', v !== viewId));
+        document.querySelectorAll('.nav-btn[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === viewId));
+        $('topViewTitle').textContent = VIEW_TITLES[viewId] || 'LENLU DLP';
+        if (viewId === 'vault' || viewId === 'ffmpeg') refreshVault();
+        if (viewId === 'matrix') renderFormatMatrix();
+        if (viewId === 'batch') refreshQueue();
+        if (viewId === 'settings') loadRequirements(false);
+      }
+      document.querySelectorAll('.nav-btn[data-view]').forEach((btn) => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+
+      document.querySelectorAll('#presetGrid .preset-item').forEach((card) => {
+        card.addEventListener('click', () => {
+          document.querySelectorAll('#presetGrid .preset-item').forEach((c) => c.classList.remove('active'));
+          card.classList.add('active');
+          state.selectedFormat = card.dataset.format;
+          state.selectedFormatLabel = card.dataset.label;
+          $('activePresetLabel').textContent = state.selectedFormatLabel;
+        });
+      });
+
+      // Folder Browser
+      async function loadFolderBrowser(targetPath) {
+        const res = await fetch(targetPath ? `/api/folders?path=${encodeURIComponent(targetPath)}` : '/api/folders');
+        const data = await res.json();
+        if (!res.ok) return toast(data.detail || 'Cannot open directory', 'error');
+        state.browsingFolderPath = data.current;
+        $('folderBrowserCurrent').textContent = data.current;
+        $('folderUpBtn').disabled = !data.parent;
+        $('folderUpBtn').dataset.parent = data.parent || '';
+        $('folderQuickRow').innerHTML = (data.quick || []).map((q) => `<button type="button" class="btn btn-sm" data-qpath="${escapeHtml(q.path)}">${escapeHtml(q.label)}</button>`).join('');
+        $('folderQuickRow').querySelectorAll('[data-qpath]').forEach((b) => b.addEventListener('click', () => loadFolderBrowser(b.dataset.qpath)));
+        const box = $('folderListBox');
+        box.innerHTML = (data.folders || []).length
+          ? data.folders.map((f) => `<div class="flat-row" style="cursor:pointer;" data-openfolder="${escapeHtml(f.path)}"><span style="font-weight:600;">📁 ${escapeHtml(f.name)}</span><span style="color:var(--text-3);">Open ›</span></div>`).join('')
+          : '<div style="padding:12px; text-align:center; color:var(--text-3);">No subdirectories here.</div>';
+        box.querySelectorAll('[data-openfolder]').forEach((row) => row.addEventListener('click', () => loadFolderBrowser(row.dataset.openfolder)));
+      }
+
+      async function openFolderPicker() {
+        $('folderModal').classList.remove('hidden');
+        await loadFolderBrowser(state.settings.downloads_dir || '');
+      }
+      $('topBrowseFolderBtn').addEventListener('click', openFolderPicker);
+      $('dlChooseFolderBtn').addEventListener('click', openFolderPicker);
+      $('closeFolderModalBtn').addEventListener('click', () => $('folderModal').classList.add('hidden'));
+      $('folderUpBtn').addEventListener('click', () => { if ($('folderUpBtn').dataset.parent) loadFolderBrowser($('folderUpBtn').dataset.parent); });
+      $('createFolderBtn').addEventListener('click', async () => {
+        const name = $('newFolderNameInput').value.trim();
+        if (!name) return toast('Enter folder name', 'error');
+        const res = await fetch('/api/folders/create', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ parent: state.browsingFolderPath, name }) });
+        const data = await res.json();
+        if (res.ok) { $('newFolderNameInput').value = ''; toast('Folder created'); loadFolderBrowser(data.path); }
+        else toast(data.detail || 'Create failed', 'error');
+      });
+      $('confirmFolderBtn').addEventListener('click', async () => {
+        if (!state.browsingFolderPath) return;
+        const res = await fetch('/api/select-download-folder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: state.browsingFolderPath }) });
+        const data = await res.json();
+        if (res.ok) {
+          state.settings.downloads_dir = data.path;
+          $('topFolderDisplay').textContent = data.path;
+          $('dlFolderPath').textContent = data.path;
+          $('vaultFolderPath').textContent = data.path;
+          $('folderModal').classList.add('hidden');
+          toast('Destination folder updated');
+          refreshVault();
+        }
+      });
+
+      // Cookies Modal
+      $('topCookiesBtn').addEventListener('click', () => $('cookiesModal').classList.remove('hidden'));
+      $('closeCookiesModalBtn').addEventListener('click', () => $('cookiesModal').classList.add('hidden'));
+      $('saveCookiesBtn').addEventListener('click', async () => {
+        const cookies = $('cookiesTextarea').value.trim();
+        if (!cookies) return toast('Paste Netscape cookies.txt first', 'error');
+        const res = await fetch('/api/settings/cookies', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cookies }) });
+        if (res.ok) { $('topCookiesLbl').textContent = 'Loaded'; $('cookiesModal').classList.add('hidden'); toast('Cookies saved'); }
+      });
+      $('clearCookiesBtn').addEventListener('click', async () => {
+        await fetch('/api/settings/cookies', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cookies: '' }) });
+        $('cookiesTextarea').value = '';
+        $('topCookiesLbl').textContent = 'None';
+        $('cookiesModal').classList.add('hidden');
+        toast('Cookies cleared');
+      });
+
+      // Inspect / Search / Download
+      async function inspectInput(rawInput, switchAfter = false) {
+        const query = String(rawInput || '').trim();
+        if (!query) return toast('Enter a URL or search keywords', 'error');
+        setGlobalLoading(true, /^https?:\/\//i.test(query) ? 'Inspecting' : 'Searching');
+        $('fetchInfoBtn').disabled = true;
+        try {
+          const res = await fetch('/api/info', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: query }),
+          });
+          const info = await res.json();
+          if (!res.ok) {
+            if (info.needs_cookies) $('cookiesModal').classList.remove('hidden');
+            throw new Error(info.detail || 'Lookup failed');
+          }
+          if (info.is_search) {
+            $('searchResultsBox').classList.remove('hidden');
+            $('searchResultsSummary').textContent = `${info.entries.length} live results for "${info.query}"`;
+            $('searchResultsList').innerHTML = info.entries.map((item) => `
+              <div class="flat-row">
+                <div style="min-width:0;">
+                  <div style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(item.title)}</div>
+                  <div class="tabular" style="font-size:11px; color:var(--text-2);">${escapeHtml(item.channel)}</div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" data-pick="${escapeHtml(item.url)}">Inspect</button>
+              </div>
+            `).join('');
+            $('searchResultsList').querySelectorAll('[data-pick]').forEach((b) => {
+              b.addEventListener('click', () => {
+                $('urlInput').value = b.dataset.pick;
+                $('matrixUrlInput').value = b.dataset.pick;
+                inspectInput(b.dataset.pick, switchAfter);
+              });
+            });
+            return;
+          }
+          $('searchResultsBox').classList.add('hidden');
+          state.currentInfo = info;
+          $('matrixUrlInput').value = info.webpage_url || query;
+          $('previewThumb').src = info.thumbnail || '';
+          $('previewTitle').textContent = info.title || 'Media Stream';
+          const mins = info.duration ? `${Math.floor(info.duration / 60)}:${String(Math.floor(info.duration % 60)).padStart(2, '0')}` : 'Live';
+          $('previewMeta').textContent = `${info.channel || 'Source'} · ${mins} · ${(info.formats || []).length} streams`;
+          $('mediaPreviewBox').classList.remove('hidden');
+          renderFormatMatrix();
+          if (switchAfter) switchView('matrix');
+          toast(`Loaded ${(info.formats || []).length} formats`);
+        } catch (err) {
+          toast(err.message, 'error');
+        } finally {
+          setGlobalLoading(false);
+          $('fetchInfoBtn').disabled = false;
+        }
+      }
+
+      $('fetchInfoBtn').addEventListener('click', () => inspectInput($('urlInput').value, false));
+      $('matrixInspectBtn').addEventListener('click', () => inspectInput($('matrixUrlInput').value || $('urlInput').value, true));
+      $('gotoMatrixBtn').addEventListener('click', () => switchView('matrix'));
+      $('closeSearchResultsBtn').addEventListener('click', () => $('searchResultsBox').classList.add('hidden'));
+
+      $('saveThumbBtn').addEventListener('click', async () => {
+        if (!state.currentInfo?.thumbnail) return toast('No thumbnail available', 'error');
+        const res = await fetch('/api/download-thumbnail', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: state.currentInfo.thumbnail, title: state.currentInfo.title || 'cover' }),
+        });
+        const data = await res.json();
+        if (res.ok) { toast(`Saved ${data.filename}`); refreshVault(); }
+        else toast(data.detail || 'Save failed', 'error');
+      });
+
+      async function triggerDownload(url, formatId, title = '') {
+        const cleanUrl = String(url || '').trim();
+        if (!cleanUrl || !/^https?:\/\//i.test(cleanUrl)) return toast('Enter a valid http(s) media URL', 'error');
+        const res = await fetch('/api/download', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: cleanUrl,
+            format_id: formatId || state.selectedFormat,
+            title: title || state.currentInfo?.title || cleanUrl,
+            folder: state.settings.downloads_dir || 'downloads',
+            trim_start: $('dlTrimStart').value.trim(),
+            trim_end: $('dlTrimEnd').value.trim(),
+          }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          toast(data.status === 'queued' ? `Queued (#${data.queue_position})` : 'Download started');
+          refreshQueue();
+        } else {
+          toast(data.detail || 'Download failed', 'error');
+        }
+      }
+
+      $('startDownloadBtn').addEventListener('click', () => triggerDownload($('urlInput').value, state.selectedFormat));
+      $('cancelActiveBtn').addEventListener('click', async () => { await fetch('/api/cancel'); toast('Cancelled'); });
+
+      // Format Matrix
+      function renderFormatMatrix() {
+        const list = $('formatMatrixList');
+        const all = state.currentInfo?.formats || [];
+        const comb = all.filter((f) => f.type === 'combined');
+        const vid = all.filter((f) => f.type === 'video_only');
+        const aud = all.filter((f) => f.type === 'audio');
+        $('cntAll').textContent = String(all.length);
+        $('cntComb').textContent = String(comb.length);
+        $('cntVid').textContent = String(vid.length);
+        $('cntAud').textContent = String(aud.length);
+        $('navMatrixBadge').textContent = String(all.length);
+
+        const muxBox = $('customMuxBox');
+        if (vid.length && aud.length) {
+          muxBox.classList.remove('hidden');
+          $('muxVideoSel').innerHTML = vid.map((v) => `<option value="${escapeHtml(v.format_id)}">${escapeHtml(v.resolution)} · ${escapeHtml(v.ext)} (${escapeHtml(v.vcodec)})</option>`).join('');
+          $('muxAudioSel').innerHTML = aud.map((a) => `<option value="${escapeHtml(a.format_id)}">${escapeHtml(a.ext)} · ${escapeHtml(a.acodec)} (${a.abr || a.tbr || '?'} kbps)</option>`).join('');
+        } else {
+          muxBox.classList.add('hidden');
+        }
+
+        if (state.currentInfo) {
+          $('matrixSourceMeta').textContent = `${state.currentInfo.title} · ${all.length} real streams`;
+        }
+
+        const q = $('formatSearchInput').value.trim().toLowerCase();
+        let rows = all.filter((f) => state.formatFilter === 'all' || f.type === state.formatFilter);
+        if (q) rows = rows.filter((f) => `${f.format_id} ${f.ext} ${f.resolution} ${f.vcodec} ${f.acodec} ${f.format_note}`.toLowerCase().includes(q));
+
+        rows.sort((a, b) => {
+          if (state.formatSort === 'bitrate') return (b.tbr || b.abr || 0) - (a.tbr || a.abr || 0);
+          if (state.formatSort === 'size') return (b.filesize || 0) - (a.filesize || 0);
+          if (state.formatSort === 'fps') return (b.fps || 0) - (a.fps || 0);
+          return (b.height || 0) - (a.height || 0) || (b.tbr || b.abr || 0) - (a.tbr || a.abr || 0);
+        });
+
+        if (!rows.length) {
+          list.innerHTML = `<div style="padding:20px; text-align:center; color:var(--text-2);">${all.length ? 'No streams match this filter.' : 'Inspect a URL first to populate real available formats.'}</div>`;
+          return;
+        }
+
+        list.innerHTML = rows.map((f) => {
+          const codec = [f.vcodec !== 'none' ? f.vcodec : null, f.acodec !== 'none' ? f.acodec : null].filter(Boolean).join(' + ') || f.ext;
+          const badge = f.type === 'combined' ? 'MUXED' : f.type === 'video_only' ? 'VIDEO' : 'AUDIO';
+          return `
+            <div class="flat-row">
+              <div style="min-width:0;">
+                <div style="font-weight:700;">#${escapeHtml(f.format_id)} · ${escapeHtml(f.resolution)} · ${escapeHtml(f.ext.toUpperCase())} <span class="tabular" style="color:var(--accent); font-size:11px;">${badge}</span></div>
+                <div class="tabular" style="font-size:11px; color:var(--text-2);">${escapeHtml(codec)} · ${f.fps ? f.fps + 'fps · ' : ''}${f.tbr || f.abr ? (f.tbr || f.abr) + ' kbps · ' : ''}${formatBytes(f.filesize)}</div>
+              </div>
+              <button type="button" class="btn-beam btn-sm" data-dlfmt="${escapeHtml(f.format_id)}">Download</button>
+            </div>
+          `;
+        }).join('');
+
+        list.querySelectorAll('[data-dlfmt]').forEach((b) => b.addEventListener('click', () => {
+          triggerDownload(state.currentInfo?.webpage_url || $('urlInput').value, b.dataset.dlfmt, state.currentInfo?.title);
+        }));
+      }
+
+      $('runCustomMuxBtn').addEventListener('click', () => {
+        const vId = $('muxVideoSel').value, aId = $('muxAudioSel').value;
+        if (vId && aId) triggerDownload(state.currentInfo?.webpage_url || $('urlInput').value, `${vId}+${aId}`, state.currentInfo?.title);
+      });
+      document.querySelectorAll('#formatFilterBar .seg-btn').forEach((btn) => btn.addEventListener('click', () => {
+        document.querySelectorAll('#formatFilterBar .seg-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.formatFilter = btn.dataset.filter;
+        renderFormatMatrix();
+      }));
+      $('formatSearchInput').addEventListener('input', renderFormatMatrix);
+      $('formatSortSelect').addEventListener('change', (e) => { state.formatSort = e.target.value; renderFormatMatrix(); });
+
+      // Vault & Player
+      async function refreshVault() {
+        try {
+          const [libRes, stRes] = await Promise.all([fetch('/api/library'), fetch('/api/stats')]);
+          const lib = await libRes.json(), st = await stRes.json();
+          state.vaultFiles = lib.files || [];
+          $('topFolderDisplay').textContent = lib.folder || 'downloads/';
+          $('dlFolderPath').textContent = lib.folder || 'downloads/';
+          $('vaultFolderPath').textContent = lib.folder || 'downloads/';
+          $('navVaultBadge').textContent = String(st.file_count || 0);
+          $('statFileCount').textContent = String(st.file_count || 0);
+          $('statTotalSize').textContent = st.total_size ? `${(st.total_size / (1024 * 1024)).toFixed(2)} MB` : '0 B';
+          $('statVideoCount').textContent = String(st.video_count || 0);
+          $('statAudioCount').textContent = String(st.audio_count || 0);
+          $('ffmpegSourceSel').innerHTML = state.vaultFiles.length
+            ? state.vaultFiles.map((f) => `<option value="${escapeHtml(f.name)}">${escapeHtml(f.name)}</option>`).join('')
+            : '<option value="">No downloaded files yet</option>';
+          renderVaultList();
+        } catch {}
+      }
+
+      function renderVaultList() {
+        const list = $('vaultList');
+        const q = $('vaultSearchInput').value.trim().toLowerCase();
+        const filtered = state.vaultFiles.filter((f) => (state.vaultFilter === 'all' || classifyExt(f.name) === state.vaultFilter) && (!q || f.name.toLowerCase().includes(q)));
+        if (!filtered.length) {
+          list.innerHTML = '<div style="padding:20px; text-align:center; color:var(--text-2);">No downloaded files in this folder yet.</div>';
+          return;
+        }
+        list.innerHTML = filtered.map((f) => {
+          const kind = classifyExt(f.name);
+          const url = `/api/play/${encodeURIComponent(f.name)}`;
+          return `
+            <div class="flat-row">
+              <div style="min-width:0;">
+                <div style="font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(f.name)}</div>
+                <div class="tabular" style="font-size:11px; color:var(--text-2);">${kind.toUpperCase()} · ${formatBytes(f.size)}</div>
+              </div>
+              <div style="display:flex; gap:5px;">
+                ${(kind === 'video' || kind === 'audio') ? `<button type="button" class="btn btn-primary btn-sm" data-play="${escapeHtml(f.name)}">Play</button>` : ''}
+                <button type="button" class="btn btn-sm" data-probe="${escapeHtml(f.name)}">FFprobe</button>
+                <a class="btn btn-sm" href="${url}?download=1" download="${escapeHtml(f.name)}">Save</a>
+                <button type="button" class="btn btn-danger btn-sm" data-del="${escapeHtml(f.name)}">Del</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        list.querySelectorAll('[data-play]').forEach((b) => b.addEventListener('click', () => playVaultFile(b.dataset.play)));
+        list.querySelectorAll('[data-probe]').forEach((b) => b.addEventListener('click', async () => {
+          const res = await fetch(`/api/library/probe/${encodeURIComponent(b.dataset.probe)}`);
+          const data = await res.json();
+          if (!res.ok) return toast(data.detail || 'Probe failed', 'error');
+          const fmt = data.probe?.format || {}, streams = data.probe?.streams || [];
+          $('infoModalTitle').textContent = b.dataset.probe;
+          $('infoModalBody').innerHTML = `
+            <div class="tabular" style="display:grid; gap:6px;">
+              <div>Format: <strong>${escapeHtml(fmt.format_long_name || fmt.format_name || '—')}</strong></div>
+              <div>Duration: <strong>${fmt.duration ? Number(fmt.duration).toFixed(1) + 's' : '—'}</strong> · Bitrate: <strong>${fmt.bit_rate ? Math.round(fmt.bit_rate / 1000) + ' kbps' : '—'}</strong></div>
+              ${streams.map((s) => `<div>Track #${s.index} (${escapeHtml(s.codec_type)}): <strong>${escapeHtml(s.codec_name)}</strong> ${s.width ? s.width + 'x' + s.height : ''} ${s.sample_rate ? s.sample_rate + 'Hz' : ''}</div>`).join('')}
+            </div>
+          `;
+          $('infoModal').classList.remove('hidden');
+        }));
+        list.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', async () => {
+          const res = await fetch(`/api/library/${encodeURIComponent(b.dataset.del)}`, { method: 'DELETE' });
+          if (res.ok) { toast('Deleted'); refreshVault(); }
+        }));
+      }
+
+      function getActiveMediaEl() { return $('playerStage').querySelector('video, audio'); }
+      function playVaultFile(fileName) {
+        const src = `/api/play/${encodeURIComponent(fileName)}`;
+        const kind = classifyExt(fileName);
+        $('nowPlayingLabel').textContent = fileName;
+        $('stopPlayerBtn').classList.remove('hidden');
+        $('playerStage').innerHTML = kind === 'audio'
+          ? `<div style="width:100%; padding:18px;"><audio controls autoplay style="width:100%;" src="${src}"></audio></div>`
+          : `<video controls autoplay playsinline src="${src}"></video>`;
+      }
+      $('stopPlayerBtn').addEventListener('click', () => {
+        const m = getActiveMediaEl();
+        if (m) { m.pause(); m.src = ''; }
+        $('nowPlayingLabel').textContent = 'Select any downloaded file to play';
+        $('stopPlayerBtn').classList.add('hidden');
+      });
+      $('playerRewBtn').addEventListener('click', () => { const m = getActiveMediaEl(); if (m) m.currentTime = Math.max(0, m.currentTime - 10); });
+      $('playerFwdBtn').addEventListener('click', () => { const m = getActiveMediaEl(); if (m) m.currentTime += 10; });
+      $('playerSpeedBtn').addEventListener('click', () => {
+        state.rateIdx = (state.rateIdx + 1) % state.playbackRates.length;
+        const rate = state.playbackRates[state.rateIdx];
+        $('playerSpeedBtn').textContent = `${rate}x`;
+        const m = getActiveMediaEl();
+        if (m) m.playbackRate = rate;
+      });
+      $('playerMuteBtn').addEventListener('click', () => {
+        const m = getActiveMediaEl();
+        if (m) { m.muted = !m.muted; $('playerMuteBtn').textContent = m.muted ? 'Unmute' : 'Mute'; }
+      });
+
+      document.querySelectorAll('#vaultFilterBar .seg-btn').forEach((btn) => btn.addEventListener('click', () => {
+        document.querySelectorAll('#vaultFilterBar .seg-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.vaultFilter = btn.dataset.kind;
+        renderVaultList();
+      }));
+      $('vaultSearchInput').addEventListener('input', renderVaultList);
+      $('vaultRefreshBtn').addEventListener('click', refreshVault);
+      $('dlRefreshStatsBtn').addEventListener('click', refreshVault);
+      $('vaultClearBtn').addEventListener('click', async () => { await fetch('/api/library/clear_all', { method: 'POST' }); toast('Vault cleared'); refreshVault(); });
+      $('closeInfoModalBtn').addEventListener('click', () => $('infoModal').classList.add('hidden'));
+
+      // Batch & Queue
+      $('runBatchBtn').addEventListener('click', async () => {
+        const urls = $('batchUrlsInput').value.split('\n').map((s) => s.trim()).filter((s) => /^https?:\/\//i.test(s));
+        if (!urls.length) return toast('Enter valid URLs', 'error');
+        for (const u of urls) await triggerDownload(u, state.selectedFormat);
+        refreshQueue();
+      });
+      $('clearBatchBtn').addEventListener('click', () => { $('batchUrlsInput').value = ''; });
+      async function refreshQueue() {
+        try {
+          const res = await fetch('/api/queue');
+          const data = await res.json();
+          const pending = data.pending || [], active = data.active;
+          $('navQueueBadge').textContent = String(pending.length + (active ? 1 : 0));
+          $('queueSummarySub').textContent = `${pending.length} pending · ${active ? '1 active' : 'idle'}`;
+          const rows = [];
+          if (active) rows.push(`<div class="flat-row"><div><strong>ACTIVE: ${escapeHtml(active.title)}</strong><div class="tabular" style="font-size:11px; color:var(--accent);">${active.percent || 0}% · ${escapeHtml(active.speed_str || '')}</div></div></div>`);
+          pending.forEach((q) => rows.push(`<div class="flat-row"><div>#${q.index} ${escapeHtml(q.title)}</div><span class="tabular">QUEUED</span></div>`));
+          $('queueList').innerHTML = rows.length ? rows.join('') : '<div style="padding:16px; text-align:center; color:var(--text-2);">Queue is empty.</div>';
+        } catch {}
+      }
+      $('refreshQueueBtn').addEventListener('click', refreshQueue);
+      $('clearQueueBtn').addEventListener('click', async () => { await fetch('/api/queue/clear', { method: 'POST' }); await fetch('/api/cancel'); refreshQueue(); });
+
+      // FFmpeg Toolkit
+      $('runFfmpegBtn').addEventListener('click', async () => {
+        const sourceFile = $('ffmpegSourceSel').value;
+        if (!sourceFile) return toast('Download a media file first', 'error');
+        setGlobalLoading(true, 'Converting');
+        try {
+          const res = await fetch('/api/ffmpeg/process', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sourceFile, operation: 'export', targetFormat: $('ffmpegTargetSel').value }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || 'FFmpeg failed');
+          toast(`Exported ${data.output_file}`);
+          refreshVault();
+        } catch (err) {
+          toast(err.message, 'error');
+        } finally {
+          setGlobalLoading(false);
+        }
+      });
+
+      // Console & SSE
+      function appendLog(msg, level = 'info') {
+        const line = document.createElement('div');
+        line.className = `log-line log-${level}`;
+        line.textContent = msg;
+        $('consoleOutput').appendChild(line);
+        while ($('consoleOutput').children.length > 300) $('consoleOutput').removeChild($('consoleOutput').firstChild);
+        $('consoleOutput').scrollTop = $('consoleOutput').scrollHeight;
+        state.logs.push(msg);
+      }
+      function initSse() {
+        const es = new EventSource('/api/progress/stream');
+        es.addEventListener('log', (e) => { try { const d = JSON.parse(e.data); appendLog(d.message, d.level); } catch {} });
+        es.addEventListener('progress', (e) => {
+          try {
+            const p = JSON.parse(e.data);
+            const pct = Math.max(0, Math.min(100, Number(p.percent || 0)));
+            const busy = p.status === 'downloading';
+            $('dlPctBadge').textContent = `${pct}%`;
+            $('dlProgressFill').style.width = `${pct}%`;
+            $('activeTransferRow').classList.toggle('hidden', !busy);
+            $('dlStatusText').textContent = `${p.title || 'Downloading'} · ${p.speed_str || ''} · ETA ${p.eta_str || '--'}`;
+            if (p.status === 'finished' || p.status === 'cancelled' || p.status === 'error') { refreshVault(); refreshQueue(); }
+          } catch {}
+        });
+      }
+      $('clearLogsBtn').addEventListener('click', () => { $('consoleOutput').innerHTML = ''; state.logs = []; });
+      $('exportLogsBtn').addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([state.logs.join('\n')], { type: 'text/plain' }));
+        a.download = 'lenlu_dlp_windows_logs.txt';
+        a.click();
+      });
+      $('runShellCmdBtn').addEventListener('click', async () => {
+        const command = $('shellCmdInput').value.trim();
+        if (!command) return;
+        $('shellCmdInput').value = '';
+        await fetch('/api/execute', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command }) });
+      });
+
+      // Requirements & Updates
+      async function loadRequirements(install = false) {
+        if (install) setGlobalLoading(true, 'Installing');
+        try {
+          const res = await fetch(install ? '/api/system/install-requirements' : '/api/system/requirements', { method: install ? 'POST' : 'GET' });
+          const data = await res.json();
+          const checks = data.checks || [];
+          const yt = checks.find((c) => c.id === 'yt-dlp');
+          const ff = checks.find((c) => c.id === 'ffmpeg');
+          if (yt) { $('ytVerLbl').textContent = yt.version; $('ytDot').classList.toggle('warn', !yt.installed); }
+          if (ff) { $('ffVerLbl').textContent = ff.version; $('ffDot').classList.toggle('warn', !ff.installed); }
+          $('requirementsList').innerHTML = checks.map((c) => `
+            <div class="flat-row">
+              <div><strong>${escapeHtml(c.name)}</strong><div class="tabular" style="font-size:11px; color:var(--text-2);">${escapeHtml(c.version || c.detail)}</div></div>
+              <span class="tabular" style="font-weight:700; color:${c.installed ? 'var(--success)' : 'var(--danger)'};">${c.installed ? 'READY' : 'MISSING'}</span>
+            </div>
+          `).join('');
+          if (install) toast('Requirements verified');
+        } finally {
+          if (install) setGlobalLoading(false);
+        }
+      }
+      $('installReqsBtn').addEventListener('click', () => loadRequirements(true));
+
+      async function checkWindowsUpdate(silent = false) {
+        try {
+          const res = await fetch(`/api/app-update/check?platform=windows&repo=lenluarun/lenlu-dlp${!silent ? '&manual=1' : ''}`);
+          const data = await res.json();
+          const installed = data.installed_version || '3.1.0';
+          const isNewer = compareSemver(data.latest_version, installed) > 0;
+          const latest = isNewer ? data.latest_version : installed;
+          $('updInstalledVer').textContent = `v${installed}`;
+          $('updLatestVer').textContent = `v${latest}`;
+          $('updateStatusLine').textContent = isNewer ? `Update ready: v${latest}` : `Up to date · v${installed}`;
+          if (isNewer && !(silent && data.dismissed)) {
+            state.pendingUpdate = data;
+            $('updateTagBadge').textContent = `RELEASE v${latest}`;
+            $('updateModalTitle').textContent = data.release_name || `LENLU DLP v${latest}`;
+            $('updateAssetSummary').textContent = `Installed: v${installed} -> Available: v${latest}`;
+            $('updateNotesBox').textContent = data.release_notes || 'Official GitHub release.';
+            $('updateModal').classList.remove('hidden');
+          } else if (!silent) {
+            toast(`Up to date (v${installed})`);
+          }
+        } catch {}
+      }
+      $('checkGithubReleaseBtn').addEventListener('click', () => checkWindowsUpdate(false));
+      $('updateLaterBtn').addEventListener('click', async () => {
+        if (state.pendingUpdate?.latest_version) {
+          await fetch('/api/app-update/dismiss', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version: state.pendingUpdate.latest_version }) });
+        }
+        $('updateModal').classList.add('hidden');
+      });
+      $('updateDownloadNowBtn').addEventListener('click', async () => {
+        if (!state.pendingUpdate) return;
+        const ver = state.pendingUpdate.latest_version;
+        $('updateDownloadProgress').classList.remove('hidden');
+        try {
+          const res = await fetch('/api/app-update/download', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: state.pendingUpdate.download_url || '', filename: state.pendingUpdate.asset_name || `LENLU_DLP_Setup_v${ver}.exe`, version: ver }),
+          });
+          const dlData = await res.json();
+          if (!res.ok) throw new Error(dlData.detail || 'Release download unavailable');
+          if (dlData.stream_url) { const a = document.createElement('a'); a.href = dlData.stream_url; a.download = dlData.file_name; a.click(); }
+          $('updInstalledVer').textContent = `v${ver}`;
+          $('updLatestVer').textContent = `v${ver}`;
+          $('updateModal').classList.add('hidden');
+          toast(`Upgraded to v${ver}`);
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      });
+
+      // Settings
+      async function loadSettings() {
+        try {
+          const res = await fetch('/api/settings');
+          const cfg = await res.json();
+          state.settings = cfg;
+          applyTheme(localStorage.getItem('lenlu_theme') || (cfg.theme === 'light' ? 'light' : 'dark'));
+          $('topFolderDisplay').textContent = cfg.downloads_dir || 'downloads/';
+          $('dlFolderPath').textContent = cfg.downloads_dir || 'downloads/';
+          $('topCookiesLbl').textContent = cfg.has_cookies ? 'Loaded' : 'None';
+          $('cfgAutoUpdate').checked = cfg.auto_check_updates !== false;
+          $('cfgDefaultFormat').value = cfg.format_default || 'bestvideo+bestaudio/best';
+          $('cfgSpeedLimit').value = cfg.speed_limit || 'none';
+          $('cfgProxy').value = cfg.proxy || '';
+          $('cfgEmbedMeta').checked = cfg.embed_metadata !== false;
+          $('cfgSponsorblock').checked = Boolean(cfg.sponsorblock);
+          if (cfg.auto_check_updates !== false) checkWindowsUpdate(true);
+        } catch {}
+      }
+      async function saveSettingsQuiet(showToast = false) {
+        const payload = {
+          theme: state.theme,
+          auto_check_updates: $('cfgAutoUpdate').checked,
+          format_default: $('cfgDefaultFormat').value,
+          speed_limit: $('cfgSpeedLimit').value,
+          downloads_dir: state.settings.downloads_dir || 'downloads',
+          proxy: $('cfgProxy').value.trim(),
+          embed_metadata: $('cfgEmbedMeta').checked,
+          embed_thumbnail: $('cfgEmbedMeta').checked,
+          sponsorblock: $('cfgSponsorblock').checked,
+        };
+        const res = await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (res.ok && showToast) toast('Settings saved');
+      }
+      $('saveAllSettingsBtn').addEventListener('click', () => saveSettingsQuiet(true));
+
+      // Restore synced state across responsive mobile/desktop transitions
+      try {
+        const synced = JSON.parse(sessionStorage.getItem('lenlu_sync_state') || 'null');
+        if (synced) {
+          sessionStorage.removeItem('lenlu_sync_state');
+          if (synced.url) {
+            $('urlInput').value = synced.url;
+            $('matrixUrlInput').value = synced.url;
+          }
+          if (synced.trimStart) $('dlTrimStart').value = synced.trimStart;
+          if (synced.trimEnd) $('dlTrimEnd').value = synced.trimEnd;
+          if (synced.tab) {
+            const mapped = synced.tab === 'queue' ? 'batch' : (VIEW_TITLES[synced.tab] ? synced.tab : 'download');
+            switchView(mapped);
+          }
+        }
+      } catch {}
+
+      let resizeSwitchTimer = null;
+      window.addEventListener('resize', () => {
+        if (resizeSwitchTimer) clearTimeout(resizeSwitchTimer);
+        resizeSwitchTimer = setTimeout(() => {
+          const isMobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+          if ((isMobileUa || window.innerWidth < 860) && location.search.indexOf('lock=1') === -1) {
+            const last = Number(sessionStorage.getItem('lenlu_last_vp_ts') || '0');
+            if (Date.now() - last > 600) {
+              sessionStorage.setItem('lenlu_last_vp_ts', String(Date.now()));
+              sessionStorage.setItem('lenlu_skip_splash', '1');
+              sessionStorage.setItem('lenlu_sync_state', JSON.stringify({
+                url: $('urlInput').value || '',
+                trimStart: $('dlTrimStart').value || '',
+                trimEnd: $('dlTrimEnd').value || '',
+                tab: state.activeView,
+              }));
+              location.replace('/?vp=mobile');
+            }
+          }
+        }, 180);
+      });
+
+      initSse();
+      loadSettings();
+      refreshVault();
+      refreshQueue();
+      loadRequirements(false);
+    })();
+  </script>
+</body>
+</html>

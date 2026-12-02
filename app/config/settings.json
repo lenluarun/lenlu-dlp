@@ -4,11 +4,13 @@
   "sponsorblock": false,
   "embed_metadata": true,
   "embed_thumbnail": true,
+  "embed_subtitles": false,
+  "sub_langs": "en.*",
   "speed_limit": "none",
   "proxy": "",
   "cookies_file": "",
   "cookies_from_browser": "",
-  "theme": "light",
+  "theme": "dark",
   "open_browser": true,
   "deployed_frontend_url": "",
   "island_enabled": true,
@@ -17,6 +19,7 @@
   "island_auto_expand": true,
   "auto_check_updates": true,
   "auto_clipboard_detect": false,
+  "stop_on_close": true,
   "installed_version": "3.1.0",
   "dismissed_update_version": ""
 }

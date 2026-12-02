@@ -8,6 +8,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -24,6 +27,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -206,7 +210,7 @@ fun LenluDlpAndroidApp(initialUrl: String) {
     }
 
     LaunchedEffect(Unit) {
-        delay(950)
+        delay(1450)
         showSplash = false
         installRequirements()
         refreshVault()
@@ -222,25 +226,28 @@ fun LenluDlpAndroidApp(initialUrl: String) {
         }
     }
 
-    // Color theme derived directly from uploaded LENLU DLP brand logos
+    // Color theme synced to LENLU DLP obsidian & LightBeam (Violet #8B5CF6 / Cyan #06B6D4)
+    val beamBrush = Brush.linearGradient(listOf(Color(0xFF8B5CF6), Color(0xFF06B6D4), Color(0xFF8B5CF6)))
     val colorScheme = if (darkMode) {
         darkColorScheme(
-            primary = Color(0xFF7C4DFF),
+            primary = Color(0xFF8B5CF6),
+            secondary = Color(0xFF06B6D4),
             onPrimary = Color.White,
-            background = Color(0xFF0B0C12),
-            surface = Color(0xFF10121B),
-            surfaceVariant = Color(0xFF141621),
+            background = Color(0xFF08090E),
+            surface = Color(0xFF0D0F17),
+            surfaceVariant = Color(0xFF11131D),
             onBackground = Color(0xFFF8FAFC),
             onSurface = Color(0xFFF8FAFC),
             onSurfaceVariant = Color(0xFFA0A6BA)
         )
     } else {
         lightColorScheme(
-            primary = Color(0xFF6D28D9),
+            primary = Color(0xFF7C3AED),
+            secondary = Color(0xFF06B6D4),
             onPrimary = Color.White,
             background = Color(0xFFFFFFFF),
             surface = Color(0xFFFAFBFD),
-            surfaceVariant = Color(0xFFF3F4F8),
+            surfaceVariant = Color(0xFFF4F5F8),
             onBackground = Color(0xFF0E1017),
             onSurface = Color(0xFF0E1017),
             onSurfaceVariant = Color(0xFF4B5162)
@@ -248,29 +255,48 @@ fun LenluDlpAndroidApp(initialUrl: String) {
     }
 
     val squareLogoRes = if (darkMode) R.drawable.ic_lenlu_square_dark else R.drawable.ic_lenlu_square_light
-    val wideLogoRes = if (darkMode) R.drawable.ic_lenlu_wide_dark else R.drawable.ic_lenlu_wide_light
+    val wideLogoRes = if (darkMode) R.drawable.ic_lenlu_wide_nobg else R.drawable.ic_lenlu_wide_nobg_light
 
     MaterialTheme(colorScheme = colorScheme) {
         if (showSplash) {
+            var expanded by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                delay(120)
+                expanded = true
+            }
+            val pillWidth by animateDpAsState(
+                targetValue = if (expanded) 264.dp else 6.dp,
+                animationSpec = tween(durationMillis = 1050, easing = FastOutSlowInEasing),
+                label = "pillWidth"
+            )
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background),
                 contentAlignment = Alignment.Center
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Surface(
                         shape = RoundedCornerShape(999.dp),
-                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
-                        color = MaterialTheme.colorScheme.surfaceVariant
+                        border = BorderStroke(1.8.dp, beamBrush),
+                        color = Color(0xFF05060A),
+                        modifier = Modifier.width(pillWidth).height(68.dp)
                     ) {
-                        Image(
-                            painter = painterResource(id = squareLogoRes),
-                            contentDescription = "LENLU DLP Loading",
-                            modifier = Modifier.size(64.dp).padding(8.dp)
-                        )
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+                            Image(
+                                painter = painterResource(id = R.drawable.ic_lenlu_wide_nobg),
+                                contentDescription = "LENLU DLP Loading",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.height(34.dp)
+                            )
+                        }
                     }
-                    LinearProgressIndicator(modifier = Modifier.width(120.dp).height(3.dp))
+                    Text(
+                        text = "MOBILE ENGINE",
+                        fontSize = 10.sp,
+                        letterSpacing = 2.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
             return@MaterialTheme
@@ -658,10 +684,10 @@ fun LenluDlpAndroidApp(initialUrl: String) {
                 // Notification-Only Compact Dynamic Island (Hidden when idle)
                 if (islandEnabled && islandVisible) {
                     Surface(
-                        color = Color(0xFF07080D),
+                        color = Color(0xFF05060A),
                         contentColor = Color(0xFFF8FAFC),
                         shape = RoundedCornerShape(if (islandExpanded) 14.dp else 999.dp),
-                        border = BorderStroke(1.dp, Color(0xFF7C4DFF).copy(alpha = 0.5f)),
+                        border = BorderStroke(1.2.dp, beamBrush),
                         shadowElevation = 8.dp,
                         modifier = Modifier
                             .align(Alignment.TopCenter)

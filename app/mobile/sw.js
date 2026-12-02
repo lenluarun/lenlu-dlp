@@ -1,6 +1,8 @@
-const CACHE_NAME = 'lenlu-dlp-mobile-v3.3';
+const CACHE_NAME = 'lenlu-dlp-mobile-v3.4';
 const APP_SHELL = [
   '/manifest.webmanifest',
+  '/assets/lenlu_logo_nobg.png',
+  '/assets/lenlu_logo_nobg_light.png',
   '/icons/icon.svg',
   '/icons/pwa-192x192.png',
   '/icons/pwa-512x512.png',
