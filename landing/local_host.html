@@ -696,7 +696,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
     <button type="button" class="nav-btn drawer-nav-item" data-tab="tab-settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span><b>Settings &amp; Updates</b><small>Paths, theme &amp; version</small></span></button>
   </div>
   <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--line-soft);font-size:11px;color:var(--text-3);display:flex;justify-content:space-between;align-items:center">
-    <span id="drawer-version-label">LENLU DLP v3.1.0</span>
+    <span id="drawer-version-label">LENLU DLP v4.0.0</span>
     <button type="button" class="terminal-btn-compact" onclick="toggleMobileDrawer(false); document.getElementById('wallpaper-modal').classList.remove('hidden');">Wallpaper</button>
   </div>
 </aside>
@@ -758,7 +758,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
       </div>
 
       <div class="sidebar-footer">
-        <span id="sidebar-version-label">LENLU DLP v3.1.0</span> · MIT License<br>
+        <span id="sidebar-version-label">LENLU DLP v4.0.0</span> · MIT License<br>
         <a href="https://github.com/lenluarun/lenlu-dlp" target="_blank" rel="noopener">github.com/lenluarun</a><br>
         By <a href="https://instagram.com/lenlu_arun" target="_blank" rel="noopener">@lenlu_arun</a>
       </div>
@@ -1206,7 +1206,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
           <div class="card-header">⚡ APPLICATION_UPDATE_MANAGER</div>
           <div class="grid-2">
             <div>
-              <div class="form-group"><label>CURRENT_VERSION</label><div class="setup-chip" id="update-current-version" style="margin:0">v3.1.0 (INSTALLED)</div></div>
+              <div class="form-group"><label>CURRENT_VERSION</label><div class="setup-chip" id="update-current-version" style="margin:0">v4.0.0 (INSTALLED)</div></div>
               <div class="form-group"><label>LATEST_RELEASE</label><div class="setup-chip" id="update-latest-version" style="margin:0">CLICK CHECK_FOR_UPDATES</div></div>
             </div>
             <div>
@@ -1336,30 +1336,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
   </div>
 </div>
 
-<div id="connection-modal" class="modal-overlay hidden">
-  <div class="modal-window large">
-    <div class="modal-header"><span class="text-glow">[+] LOCAL_SERVER_CONNECTION</span></div>
-    <div class="modal-body">
-      <p class="modal-desc">Local server not connected. Enter your local server link below and click CONNECT_NOW to link the app to your running Python backend.</p>
-      <div class="form-group">
-        <label for="local-server-url">LOCAL_SERVER_URL</label>
-        <input type="text" id="local-server-url" placeholder="http://127.0.0.1:8000">
-        <small class="form-help">Should point to the FastAPI server exposing /api routes.</small>
-      </div>
-      <div style="margin:14px 0;border-top:1px dashed var(--border-color);padding-top:14px">
-        <div class="setup-chip">LOCAL_SERVER_MANUAL_STEPS</div>
-        <div class="setup-grid">
-          <div class="setup-card"><h4>WINDOWS</h4><ul><li>Run <code>py run_gui.py</code></li></ul></div>
-          <div class="setup-card"><h4>macOS/LINUX</h4><ul><li>Run <code>python3 run_gui.py</code></li></ul></div>
-        </div>
-      </div>
-      <div class="connection-status perm-msg text-glow" id="connection-status-text">Waiting to probe the local server...</div>
-    </div>
-    <div class="modal-footer">
-      <button id="btn-connect-local" class="terminal-btn primary">CONNECT_NOW</button>
-    </div>
-  </div>
-</div>
+
 
 <!-- THUMBNAIL FULL VIEW MODAL (popup in site itself) -->
 <div id="thumbnail-modal" class="modal-overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
@@ -2436,7 +2413,7 @@ function compareSemver(a, b) {
   return 0;
 }
 function syncInstalledVersionUI(installedVer, latestVer = null) {
-  const cleanInstalled = normalizeVer(installedVer) || "3.1.0";
+  const cleanInstalled = normalizeVer(installedVer) || "4.0.0";
   const cleanLatest = latestVer ? normalizeVer(latestVer) : null;
   const curChip = document.getElementById("update-current-version");
   const latestChip = document.getElementById("update-latest-version");
@@ -2459,7 +2436,7 @@ async function checkForUpdates() {
     const release = await response.json();
     latestUpdateInfo = release;
 
-    const installedVer = normalizeVer(release.installed_version || release.current_version || currentSettings?.installed_version || "3.1.0");
+    const installedVer = normalizeVer(release.installed_version || release.current_version || currentSettings?.installed_version || "4.0.0");
     const latestVer = normalizeVer(release.latest_version || installedVer);
     syncInstalledVersionUI(installedVer, latestVer);
 
@@ -3598,7 +3575,7 @@ async function checkAppUpdates() {
     const data = await res.json();
     latestUpdateInfo = data;
 
-    const installedVer = normalizeVer(data.installed_version || data.current_version || currentSettings?.installed_version || "3.1.0");
+    const installedVer = normalizeVer(data.installed_version || data.current_version || currentSettings?.installed_version || "4.0.0");
     const latestVer = normalizeVer(data.latest_version || installedVer);
     syncInstalledVersionUI(installedVer, latestVer);
 
@@ -3639,7 +3616,7 @@ async function downloadAppUpdate(autoInstall = true) {
   const customUrlInput = document.getElementById("update-custom-url");
   const customUrl = customUrlInput ? customUrlInput.value.trim() : "";
   const downloadUrl = customUrl || (latestUpdateInfo && latestUpdateInfo.download_url) || "";
-  const installedCur = normalizeVer((latestUpdateInfo && (latestUpdateInfo.installed_version || latestUpdateInfo.current_version)) || currentSettings?.installed_version || "3.1.0");
+  const installedCur = normalizeVer((latestUpdateInfo && (latestUpdateInfo.installed_version || latestUpdateInfo.current_version)) || currentSettings?.installed_version || "4.0.0");
   const candidateVer = normalizeVer(latestUpdateInfo && latestUpdateInfo.latest_version);
   const targetVer = (candidateVer && compareSemver(candidateVer, installedCur) > 0) ? candidateVer : installedCur;
   const btnRun = document.getElementById("btn-run-installer");
@@ -3705,7 +3682,7 @@ async function downloadAppUpdate(autoInstall = true) {
 async function runAppInstaller() {
   try {
     showToast("Upgrading installed version...", "info");
-    const installedCur = normalizeVer((latestUpdateInfo && (latestUpdateInfo.installed_version || latestUpdateInfo.current_version)) || currentSettings?.installed_version || "3.1.0");
+    const installedCur = normalizeVer((latestUpdateInfo && (latestUpdateInfo.installed_version || latestUpdateInfo.current_version)) || currentSettings?.installed_version || "4.0.0");
     const candidateVer = normalizeVer(latestUpdateInfo && latestUpdateInfo.latest_version);
     const targetVer = (candidateVer && compareSemver(candidateVer, installedCur) > 0) ? candidateVer : installedCur;
     const res = await apiFetch("/api/app-update/install", {

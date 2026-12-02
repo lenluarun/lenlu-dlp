@@ -2,6 +2,13 @@ __pycache__/
 *.pyc
 lenlu_dlp_gui/settings.json
 downloads/
+dist/
+installer/*.exe
+build/pyinstaller_work/
+build/tools/
+build/*.spec
+main_app/
+.aistudio/
 .vscode/
 .qodo/
 .idea/

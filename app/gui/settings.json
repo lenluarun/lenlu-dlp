@@ -1,5 +1,5 @@
 {
-  "downloads_dir": "/app/applet/downloads",
+  "downloads_dir": "C:\\Users\\arune\\Documents\\github_f\\lenlu-dlp\\downloads",
   "format_default": "best",
   "sponsorblock": false,
   "embed_metadata": true,
@@ -11,5 +11,5 @@
   "theme": "dark",
   "open_browser": true,
   "deployed_frontend_url": "",
-  "installed_version": "3.1.0"
+  "installed_version": "4.0.0"
 }

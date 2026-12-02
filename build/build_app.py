@@ -1,41 +1,52 @@
+"""Build dist/main_app.exe using PyInstaller with the app icon."""
+
+from __future__ import annotations
+
+import os
 import subprocess
 import sys
-import os
 
-def build():
-    print("🚀 Starting Professional Build Process for LENLU DLP...")
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+ENTRY_SCRIPT = os.path.join(ROOT_DIR, "build", "main_app.py")
+ICON_PATH = os.path.join(ROOT_DIR, "landing", "assets", "icons", "app_icon.ico")
+DIST_DIR = os.path.join(ROOT_DIR, "dist")
+WORK_DIR = os.path.join(ROOT_DIR, "build", "pyinstaller_work")
+SPEC_DIR = os.path.join(ROOT_DIR, "build")
 
-    # The exact command needed to ensure NO ModuleNotFoundError occurs
-    # We use --collect-all to force PyInstaller to bundle every dependency of the key libraries
+
+def main() -> int:
+    if not os.path.isfile(ENTRY_SCRIPT):
+        raise FileNotFoundError(f"Entry script not found: {ENTRY_SCRIPT}")
+    if not os.path.isfile(ICON_PATH):
+        raise FileNotFoundError(f"App icon not found: {ICON_PATH}")
+
     cmd = [
-        sys.executable, "-m", "PyInstaller",
-        "--noconsole",
-        "--onefile",
+        sys.executable,
+        "-m",
+        "PyInstaller",
+        "--noconfirm",
         "--clean",
-        "--name", "main_app",
-        "--collect-all", "fastapi",
-        "--collect-all", "uvicorn",
-        "--collect-all", "pywebview",
-        "--collect-all", "yt_dlp",
-        "--collect-all", "tkinter",
-        "--hidden-import", "tkinter",
-        "--hidden-import", "tkinter.filedialog",
-        "--hidden-import", "tkinter.messagebox",
-        "--add-data", "app/gui;app/gui",
-        "--add-data", "app/backend;app/backend",
-        "app/backend/main_app.py"
+        "--onefile",
+        "--windowed",
+        "--name",
+        "main_app",
+        "--icon",
+        ICON_PATH,
+        "--distpath",
+        DIST_DIR,
+        "--workpath",
+        WORK_DIR,
+        "--specpath",
+        SPEC_DIR,
+        "--collect-all",
+        "webview",
+        ENTRY_SCRIPT,
     ]
 
-    print(f"Executing: {' '.join(cmd)}")
+    print("Running:", " ".join(cmd))
+    result = subprocess.run(cmd, cwd=ROOT_DIR)
+    return result.returncode
 
-    try:
-        subprocess.run(cmd, check=True)
-        print("\n✅ Build Successful!")
-        print("Your executable is located in: dist/main_app.exe")
-        print("You can now compile your setup.iss file in Inno Setup.")
-    except subprocess.CalledProcessError as e:
-        print(f"\n❌ Build Failed: {e}")
-        print("Make sure PyInstaller is installed: pip install pyinstaller")
 
 if __name__ == "__main__":
-    build()
+    raise SystemExit(main())

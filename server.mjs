@@ -1,7 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
@@ -12,7 +12,7 @@ const __dirname = path.dirname(__filename);
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const HOST = '0.0.0.0';
-const APP_VERSION = '3.1.0';
+const APP_VERSION = '4.0.0';
 const UPDATE_URL = 'https://github.com/lenluarun/lenlu-dlp/releases/latest';
 
 const GUI_DIR = path.join(__dirname, 'app', 'gui');
@@ -45,104 +45,20 @@ function compareSemver(a, b) {
   return 0;
 }
 
-// Generate minimal valid playable WAV fallback (1 second 440Hz soft tone)
-function createFallbackWavBuffer() {
-  const sampleRate = 22050;
-  const numSamples = sampleRate;
-  const dataSize = numSamples * 2;
-  const buf = Buffer.alloc(44 + dataSize);
-  buf.write('RIFF', 0);
-  buf.writeUInt32LE(36 + dataSize, 4);
-  buf.write('WAVE', 8);
-  buf.write('fmt ', 12);
-  buf.writeUInt32LE(16, 16);
-  buf.writeUInt16LE(1, 20);
-  buf.writeUInt16LE(1, 22);
-  buf.writeUInt32LE(sampleRate, 24);
-  buf.writeUInt32LE(sampleRate * 2, 28);
-  buf.writeUInt16LE(2, 32);
-  buf.writeUInt16LE(16, 34);
-  buf.write('data', 36);
-  buf.writeUInt32LE(dataSize, 40);
-  for (let i = 0; i < numSamples; i++) {
-    const t = i / sampleRate;
-    const env = Math.min(1, t * 10) * Math.max(0, 1 - t);
-    const sample = Math.round(Math.sin(2 * Math.PI * 440 * t) * 8000 * env);
-    buf.writeInt16LE(sample, 44 + i * 2);
-  }
-  return buf;
+const BIN_DIR = path.join(__dirname, 'bin');
+
+function findTool(name) {
+  const exe = process.platform === 'win32' && !name.endsWith('.exe') ? `${name}.exe` : name;
+  const bundled = path.join(BIN_DIR, exe);
+  if (fs.existsSync(bundled)) return bundled;
+  return exe;
 }
-
-// Create real playable media file using ffmpeg (falls back safely if unavailable)
-async function createPlayableMediaFile(destPath, ext) {
-  const cleanExt = (ext || 'mp4').toLowerCase().replace(/^\./, '');
-  const isAudio = ['mp3', 'wav', 'flac', 'm4a', 'opus', 'aac', 'ogg'].includes(cleanExt);
-
-  try {
-    let args;
-    if (isAudio) {
-      const codecArgs = {
-        mp3: ['-c:a', 'libmp3lame', '-b:a', '192k'],
-        wav: ['-c:a', 'pcm_s16le'],
-        flac: ['-c:a', 'flac'],
-        m4a: ['-c:a', 'aac', '-b:a', '192k'],
-        aac: ['-c:a', 'aac', '-b:a', '192k'],
-        opus: ['-c:a', 'libopus', '-b:a', '128k'],
-        ogg: ['-c:a', 'libvorbis'],
-      }[cleanExt] || ['-c:a', 'libmp3lame'];
-
-      args = [
-        '-y',
-        '-f', 'lavfi',
-        '-i', 'sine=frequency=523.25:duration=3',
-        ...codecArgs,
-        destPath,
-      ];
-    } else {
-      const videoCodecArgs = cleanExt === 'webm'
-        ? ['-c:v', 'libvpx', '-c:a', 'libvorbis']
-        : ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', '+faststart'];
-
-      args = [
-        '-y',
-        '-f', 'lavfi',
-        '-i', 'testsrc=duration=3:size=640x360:rate=30',
-        '-f', 'lavfi',
-        '-i', 'sine=frequency=440:duration=3',
-        ...videoCodecArgs,
-        '-shortest',
-        destPath,
-      ];
-    }
-
-    await execFileAsync('ffmpeg', args, { timeout: 15000 });
-    if (fs.existsSync(destPath) && fs.statSync(destPath).size > 0) {
-      return;
-    }
-  } catch {
-    // Fallback if ffmpeg codec is unavailable
-  }
-
-  fs.writeFileSync(destPath, createFallbackWavBuffer());
-}
-
-// Seed valid playable sample files into downloads directory if empty
-(async () => {
-  try {
-    const existingFiles = fs.readdirSync(DOWNLOADS_DIR);
-    if (existingFiles.length === 0) {
-      await createPlayableMediaFile(path.join(DOWNLOADS_DIR, 'LENLU_DLP_Demo_QuickStart.mp4'), 'mp4');
-      await createPlayableMediaFile(path.join(DOWNLOADS_DIR, 'Developer_Master_Audio.mp3'), 'mp3');
-    }
-  } catch {
-    // ignore
-  }
-})();
 
 function resolveDownloadsDir(dir) {
   if (!dir || typeof dir !== 'string') return DOWNLOADS_DIR;
   const trimmed = dir.trim();
-  if (!trimmed || /^[a-zA-Z]:\\/.test(trimmed) || trimmed.includes('\\')) {
+  if (!trimmed) return DOWNLOADS_DIR;
+  if (process.platform === 'win32' && trimmed.startsWith('/app/')) {
     return DOWNLOADS_DIR;
   }
   const resolved = path.isAbsolute(trimmed) ? trimmed : path.resolve(__dirname, trimmed);
@@ -303,10 +219,24 @@ const logHistory = [];
 const infoCache = new Map();
 const pendingDownloads = [];
 let activeTask = null;
+let activeDownloadProcess = null;
 let lastTaskState = { status: 'idle', title: '', percent: 0, task_id: null };
 let downloadCancelFlag = false;
 let latestCheckedRelease = null;
 let pendingUpdateVersion = null;
+
+function killActiveDownloadProcess() {
+  if (!activeDownloadProcess) return;
+  const proc = activeDownloadProcess;
+  activeDownloadProcess = null;
+  try {
+    if (process.platform === 'win32' && proc.pid) {
+      execFile('taskkill', ['/pid', String(proc.pid), '/T', '/F'], () => {});
+    } else {
+      proc.kill('SIGTERM');
+    }
+  } catch {}
+}
 
 function broadcastLog(message, level = 'info') {
   const event = { type: 'log', level, message };
@@ -350,172 +280,112 @@ function extractYouTubeId(url) {
   return null;
 }
 
-// Video metadata generator
+function buildYtdlpBaseArgs(settings) {
+  const args = [];
+  const nodeBin = findTool('node');
+  if (nodeBin) {
+    args.push('--js-runtimes', `node:${nodeBin}`);
+  }
+  if (fs.existsSync(path.join(BIN_DIR, 'ffmpeg.exe')) || fs.existsSync(path.join(BIN_DIR, 'ffmpeg'))) {
+    args.push('--ffmpeg-location', BIN_DIR);
+  }
+  if (settings?.proxy) {
+    args.push('--proxy', String(settings.proxy).trim());
+  }
+  if (settings?.cookies_file) {
+    args.push('--cookies', String(settings.cookies_file).trim());
+  }
+  if (settings?.cookies_from_browser) {
+    args.push('--cookies-from-browser', String(settings.cookies_from_browser).trim());
+  }
+  return args;
+}
+
+function mapYtdlpFormat(f) {
+  const vcodec = f.vcodec && f.vcodec !== 'none' ? f.vcodec : 'none';
+  const acodec = f.acodec && f.acodec !== 'none' ? f.acodec : 'none';
+  const isAudioOnly = vcodec === 'none' && acodec !== 'none';
+  const resolution = isAudioOnly
+    ? `audio (${f.abr ? `${Math.round(f.abr)} kbps` : f.format_note || 'audio'})`
+    : (f.resolution || (f.height ? `${f.width || '?'}x${f.height}` : f.format_note || 'video'));
+  return {
+    format_id: String(f.format_id || ''),
+    ext: f.ext || 'mp4',
+    resolution,
+    height: f.height || null,
+    width: f.width || null,
+    vcodec,
+    acodec,
+    filesize: f.filesize || f.filesize_approx || null,
+    filesize_approx: f.filesize_approx || null,
+    fps: f.fps || '',
+    type: isAudioOnly ? 'audio' : (vcodec !== 'none' && acodec !== 'none' ? 'combined' : 'video'),
+    tbr: f.tbr || null,
+    abr: f.abr || null,
+    vbr: f.vbr || null,
+    asr: f.asr || null,
+    audio_channels: f.audio_channels || null,
+    dynamic_range: f.dynamic_range || '—',
+    container: f.container || f.ext || '',
+    protocol: f.protocol || 'https',
+    format_note: f.format_note || '',
+  };
+}
+
+// Real video metadata fetcher powered by yt-dlp
 async function fetchVideoInfo(url) {
   const cached = infoCache.get(url);
   if (cached && Date.now() - cached.ts < 300000) {
     return cached.data;
   }
 
-  let title = 'Media Stream Video';
-  let channel = 'Media Creator';
-  let thumbnail = 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=60';
-  const duration = 215;
+  const settings = loadSettings();
+  const ytdlp = findTool('yt-dlp');
+  const target = /^https?:\/\//i.test(url) ? url : `ytsearch1:${url}`;
+  const args = [
+    '--dump-single-json',
+    '--no-playlist',
+    '--no-warnings',
+    ...buildYtdlpBaseArgs(settings),
+    target,
+  ];
 
-  if (url.includes('youtube.com') || url.includes('youtu.be')) {
-    const ytId = extractYouTubeId(url);
-    if (ytId) {
-      thumbnail = `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg`;
-      title = `YouTube Video (${ytId})`;
-      channel = 'YouTube Creator';
-    }
-    try {
-      const oembedRes = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(url)}`, {
-        signal: AbortSignal.timeout(4000),
-      });
-      if (oembedRes.ok) {
-        const oe = await oembedRes.json();
-        if (oe.title) title = oe.title;
-        if (oe.author_name) channel = oe.author_name;
-        if (oe.thumbnail_url) thumbnail = oe.thumbnail_url;
-      }
-    } catch {
-      // Fallback already populated
-    }
-  } else if (url.includes('vimeo.com')) {
-    try {
-      const vRes = await fetch(`https://vimeo.com/api/oembed.json?url=${encodeURIComponent(url)}`, {
-        signal: AbortSignal.timeout(4000),
-      });
-      if (vRes.ok) {
-        const oe = await vRes.json();
-        if (oe.title) title = oe.title;
-        if (oe.author_name) channel = oe.author_name;
-        if (oe.thumbnail_url) thumbnail = oe.thumbnail_url;
-      }
-    } catch {}
-  } else if (!url.startsWith('http://') && !url.startsWith('https://')) {
-    title = `Search Result: ${url}`;
-    channel = 'Top Match Query';
-  } else {
-    try {
-      const u = new URL(url);
-      const slug = u.pathname.split('/').filter(Boolean).pop();
-      title = slug ? decodeURIComponent(slug).replace(/[-_]+/g, ' ') : `${u.hostname} Media`;
-      channel = u.hostname;
-    } catch {}
+  const { stdout } = await execFileAsync(ytdlp, args, {
+    timeout: 45000,
+    maxBuffer: 32 * 1024 * 1024,
+    windowsHide: true,
+  });
+
+  let raw = JSON.parse(stdout);
+  if (Array.isArray(raw.entries) && raw.entries.length > 0) {
+    raw = raw.entries[0];
   }
 
-  const formats = [
+  const rawFormats = Array.isArray(raw.formats)
+    ? raw.formats.map(mapYtdlpFormat).filter((f) => f.format_id)
+    : [];
+  const presetFormats = [
     {
       format_id: 'bestvideo+bestaudio/best',
       ext: 'mp4',
       resolution: 'Auto Max Quality',
       height: 2160,
       width: 3840,
-      vcodec: 'Best Video (DASH)',
-      acodec: 'Best Audio (DASH)',
-      filesize: 145000000,
+      vcodec: 'Best Video',
+      acodec: 'Best Audio',
+      filesize: null,
       filesize_approx: null,
-      fps: 60,
+      fps: '',
       type: 'combined',
-      tbr: 25000,
+      tbr: null,
       abr: null,
       vbr: null,
-      asr: 48000,
-      audio_channels: 2,
-      dynamic_range: 'HDR/SDR',
+      asr: null,
+      audio_channels: null,
+      dynamic_range: '—',
       container: 'mp4',
       protocol: 'https',
-      format_note: 'Highest quality video merged with best audio track (Auto)',
-    },
-    {
-      format_id: 'bestvideo[height<=2160]+bestaudio/best',
-      ext: 'mp4',
-      resolution: '3840x2160 (4K UHD)',
-      height: 2160,
-      width: 3840,
-      vcodec: 'AV1 / VP9',
-      acodec: 'Opus / AAC',
-      filesize: 120000000,
-      filesize_approx: null,
-      fps: 60,
-      type: 'combined',
-      tbr: 18500,
-      abr: null,
-      vbr: null,
-      asr: 48000,
-      audio_channels: 2,
-      dynamic_range: 'HDR',
-      container: 'mp4',
-      protocol: 'https',
-      format_note: '4K Ultra HD Pre-merged Combined MP4',
-    },
-    {
-      format_id: 'bestvideo[height<=1440]+bestaudio/best',
-      ext: 'mp4',
-      resolution: '2560x1440 (1440p QHD)',
-      height: 1440,
-      width: 2560,
-      vcodec: 'AV1 / VP9',
-      acodec: 'Opus / AAC',
-      filesize: 68000000,
-      filesize_approx: null,
-      fps: 60,
-      type: 'combined',
-      tbr: 10500,
-      abr: null,
-      vbr: null,
-      asr: 48000,
-      audio_channels: 2,
-      dynamic_range: 'SDR',
-      container: 'mp4',
-      protocol: 'https',
-      format_note: '1440p Quad HD Pre-merged Combined MP4',
-    },
-    {
-      format_id: 'bestvideo[height<=1080]+bestaudio/best',
-      ext: 'mp4',
-      resolution: '1920x1080 (1080p FHD)',
-      height: 1080,
-      width: 1920,
-      vcodec: 'H.264 / AV1',
-      acodec: 'AAC / Opus',
-      filesize: 35000000,
-      filesize_approx: null,
-      fps: 60,
-      type: 'combined',
-      tbr: 5800,
-      abr: null,
-      vbr: null,
-      asr: 48000,
-      audio_channels: 2,
-      dynamic_range: 'SDR',
-      container: 'mp4',
-      protocol: 'https',
-      format_note: '1080p Full HD Pre-merged Combined MP4',
-    },
-    {
-      format_id: 'bestvideo[height<=720]+bestaudio/best',
-      ext: 'mp4',
-      resolution: '1280x720 (720p HD)',
-      height: 720,
-      width: 1280,
-      vcodec: 'H.264 / AV1',
-      acodec: 'AAC / Opus',
-      filesize: 18000000,
-      filesize_approx: null,
-      fps: 60,
-      type: 'combined',
-      tbr: 3200,
-      abr: null,
-      vbr: null,
-      asr: 48000,
-      audio_channels: 2,
-      dynamic_range: 'SDR',
-      container: 'mp4',
-      protocol: 'https',
-      format_note: '720p HD Pre-merged Combined MP4',
+      format_note: 'Best Video + Best Audio (Merged MP4)',
     },
     {
       format_id: 'mp3-320',
@@ -524,8 +394,8 @@ async function fetchVideoInfo(url) {
       height: null,
       width: null,
       vcodec: 'none',
-      acodec: 'mp3 (LAME CBR)',
-      filesize: 9500000,
+      acodec: 'mp3',
+      filesize: null,
       filesize_approx: null,
       fps: '',
       type: 'audio',
@@ -537,61 +407,17 @@ async function fetchVideoInfo(url) {
       dynamic_range: '—',
       container: 'mp3',
       protocol: 'https',
-      format_note: 'Master 320kbps CBR MP3 Audio Extraction',
-    },
-    {
-      format_id: 'flac',
-      ext: 'flac',
-      resolution: 'audio (Lossless)',
-      height: null,
-      width: null,
-      vcodec: 'none',
-      acodec: 'flac',
-      filesize: 28000000,
-      filesize_approx: null,
-      fps: '',
-      type: 'audio',
-      tbr: 950,
-      abr: 950,
-      vbr: null,
-      asr: 48000,
-      audio_channels: 2,
-      dynamic_range: '—',
-      container: 'flac',
-      protocol: 'https',
-      format_note: 'Audiophile 24-bit Lossless FLAC Audio',
-    },
-    {
-      format_id: 'wav',
-      ext: 'wav',
-      resolution: 'audio (1411 kbps PCM)',
-      height: null,
-      width: null,
-      vcodec: 'none',
-      acodec: 'pcm_s16le',
-      filesize: 42000000,
-      filesize_approx: null,
-      fps: '',
-      type: 'audio',
-      tbr: 1411,
-      abr: 1411,
-      vbr: null,
-      asr: 48000,
-      audio_channels: 2,
-      dynamic_range: '—',
-      container: 'wav',
-      protocol: 'https',
-      format_note: 'Studio Uncompressed PCM WAV Audio',
+      format_note: 'Extract Audio MP3 (Best Quality)',
     },
     {
       format_id: 'm4a',
       ext: 'm4a',
-      resolution: 'audio (256 kbps)',
+      resolution: 'audio (AAC)',
       height: null,
       width: null,
       vcodec: 'none',
-      acodec: 'mp4a.40.2 (AAC-LC)',
-      filesize: 7800000,
+      acodec: 'aac',
+      filesize: null,
       filesize_approx: null,
       fps: '',
       type: 'audio',
@@ -603,18 +429,40 @@ async function fetchVideoInfo(url) {
       dynamic_range: '—',
       container: 'm4a',
       protocol: 'https',
-      format_note: 'Apple Native 256kbps AAC M4A',
+      format_note: 'Extract Audio M4A',
+    },
+    {
+      format_id: 'flac',
+      ext: 'flac',
+      resolution: 'audio (Lossless)',
+      height: null,
+      width: null,
+      vcodec: 'none',
+      acodec: 'flac',
+      filesize: null,
+      filesize_approx: null,
+      fps: '',
+      type: 'audio',
+      tbr: null,
+      abr: null,
+      vbr: null,
+      asr: 48000,
+      audio_channels: 2,
+      dynamic_range: '—',
+      container: 'flac',
+      protocol: 'https',
+      format_note: 'Extract Audio Lossless FLAC',
     },
   ];
 
   const data = {
-    title,
-    duration,
-    thumbnail,
-    channel,
-    uploader: channel,
-    description: `Media download stream prepared for ${title}. High-fidelity stream codecs ready.`,
-    formats,
+    title: raw.title || 'Media Stream',
+    duration: raw.duration || 0,
+    thumbnail: raw.thumbnail || (Array.isArray(raw.thumbnails) && raw.thumbnails.length ? raw.thumbnails[raw.thumbnails.length - 1].url : ''),
+    channel: raw.channel || raw.uploader || 'Unknown Creator',
+    uploader: raw.uploader || raw.channel || 'Unknown Creator',
+    description: raw.description || '',
+    formats: [...presetFormats, ...rawFormats.reverse()],
   };
 
   infoCache.set(url, { ts: Date.now(), data });
@@ -641,50 +489,146 @@ function resolveOutputExtension(payload, formatId) {
   return 'mp4';
 }
 
-// Background download runner
+// Background download runner powered by yt-dlp
 async function startDownloadJob(payload, settings, taskId) {
   downloadCancelFlag = false;
-  const url = payload.url || 'Unknown URL';
-  const formatId = payload.format_id || payload.format || 'best';
+  const url = String(payload.url || '').trim();
+  const formatId = payload.format_id || payload.format || settings.format_default || 'best';
+  const downloadsDir = resolveDownloadsDir(settings.downloads_dir);
 
-  let resolvedTitle = payload.title || infoCache.get(url)?.data?.title;
+  let resolvedTitle = payload.title || infoCache.get(url)?.data?.title || '';
   let resolvedThumb = payload.thumbnail || infoCache.get(url)?.data?.thumbnail || '';
-  if ((!resolvedTitle || !resolvedThumb) && url && url !== 'Unknown URL') {
-    try {
-      const info = await fetchVideoInfo(url);
-      if (!resolvedTitle) resolvedTitle = info.title;
-      if (!resolvedThumb) resolvedThumb = info.thumbnail || '';
-    } catch {}
-  }
-  const rawTitle = resolvedTitle || (url.includes('http') ? 'Media_Download_' + taskId.slice(-4) : url);
-  const safeTitle = rawTitle.replace(/[^a-zA-Z0-9_\- ]+/g, '_').replace(/\s+/g, '_').replace(/^_+|_+$/g, '').slice(0, 80) || 'Downloaded_Media';
+  const initialTitle = resolvedTitle || (url.startsWith('http') ? `Media_Download_${taskId.slice(-4)}` : url);
   const ext = resolveOutputExtension(payload, formatId);
-  const fileName = `${safeTitle}.${ext}`;
 
   activeTask = {
     id: taskId,
     url,
-    title: safeTitle,
-    filename: fileName,
+    title: initialTitle,
+    filename: `${initialTitle}.${ext}`,
     format: formatId,
     percent: 0,
-    speed_str: '2.4 MB/s',
-    eta_str: '00:05',
-    _size: '0 MB / 12.0 MB',
+    speed_str: '—',
+    eta_str: '—',
+    _size: 'Preparing...',
     status: 'downloading',
   };
-  lastTaskState = { status: 'downloading', title: safeTitle, percent: 0, task_id: taskId };
+  lastTaskState = { status: 'downloading', title: initialTitle, percent: 0, task_id: taskId };
 
-  broadcastLog(`[download] Initializing stream capture: ${url}`);
-  broadcastLog(`[download] Selected profile: ${formatId} -> Output container: ${fileName}`);
+  broadcastLog(`[download] Starting yt-dlp: ${url}`);
+  broadcastLog(`[download] Destination folder: ${downloadsDir}`);
   broadcastProgress(activeTask);
 
-  let step = 0;
-  const totalSteps = 6;
-  let speedSum = 0;
-  const interval = setInterval(async () => {
+  const ytdlp = findTool('yt-dlp');
+  const target = /^https?:\/\//i.test(url) ? url : `ytsearch1:${url}`;
+  const args = [
+    '--newline',
+    '--progress',
+    '--no-playlist',
+    '-P', downloadsDir,
+    '-o', '%(title).100B.%(ext)s',
+    '--print', 'after_move:LENLU_FINAL_FILE:%(filepath)s',
+    ...buildYtdlpBaseArgs(settings),
+  ];
+
+  const fLower = String(formatId || '').toLowerCase();
+  const extractAudio = payload.extract_audio === true || payload.extract_audio === 'true';
+  const isAudioPreset = extractAudio || ['mp3', 'mp3-320', 'flac', 'wav', 'm4a', 'opus', 'aac', 'ogg'].includes(fLower);
+
+  if (isAudioPreset) {
+    args.push('-x', '--audio-format', ext, '--audio-quality', '0');
+  } else if (!formatId || fLower === 'best' || fLower === 'bestvideo+bestaudio/best') {
+    args.push('-f', 'bestvideo+bestaudio/best', '--merge-output-format', 'mp4');
+  } else {
+    args.push('-f', String(formatId));
+    if (String(formatId).includes('+')) {
+      args.push('--merge-output-format', 'mp4');
+    }
+  }
+
+  if (settings.embed_metadata) args.push('--embed-metadata');
+  if (settings.embed_thumbnail) args.push('--embed-thumbnail');
+  if (settings.sponsorblock) args.push('--sponsorblock-remove', 'all');
+  if (settings.speed_limit && settings.speed_limit !== 'none') {
+    args.push('-r', String(settings.speed_limit).trim());
+  }
+
+  args.push(target);
+
+  let finalFilePath = '';
+  let lastSpeedStr = '—';
+  let lineBuffer = '';
+
+  const proc = spawn(ytdlp, args, {
+    cwd: downloadsDir,
+    windowsHide: true,
+  });
+  activeDownloadProcess = proc;
+
+  const handleLine = (line, level = 'info') => {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+
+    if (trimmed.startsWith('LENLU_FINAL_FILE:')) {
+      finalFilePath = trimmed.slice('LENLU_FINAL_FILE:'.length).trim();
+      return;
+    }
+
+    const destMatch = trimmed.match(/^\[(?:download|ExtractAudio)\]\s+Destination:\s+(.+)$/i)
+      || trimmed.match(/^\[Merger\]\s+Merging formats into\s+"?([^"]+)"?$/i);
+    if (destMatch) {
+      finalFilePath = destMatch[1].trim();
+      const base = path.basename(finalFilePath);
+      if (activeTask) {
+        activeTask.filename = base;
+        activeTask.title = base.replace(/\.[^.]+$/, '');
+      }
+    }
+
+    const progMatch = trimmed.match(/^\[download\]\s+(\d+(?:\.\d+)?)%\s+of\s+~?(\S+)(?:\s+at\s+(\S+))?(?:\s+ETA\s+(\S+))?/i);
+    if (progMatch && activeTask) {
+      const pct = Math.min(100, Math.max(0, parseFloat(progMatch[1])));
+      const totalStr = progMatch[2] || '';
+      const spdStr = progMatch[3] || activeTask.speed_str || '—';
+      const etaStr = progMatch[4] || '00:00';
+      if (spdStr && spdStr !== 'Unknown') lastSpeedStr = spdStr;
+
+      activeTask.percent = Math.round(pct * 10) / 10;
+      activeTask.speed_str = spdStr;
+      activeTask.eta_str = etaStr;
+      activeTask._size = totalStr ? `${Math.round(pct)}% of ${totalStr}` : `${Math.round(pct)}%`;
+      lastTaskState = { status: 'downloading', title: activeTask.title, percent: activeTask.percent, task_id: taskId };
+      broadcastProgress(activeTask);
+      return;
+    }
+
+    broadcastLog(trimmed, level);
+  };
+
+  proc.stdout.on('data', (chunk) => {
+    lineBuffer += chunk.toString('utf8');
+    const lines = lineBuffer.split(/\r?\n|\r/);
+    lineBuffer = lines.pop() || '';
+    for (const line of lines) handleLine(line, 'info');
+  });
+
+  proc.stderr.on('data', (chunk) => {
+    const text = chunk.toString('utf8');
+    for (const line of text.split(/\r?\n|\r/)) {
+      const trimmed = line.trim();
+      if (trimmed) broadcastLog(`[yt-dlp] ${trimmed}`, 'warning');
+    }
+  });
+
+  proc.on('error', (err) => {
+    broadcastLog(`[error] Failed to launch yt-dlp: ${err.message}`, 'error');
+  });
+
+  proc.on('close', (code) => {
+    if (lineBuffer.trim()) handleLine(lineBuffer, 'info');
+    if (activeDownloadProcess === proc) activeDownloadProcess = null;
+
     if (downloadCancelFlag) {
-      clearInterval(interval);
       activeTask = null;
       pendingDownloads.length = 0;
       lastTaskState = { status: 'cancelled', title: 'Terminated', percent: 0, task_id: null };
@@ -693,99 +637,77 @@ async function startDownloadJob(payload, settings, taskId) {
       return;
     }
 
-    step++;
-    const percent = Math.min(100, Math.round((step / totalSteps) * 100));
-    const speedNum = 2.8 + Math.random() * 1.4;
-    speedSum += speedNum;
-    const speedMb = speedNum.toFixed(1);
-    const downloadedMb = ((percent / 100) * 12).toFixed(1);
-    const etaSec = Math.max(0, Math.round((totalSteps - step) * 0.45));
+    const success = code === 0;
+    const resolvedFile = finalFilePath && fs.existsSync(finalFilePath) ? finalFilePath : '';
+    const fileName = resolvedFile ? path.basename(resolvedFile) : (activeTask?.filename || `${initialTitle}.${ext}`);
+    const finalSize = resolvedFile ? fs.statSync(resolvedFile).size : 0;
+    const fmtCat = isAudioPreset
+      ? 'audio'
+      : fLower.includes('best')
+        ? 'best'
+        : ['mp4', 'webm', 'mkv'].includes(ext)
+          ? 'video'
+          : 'other';
 
-    if (activeTask) {
-      activeTask.percent = percent;
-      activeTask.speed_str = `${speedMb} MB/s`;
-      activeTask.eta_str = `00:${String(etaSec).padStart(2, '0')}`;
-      activeTask._size = `${downloadedMb} MB / 12.0 MB`;
-      lastTaskState = { status: 'downloading', title: safeTitle, percent, task_id: taskId };
-      broadcastProgress(activeTask);
+    statsStore.total_downloads += 1;
+    if (success) {
+      statsStore.successful_downloads += 1;
+      statsStore.total_bytes_transferred += finalSize;
+      statsStore.last_speed = lastSpeedStr;
+    } else {
+      statsStore.failed_downloads += 1;
     }
+    statsStore.by_format[fmtCat] = (statsStore.by_format[fmtCat] || 0) + 1;
+    if (resolvedThumb && success) {
+      statsStore.thumbnails[fileName] = resolvedThumb;
+    }
+    statsStore.recent.unshift({
+      title: fileName,
+      format: formatId,
+      size: finalSize,
+      success,
+      speed: lastSpeedStr,
+      timestamp: Date.now(),
+    });
+    if (statsStore.recent.length > 30) statsStore.recent.pop();
+    saveStatsStore(statsStore);
 
-    if (step >= totalSteps) {
-      clearInterval(interval);
-
-      const downloadsDir = resolveDownloadsDir(settings.downloads_dir);
-      const dest = path.join(downloadsDir, fileName);
-      let finalSize = 0;
-      let success = true;
-      try {
-        await createPlayableMediaFile(dest, ext);
-        if (fs.existsSync(dest)) {
-          finalSize = fs.statSync(dest).size;
-        }
-      } catch (err) {
-        success = false;
-        console.error('Failed to write media file to disk:', err);
-      }
-
-      const avgSpeedStr = `${(speedSum / totalSteps).toFixed(1)} MB/s`;
-      const fLower = String(formatId || '').toLowerCase();
-      const fmtCat = (payload.extract_audio || ['mp3', 'm4a', 'wav', 'flac', 'opus', 'aac', 'ogg'].includes(ext))
-        ? 'audio'
-        : fLower.includes('best')
-          ? 'best'
-          : ['mp4', 'webm', 'mkv'].includes(ext)
-            ? 'video'
-            : 'other';
-
-      statsStore.total_downloads += 1;
-      if (success) {
-        statsStore.successful_downloads += 1;
-        statsStore.total_bytes_transferred += finalSize;
-        statsStore.last_speed = avgSpeedStr;
-      } else {
-        statsStore.failed_downloads += 1;
-      }
-      statsStore.by_format[fmtCat] = (statsStore.by_format[fmtCat] || 0) + 1;
-      if (resolvedThumb) {
-        statsStore.thumbnails[fileName] = resolvedThumb;
-      }
-      statsStore.recent.unshift({
-        title: fileName,
-        format: formatId,
-        size: finalSize,
-        success,
-        speed: avgSpeedStr,
-        timestamp: Date.now(),
-      });
-      if (statsStore.recent.length > 30) statsStore.recent.pop();
-      saveStatsStore(statsStore);
-
+    if (success) {
       broadcastLog(`[success] 100% finished. Destination: ${fileName}`, 'success');
       broadcastProgress({
         ...(activeTask || {}),
+        filename: fileName,
         status: 'finished',
         percent: 100,
         size_bytes: finalSize,
-        avg_speed: avgSpeedStr,
-        speed_str: avgSpeedStr,
+        avg_speed: lastSpeedStr,
+        speed_str: lastSpeedStr,
         eta_str: '00:00',
       });
-
-      activeTask = null;
-      lastTaskState = { status: 'success', title: safeTitle, percent: 100, task_id: null };
-
-      if (pendingDownloads.length > 0 && !downloadCancelFlag) {
-        const nextJob = pendingDownloads.shift();
-        startDownloadJob(nextJob.payload, nextJob.settings, nextJob.taskId);
-      } else {
-        setTimeout(() => {
-          if (!activeTask) {
-            broadcastProgress({ status: 'idle', percent: 0, title: '' });
-          }
-        }, 1200);
-      }
+      lastTaskState = { status: 'success', title: fileName, percent: 100, task_id: null };
+    } else {
+      broadcastLog(`[error] Download failed with exit code ${code}.`, 'error');
+      broadcastProgress({
+        ...(activeTask || {}),
+        status: 'error',
+        percent: activeTask?.percent || 0,
+      });
+      lastTaskState = { status: 'error', title: fileName, percent: 0, task_id: null };
     }
-  }, 450);
+
+    activeTask = null;
+
+    if (pendingDownloads.length > 0 && !downloadCancelFlag) {
+      const nextJob = pendingDownloads.shift();
+      startDownloadJob(nextJob.payload, nextJob.settings, nextJob.taskId);
+    } else {
+      setTimeout(() => {
+        if (!activeTask) {
+          broadcastProgress({ status: 'idle', percent: 0, title: '' });
+        }
+      }, 1200);
+    }
+  });
 }
 
 // Helpers
@@ -953,7 +875,11 @@ const server = http.createServer(async (req, res) => {
   if (pathname === '/api/cancel') {
     downloadCancelFlag = true;
     pendingDownloads.length = 0;
+    killActiveDownloadProcess();
+    activeTask = null;
     lastTaskState = { status: 'cancelled', title: 'Terminated', percent: 0, task_id: null };
+    broadcastLog('[system] Download cancelled by user.', 'warning');
+    broadcastProgress({ status: 'cancelled', percent: 0, title: 'Terminated' });
     return sendJson(res, 200, { status: 'cancelling', message: 'Cancellation requested.' });
   }
 
@@ -1093,24 +1019,7 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { folder, files });
   }
 
-  // Library delete single
-  if (pathname.startsWith('/api/library/') && req.method === 'DELETE') {
-    const rawName = pathname.replace('/api/library/', '');
-    const safeName = path.basename(decodeURIComponent(rawName));
-    const settings = loadSettings();
-    const targetFile = path.join(resolveDownloadsDir(settings.downloads_dir), safeName);
-    try {
-      if (fs.existsSync(targetFile) && fs.statSync(targetFile).isFile()) {
-        fs.unlinkSync(targetFile);
-        return sendJson(res, 200, { status: 'deleted', name: safeName });
-      }
-      return sendJson(res, 404, { detail: 'File not found' });
-    } catch (err) {
-      return sendJson(res, 500, { detail: err.message });
-    }
-  }
-
-  // Library clear all
+  // Library clear all (must precede /api/library/<name>)
   if (pathname === '/api/library/clear_all') {
     const settings = loadSettings();
     const folder = resolveDownloadsDir(settings.downloads_dir);
@@ -1119,13 +1028,48 @@ const server = http.createServer(async (req, res) => {
       if (fs.existsSync(folder)) {
         for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
           if (entry.isFile()) {
-            fs.unlinkSync(path.join(folder, entry.name));
-            count++;
+            try {
+              fs.unlinkSync(path.join(folder, entry.name));
+              delete statsStore.thumbnails[entry.name];
+              count++;
+            } catch {}
           }
         }
+        saveStatsStore(statsStore);
       }
     } catch {}
     return sendJson(res, 200, { status: 'ok', removed: count });
+  }
+
+  // Library delete single (DELETE /api/library/<name> or POST /api/library/delete)
+  if ((pathname.startsWith('/api/library/') && req.method === 'DELETE') || (pathname === '/api/library/delete' && req.method === 'POST')) {
+    let rawName = pathname.startsWith('/api/library/') ? pathname.slice('/api/library/'.length) : '';
+    if (!rawName && pathname === '/api/library/delete') {
+      const payload = await parseJsonBody(req);
+      rawName = payload.name || payload.filename || '';
+    }
+    const safeName = path.basename(decodeURIComponent(String(rawName || '')));
+    if (!safeName) {
+      return sendJson(res, 400, { detail: 'Missing filename' });
+    }
+    const settings = loadSettings();
+    const targetFile = path.join(resolveDownloadsDir(settings.downloads_dir), safeName);
+    if (!fs.existsSync(targetFile) || !fs.statSync(targetFile).isFile()) {
+      return sendJson(res, 404, { detail: 'File not found' });
+    }
+    let lastErr = null;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      try {
+        fs.unlinkSync(targetFile);
+        delete statsStore.thumbnails[safeName];
+        saveStatsStore(statsStore);
+        return sendJson(res, 200, { status: 'deleted', name: safeName });
+      } catch (err) {
+        lastErr = err;
+        await new Promise((r) => setTimeout(r, 120));
+      }
+    }
+    return sendJson(res, 500, { detail: lastErr ? lastErr.message : 'Failed to delete file' });
   }
 
   // Play downloaded file
@@ -1187,15 +1131,53 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // Folder selection endpoint
+  // Folder selection endpoint (opens native Windows folder picker if no path supplied)
   if (pathname === '/api/select-download-folder') {
     const payload = await parseJsonBody(req);
     const settings = loadSettings();
-    if (payload.path) {
-      settings.downloads_dir = resolveDownloadsDir(payload.path);
+    const currentDir = resolveDownloadsDir(settings.downloads_dir);
+
+    if (payload.path && String(payload.path).trim()) {
+      const nextDir = resolveDownloadsDir(String(payload.path).trim());
+      settings.downloads_dir = nextDir;
       saveSettings(settings);
+      return sendJson(res, 200, { status: 'ok', path: nextDir });
     }
-    return sendJson(res, 200, { status: 'ok', path: resolveDownloadsDir(settings.downloads_dir) });
+
+    if (process.platform === 'win32') {
+      try {
+        const escapedDir = currentDir.replace(/'/g, "''");
+        const psScript = [
+          'Add-Type -AssemblyName System.Windows.Forms;',
+          '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8;',
+          '$dlg = New-Object System.Windows.Forms.FolderBrowserDialog;',
+          "$dlg.Description = 'Select LENLU DLP Download Folder';",
+          '$dlg.UseDescriptionForTitle = $true;',
+          `if (Test-Path -LiteralPath '${escapedDir}') { $dlg.SelectedPath = '${escapedDir}' };`,
+          '$form = New-Object System.Windows.Forms.Form;',
+          '$form.TopMost = $true;',
+          'if ($dlg.ShowDialog($form) -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $dlg.SelectedPath }',
+        ].join(' ');
+
+        const { stdout } = await execFileAsync(
+          'powershell.exe',
+          ['-NoProfile', '-STA', '-Command', psScript],
+          { timeout: 120000, windowsHide: true }
+        );
+        const picked = String(stdout || '').trim();
+        if (picked) {
+          const nextDir = resolveDownloadsDir(picked);
+          settings.downloads_dir = nextDir;
+          saveSettings(settings);
+          return sendJson(res, 200, { status: 'ok', path: nextDir });
+        }
+        return sendJson(res, 200, { status: 'cancelled', path: currentDir });
+      } catch (err) {
+        return sendJson(res, 500, { detail: `Folder picker error: ${err.message}` });
+      }
+    }
+
+    return sendJson(res, 200, { status: 'ok', path: currentDir });
   }
 
   // Thumbnail download & stream
@@ -1221,7 +1203,7 @@ const server = http.createServer(async (req, res) => {
       } catch {}
     }
     if (!saved) {
-      fs.writeFileSync(filepath, Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0xff, 0xd9]));
+      return sendJson(res, 502, { detail: 'Failed to download thumbnail from source URL.' });
     }
 
     broadcastLog(`[system] Thumbnail successfully saved: ${filename}`, 'info');
@@ -1251,9 +1233,7 @@ const server = http.createServer(async (req, res) => {
         }
       } catch {}
     }
-    res.writeHead(200, { 'Content-Type': 'image/jpeg' });
-    res.end(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 0x00, 0xff, 0xd9]));
-    return;
+    return sendJson(res, 502, { detail: 'Failed to fetch thumbnail from source URL.' });
   }
 
   // App updates
@@ -1339,7 +1319,7 @@ const server = http.createServer(async (req, res) => {
       } catch {}
     }
     if (!downloadedReal) {
-      fs.writeFileSync(installerPath, `LENLU DLP v${targetVersion} Update Package\n`);
+      return sendJson(res, 400, { detail: 'No valid update package URL available or download failed.' });
     }
 
     if (payload.auto_install) {
@@ -1399,22 +1379,42 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
-  // Shell execute
+  // Shell execute (runs yt-dlp / ffmpeg / CLI commands with bundled bin/ on PATH)
   if (pathname === '/api/execute' || pathname === '/api/shell') {
     const payload = await parseJsonBody(req);
     const cmd = (payload.command || '').trim();
     if (!cmd) {
       return sendJson(res, 400, { detail: 'Empty command string.' });
     }
-    broadcastLog(`[shell] Command accepted: ${cmd}`, 'info');
-    return sendJson(res, 200, { status: 'started', message: `Command executed: ${cmd}` });
+    const settings = loadSettings();
+    const cwd = resolveDownloadsDir(settings.downloads_dir);
+    const env = {
+      ...process.env,
+      PATH: [BIN_DIR, process.env.PATH || ''].filter(Boolean).join(path.delimiter),
+    };
+    broadcastLog(`[shell] Running: ${cmd}`, 'info');
+    const child = spawn(cmd, { shell: true, cwd, env, windowsHide: true });
+    child.stdout.on('data', (d) => {
+      for (const line of d.toString('utf8').split(/\r?\n/)) {
+        if (line.trim()) broadcastLog(line.trim(), 'info');
+      }
+    });
+    child.stderr.on('data', (d) => {
+      for (const line of d.toString('utf8').split(/\r?\n/)) {
+        if (line.trim()) broadcastLog(line.trim(), 'warning');
+      }
+    });
+    child.on('close', (code) => {
+      broadcastLog(`[shell] Process exited with code ${code}`, code === 0 ? 'success' : 'error');
+    });
+    return sendJson(res, 200, { status: 'started', message: `Command started: ${cmd}` });
   }
 
   // 10. Landing page route
   if (pathname === '/landing' || pathname === '/landing/') {
     const landingHtml = path.join(LANDING_DIR, 'index.html');
     if (fs.existsSync(landingHtml)) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       fs.createReadStream(landingHtml).pipe(res);
       return;
     }
@@ -1425,7 +1425,7 @@ const server = http.createServer(async (req, res) => {
     const htmlPath = path.join(GUI_DIR, 'local_host.html');
     if (fs.existsSync(htmlPath)) {
       const htmlContent = fs.readFileSync(htmlPath, 'utf-8');
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(htmlContent);
       return;
     }

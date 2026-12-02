@@ -2,7 +2,7 @@
 
 LENLU DLP is a local-first media downloader with a desktop wrapper, a FastAPI backend, and a responsive browser interface powered by yt-dlp.
 
-**Current version: 1.1.5**
+**Current version: 4.0.0**
 
 ## What It Does
 
