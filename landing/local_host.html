@@ -389,6 +389,26 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
 .matrix-toolbar { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
 .matrix-toolbar input { flex: 1; min-width: 200px; }
 .matrix-filter-btn { padding: 8px 16px; }
+#matrix-container .matrix-static-list { overflow-x: hidden; overflow-y: visible; max-height: none; width: 100%; min-width: 0; background: rgba(12,13,22,.22); border-radius: 18px; border: 1px solid var(--line-soft); }
+#matrix-container .matrix-static-list .terminal-table,
+#matrix-container .matrix-static-list .terminal-table tbody { display: block; width: 100%; min-width: 0; }
+#matrix-container .matrix-static-list .terminal-table thead { display: none; }
+#matrix-container .matrix-static-list .terminal-table tbody tr { display: flex; flex-direction: column; gap: 8px; padding: 13px 15px; border-bottom: 1px solid var(--line-soft); width: 100%; box-sizing: border-box; cursor: pointer; }
+#matrix-container .matrix-static-list .terminal-table tbody tr:last-child { border-bottom: none; }
+#matrix-container .matrix-static-list .terminal-table td { display: block; padding: 0; border: none; width: 100%; min-width: 0; }
+#matrix-container .matrix-static-list .terminal-table td.matrix-row-top { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+#matrix-container .matrix-primary { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 9px; min-width: 0; font-size: 13px; }
+#matrix-container .matrix-code { font-weight: 700; color: var(--accent-color); font-family: var(--mono); }
+#matrix-container .matrix-type { font-weight: 700; font-size: 11.5px; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+#matrix-container .matrix-ext { font-family: var(--mono); font-size: 11px; color: var(--text-2); text-transform: uppercase; background: rgba(255,255,255,.07); padding: 2px 7px; border-radius: 6px; }
+#matrix-container .matrix-res { font-weight: 600; color: var(--text-primary); }
+#matrix-container .matrix-size { font-weight: 700; color: var(--text-1); font-family: var(--mono); font-size: 12px; }
+#matrix-container .matrix-static-list .terminal-table td.matrix-row-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+#matrix-container .matrix-codecs { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 11px; color: var(--text-2); font-family: var(--mono); min-width: 0; word-break: break-word; overflow-wrap: anywhere; }
+#matrix-container .matrix-sep { opacity: .5; }
+#matrix-container .matrix-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+#matrix-container .matrix-actions .terminal-btn-compact { min-height: 32px; padding: 5px 12px; }
+#matrix-container .matrix-static-list .terminal-table td.matrix-row-empty { text-align: center; padding: 22px 12px; font-size: 12px; color: var(--text-dim); }
 
 /* ═══ PROGRESS / CONSOLE ═════════════════════════════════════════════ */
 .status-panel { display: flex; flex-direction: column; gap: 14px; }
@@ -906,7 +926,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
             <button class="terminal-btn-compact matrix-filter-btn" data-matrix-filter="audio">AUDIO</button>
             <button class="terminal-btn-compact matrix-filter-btn" data-matrix-filter="best">BEST</button>
           </div>
-          <div class="table-container">
+          <div class="table-container matrix-static-list">
             <table class="terminal-table">
               <thead><tr><th>CODE</th><th>TYPE</th><th>EXT</th><th>RESOLUTION</th><th>SIZE</th><th>V_CODEC</th><th>A_CODEC</th><th>FPS</th><th>ACTION</th></tr></thead>
               <tbody id="matrix-table-body"></tbody>
@@ -2981,7 +3001,7 @@ function handleDownloadError(msg) {
 // ─── MATRIX VIEW ──────────────────────────────────────────────
 function renderMatrix(formats) {
   if (!formats || formats.length === 0) {
-    matrixTableBody.innerHTML = `<tr><td colspan="9" class="text-center" style="padding:20px;color:var(--alert-color)">No detailed streams found for this media.</td></tr>`;
+    matrixTableBody.innerHTML = `<tr><td colspan="9" class="matrix-row-empty" style="color:var(--alert-color)">No detailed streams found for this media.</td></tr>`;
     return;
   }
   let bestVideo = formats.filter(f => f.vcodec !== 'none').sort((a,b) => (b.height||0) - (a.height||0) || (b.tbr||0) - (a.tbr||0))[0];
@@ -2999,6 +3019,9 @@ function renderMatrix(formats) {
     if (isBestVideo) badgeHTML += `<span class="best-badge">BEST_V</span>`;
     if (isBestAudio) badgeHTML += `<span class="best-badge">BEST_A</span>`;
     const fps = f.fps ? f.fps + "fps" : "—";
+    const typeColor = type==='AUDIO' ? 'var(--warning-color)' : type==='VIDEO' ? '#00bfff' : 'var(--success-color)';
+    const resText = f.resolution || "audio only";
+    const sizeText = formatSizeMB(f.filesize, f.filesize_approx);
 
     let passesFilter = true;
     const q = matrixSearch.value.toLowerCase();
@@ -3011,24 +3034,34 @@ function renderMatrix(formats) {
     if (!passesFilter) return;
 
     combinedRows.push(`
-      <tr class="${isBestVideo || isBestAudio ? 'best-stream-row' : ''}" data-fmt-id="${f.format_id}" style="cursor:pointer" title="Click row for full stream details">
-        <td style="font-weight:bold;color:var(--accent-color)">${f.format_id}</td>
-        <td style="color:${type==='AUDIO'?'var(--warning-color)':type==='VIDEO'?'#00bfff':'var(--success-color)'}">${type} ${badgeHTML}</td>
-        <td>${f.ext}</td>
-        <td>${f.resolution || "audio only"}</td>
-        <td style="font-weight:600;color:var(--text-1)">${formatSizeMB(f.filesize, f.filesize_approx)}</td>
-        <td style="font-size:10px;color:var(--text-dim)">${f.vcodec || "none"}</td>
-        <td style="font-size:10px;color:var(--text-dim)">${f.acodec || "none"}</td>
-        <td>${fps}</td>
-        <td>
-          <button class="terminal-btn-compact" onclick="event.stopPropagation(); downloadFormatInBrowser('${f.format_id}')">GET</button>
-          <button class="terminal-btn-compact" style="border-color:var(--accent-color);color:var(--accent-color)" onclick="event.stopPropagation(); openFormatDetails('${f.format_id}')">DETAILS</button>
+      <tr class="${isBestVideo || isBestAudio ? 'best-stream-row' : ''}" data-fmt-id="${escapeHtml(f.format_id)}" title="Click row for full stream details">
+        <td class="matrix-row-top">
+          <div class="matrix-primary">
+            <span class="matrix-code">${escapeHtml(f.format_id)}</span>
+            <span class="matrix-type" style="color:${typeColor}">${type}${badgeHTML}</span>
+            <span class="matrix-ext">${escapeHtml(f.ext)}</span>
+            <span class="matrix-res">${escapeHtml(resText)}</span>
+          </div>
+          <span class="matrix-size">${escapeHtml(sizeText)}</span>
+        </td>
+        <td class="matrix-row-bottom">
+          <div class="matrix-codecs">
+            <span>V: ${escapeHtml(f.vcodec || "none")}</span>
+            <span class="matrix-sep">&middot;</span>
+            <span>A: ${escapeHtml(f.acodec || "none")}</span>
+            <span class="matrix-sep">&middot;</span>
+            <span>${escapeHtml(fps)}</span>
+          </div>
+          <div class="matrix-actions">
+            <button class="terminal-btn-compact" onclick="event.stopPropagation(); downloadFormatInBrowser('${escapeHtml(f.format_id)}')">GET</button>
+            <button class="terminal-btn-compact" style="border-color:var(--accent-color);color:var(--accent-color)" onclick="event.stopPropagation(); openFormatDetails('${escapeHtml(f.format_id)}')">DETAILS</button>
+          </div>
         </td>
       </tr>
     `);
   });
   matrixSummary.textContent = `${formats.length} streams analysed.`;
-  matrixTableBody.innerHTML = combinedRows.length > 0 ? combinedRows.join("") : `<tr><td colspan="9" class="text-center" style="padding:20px;color:var(--text-dim)">No streams match filter.</td></tr>`;
+  matrixTableBody.innerHTML = combinedRows.length > 0 ? combinedRows.join("") : `<tr><td colspan="9" class="matrix-row-empty">No streams match filter.</td></tr>`;
 }
 matrixTableBody.addEventListener("click", (e) => {
   const row = e.target.closest("[data-fmt-id]");
