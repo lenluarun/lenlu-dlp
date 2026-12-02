@@ -61,7 +61,7 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
 
     // Bundled FFmpeg Engine for Android APK (no separate setup needed)
-    implementation("com.arthenica:ffmpeg-kit-full:6.0-2")
+    implementation("dev.ffmpegkit-maintained:ffmpeg-kit-full:6.0.3")
 
     // HTTP client for GitHub Release auto-updater & stream metadata
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
