@@ -103,7 +103,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install pyinstaller fastapi uvicorn yt-dlp requests
-          tar -czvf LENLU_DLP_v4.5.1_Linux.tar.gz dist/ server.mjs app/ landing/
+          tar -czvf LENLU_DLP_v4.5.1_Linux.tar.gz server.mjs app/ landing/
 
       - name: Upload Linux Asset
         uses: softprops/action-gh-release@v2
