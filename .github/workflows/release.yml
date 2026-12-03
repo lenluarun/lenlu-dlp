@@ -32,7 +32,7 @@ jobs:
           pip install pyinstaller pywebview fastapi uvicorn yt-dlp requests pillow
 
       - name: Install Inno Setup
-        run: choco install innosetup -y
+        run: choco install innosetup ffmpeg -y
 
       - name: Build Executable & Installer
         shell: powershell
