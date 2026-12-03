@@ -4,9 +4,18 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag to publish built assets to
+        required: true
+        type: string
 
 permissions:
   contents: write
+
+env:
+  RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
 
 jobs:
   build-windows:
@@ -43,9 +52,12 @@ jobs:
       - name: Upload Windows Setup Asset
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.RELEASE_TAG }}
           files: |
             installer/LENLU_DLP_Setup_*.exe
             dist/main_app.exe
+          overwrite_files: true
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -65,7 +77,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
+          flutter-version: '3.50.1'
 
       - name: Install Flutter Dependencies
         run: |
@@ -77,12 +89,15 @@ jobs:
 
       - name: Rename & Prepare APK
         run: |
-          cp build/app/outputs/flutter-apk/app-release.apk LENLU_DLP_v4.5.1_Android.apk
+          cp build/app/outputs/flutter-apk/app-release.apk "LENLU_DLP_${RELEASE_TAG#v}_Android.apk"
 
       - name: Upload Android APK Asset
         uses: softprops/action-gh-release@v2
         with:
-          files: LENLU_DLP_v4.5.1_Android.apk
+          tag_name: ${{ env.RELEASE_TAG }}
+          files: LENLU_DLP_*_Android.apk
+          overwrite_files: true
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -102,12 +117,15 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install pyinstaller fastapi uvicorn yt-dlp requests
-          tar -czvf LENLU_DLP_v4.5.1_Linux.tar.gz server.mjs app/ landing/
+          tar -czvf "LENLU_DLP_${RELEASE_TAG#v}_Linux.tar.gz" server.mjs app/ landing/
 
       - name: Upload Linux Asset
         uses: softprops/action-gh-release@v2
         with:
-          files: LENLU_DLP_v4.5.1_Linux.tar.gz
+          tag_name: ${{ env.RELEASE_TAG }}
+          files: LENLU_DLP_*_Linux.tar.gz
+          overwrite_files: true
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -126,7 +144,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: 'stable'
+          flutter-version: '3.50.1'
 
       - name: Install Flutter Dependencies
         run: flutter pub get
@@ -134,11 +152,46 @@ jobs:
       - name: Build macOS Application
         run: |
           flutter build macos --release
-          tar -czvf LENLU_DLP_v4.5.1_macOS.tar.gz build/macos/Build/Products/Release/Runner.app server.mjs app/ landing/
+          tar -czvf "LENLU_DLP_${RELEASE_TAG#v}_macOS.tar.gz" build/macos/Build/Products/Release/Runner.app server.mjs app/ landing/
 
       - name: Upload macOS Asset
         uses: softprops/action-gh-release@v2
         with:
-          files: LENLU_DLP_v4.5.1_macOS.tar.gz
+          tag_name: ${{ env.RELEASE_TAG }}
+          files: LENLU_DLP_*_macOS.tar.gz
+          overwrite_files: true
+          fail_on_unmatched_files: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-ios:
+    name: Build iOS Application (Unsigned)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+
+      - name: Install Flutter Dependencies
+        run: flutter pub get
+
+      - name: Build unsigned iOS application
+        run: |
+          flutter build ios --release --no-codesign
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/ios/iphoneos/Runner.app \
+            "LENLU_DLP_${RELEASE_TAG#v}_iOS_unsigned.zip"
+
+      - name: Upload unsigned iOS asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          files: LENLU_DLP_*_iOS_unsigned.zip
+          overwrite_files: true
+          fail_on_unmatched_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
