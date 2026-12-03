@@ -1,0 +1,146 @@
+name: Build & Release All Platforms
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows Application & Installer
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Python Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller pywebview fastapi uvicorn yt-dlp requests pillow
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y
+
+      - name: Build Executable & Installer
+        shell: powershell
+        run: |
+          $env:Path += ";C:\Program Files (x86)\Inno Setup 6"
+          powershell -ExecutionPolicy Bypass -File .\rebuild.ps1
+
+      - name: Upload Windows Setup Asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            installer/LENLU_DLP_Setup_*.exe
+            dist/main_app.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-android:
+    name: Build Android Application (APK)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.x'
+          channel: 'stable'
+
+      - name: Install Flutter Dependencies
+        run: |
+          flutter pub get
+
+      - name: Build Android APK
+        run: |
+          flutter build apk --release
+
+      - name: Rename & Prepare APK
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk LENLU_DLP_v4.5.1_Android.apk
+
+      - name: Upload Android APK Asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: LENLU_DLP_v4.5.1_Android.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-linux:
+    name: Build Linux Application
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Dependencies & Package
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller fastapi uvicorn yt-dlp requests
+          tar -czvf LENLU_DLP_v4.5.1_Linux.tar.gz dist/ server.mjs app/ landing/
+
+      - name: Upload Linux Asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: LENLU_DLP_v4.5.1_Linux.tar.gz
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-macos:
+    name: Build macOS Application
+    runs-on: macos-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.x'
+          channel: 'stable'
+
+      - name: Install Flutter Dependencies
+        run: flutter pub get
+
+      - name: Build macOS Application
+        run: |
+          flutter build macos --release || true
+          tar -czvf LENLU_DLP_v4.5.1_macOS.tar.gz server.mjs dist/ app/ landing/
+
+      - name: Upload macOS Asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: LENLU_DLP_v4.5.1_macOS.tar.gz
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -5,7 +5,7 @@ $PSScriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Definition
 Set-Location -LiteralPath $PSScriptRoot
 
 # ---- Configuration ----
-$AppVersion = "4.0.0"
+$AppVersion = "4.5.1"
 $env:PYTHONIOENCODING = "utf-8"
 $IsccPath = "C:\Program Files (x86)\Inno Setup 6\iscc.exe"
 $IssFile = Join-Path $PSScriptRoot "installer\setup.iss"

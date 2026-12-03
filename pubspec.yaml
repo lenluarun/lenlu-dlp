@@ -1,0 +1,38 @@
+name: lenlu_dlp
+description: "LENLU DLP - Terminal GUI & Cross-Platform Media Downloader"
+publish_to: 'none'
+
+version: 4.5.1+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  http: ^1.6.0
+  provider: ^6.1.5+1
+  shared_preferences: ^2.5.6
+  google_fonts: ^9.0.0
+  cached_network_image: ^4.1.1
+  video_player: ^2.14.1
+  chewie: ^1.18.1
+  just_audio: ^0.10.6
+  url_launcher: ^6.3.3
+  path_provider: ^2.1.6
+  file_picker: ^13.4.1
+  permission_handler: ^13.0.2
+  share_plus: ^13.3.1
+  intl: ^0.20.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - public/assets/aistudio/
