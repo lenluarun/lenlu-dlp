@@ -157,25 +157,6 @@ class LenluThemePalette {
   ThemeData toMaterialTheme() {
     final base = ThemeData.dark(useMaterial3: true);
     final TextTheme baseTextTheme = base.textTheme;
-    TextStyle? dmSans(TextStyle? style) =>
-        style == null ? null : GoogleFonts.dmSans(textStyle: style);
-    final textTheme = baseTextTheme.copyWith(
-      displayLarge: dmSans(baseTextTheme.displayLarge),
-      displayMedium: dmSans(baseTextTheme.displayMedium),
-      displaySmall: dmSans(baseTextTheme.displaySmall),
-      headlineLarge: dmSans(baseTextTheme.headlineLarge),
-      headlineMedium: dmSans(baseTextTheme.headlineMedium),
-      headlineSmall: dmSans(baseTextTheme.headlineSmall),
-      titleLarge: dmSans(baseTextTheme.titleLarge),
-      titleMedium: dmSans(baseTextTheme.titleMedium),
-      titleSmall: dmSans(baseTextTheme.titleSmall),
-      bodyLarge: dmSans(baseTextTheme.bodyLarge),
-      bodyMedium: dmSans(baseTextTheme.bodyMedium),
-      bodySmall: dmSans(baseTextTheme.bodySmall),
-      labelLarge: dmSans(baseTextTheme.labelLarge),
-      labelMedium: dmSans(baseTextTheme.labelMedium),
-      labelSmall: dmSans(baseTextTheme.labelSmall),
-    );
     return base.copyWith(
       scaffoldBackgroundColor: sceneBaseTop,
       colorScheme: ColorScheme.dark(
@@ -186,7 +167,8 @@ class LenluThemePalette {
         onPrimary: accentInk,
         onSurface: text,
       ),
-      textTheme: textTheme.apply(
+      textTheme: baseTextTheme.apply(
+        fontFamily: GoogleFonts.dmSans().fontFamily,
         bodyColor: text,
         displayColor: text,
       ),
