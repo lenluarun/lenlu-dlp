@@ -65,7 +65,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.x'
+          flutter-version: '3.47.x'
           channel: 'stable'
 
       - name: Install Flutter Dependencies
@@ -127,7 +127,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.24.x'
+          flutter-version: '3.47.x'
           channel: 'stable'
 
       - name: Install Flutter Dependencies
@@ -135,8 +135,8 @@ jobs:
 
       - name: Build macOS Application
         run: |
-          flutter build macos --release || true
-          tar -czvf LENLU_DLP_v4.5.1_macOS.tar.gz server.mjs dist/ app/ landing/
+          flutter build macos --release
+          tar -czvf LENLU_DLP_v4.5.1_macOS.tar.gz build/macos/Build/Products/Release/Runner.app server.mjs app/ landing/
 
       - name: Upload macOS Asset
         uses: softprops/action-gh-release@v2
