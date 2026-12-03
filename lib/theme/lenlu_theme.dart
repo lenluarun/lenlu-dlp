@@ -156,6 +156,7 @@ class LenluThemePalette {
 
   ThemeData toMaterialTheme() {
     final base = ThemeData.dark(useMaterial3: true);
+    final TextTheme baseTextTheme = base.textTheme;
     return base.copyWith(
       scaffoldBackgroundColor: sceneBaseTop,
       colorScheme: ColorScheme.dark(
@@ -166,7 +167,7 @@ class LenluThemePalette {
         onPrimary: accentInk,
         onSurface: text,
       ),
-      textTheme: GoogleFonts.dmSansTextTheme(base.textTheme).apply(
+      textTheme: GoogleFonts.dmSansTextTheme(baseTextTheme).apply(
         bodyColor: text,
         displayColor: text,
       ),

@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "lenlu.me.lenlu_dlp"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
