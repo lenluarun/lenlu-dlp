@@ -167,7 +167,8 @@ class LenluThemePalette {
         onPrimary: accentInk,
         onSurface: text,
       ),
-      textTheme: GoogleFonts.dmSansTextTheme(baseTextTheme).apply(
+      textTheme: baseTextTheme.apply(
+        fontFamily: GoogleFonts.dmSans().fontFamily,
         bodyColor: text,
         displayColor: text,
       ),
