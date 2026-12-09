@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LENLU DLP — Media Terminal</title>
-<link rel="icon" type="image/png" href="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_1a2c36c3.png">
+<link rel="icon" type="image/png" href="/assets/lenlu-groups.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -142,7 +142,7 @@ select option { background: #141624; color: #fff; }
   cursor: pointer; flex-shrink: 0; transition: var(--tr); color: #fff;
 }
 .brand-slider-btn:hover { border-color: var(--accent-hi, var(--accent)); background: rgba(24,26,38,.95); }
-.brand-icon-img { width: 30px; height: 30px; border-radius: 9px; object-fit: cover; display: block; flex-shrink: 0; }
+.brand-icon-img { width: 30px; height: 30px; border-radius: 9px; object-fit: contain; display: block; flex-shrink: 0; }
 .brand-wordmark-img { height: 22px; width: auto; object-fit: contain; display: block; border-radius: 4px; }
 .search-box { display: flex; align-items: center; gap: 8px; width: 210px; flex-shrink: 0; height: 38px; padding: 0 13px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid var(--line-soft); }
 .search-box svg { width: 15px; height: 15px; fill: none; stroke: var(--text-3); stroke-width: 2; stroke-linecap: round; }
@@ -680,7 +680,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
 <aside class="mobile-slider-drawer" id="mobile-slider-drawer" aria-hidden="true">
   <div class="drawer-brand-row">
     <div style="display:flex;align-items:center;gap:10px">
-      <img src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_1a2c36c3.png" alt="LENLU Icon" style="width:34px;height:34px;border-radius:10px" referrerpolicy="no-referrer">
+      <img src="/assets/lenlu-groups.svg" alt="Lenlu Groups" style="width:34px;height:34px;border-radius:10px" referrerpolicy="no-referrer">
       <img src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50__1__dc762c47.png" alt="LENLU DLP" referrerpolicy="no-referrer">
     </div>
     <button type="button" class="terminal-btn-compact" id="btn-close-mobile-drawer">CLOSE</button>
@@ -707,7 +707,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
   <header class="terminal-header">
     <div class="top-row">
       <button type="button" class="brand-slider-btn" id="header-logo-slider-btn" title="Open navigation slider" aria-label="Toggle navigation slider">
-        <img class="brand-icon-img" src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_1a2c36c3.png" alt="LENLU Icon" referrerpolicy="no-referrer">
+        <img class="brand-icon-img" src="/assets/lenlu-groups.svg" alt="Lenlu Groups" referrerpolicy="no-referrer">
         <img class="brand-wordmark-img" src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50__1__dc762c47.png" alt="LENLU DLP" referrerpolicy="no-referrer">
       </button>
       <label class="search-box" title="Paste a URL or type a search and press Enter">
@@ -786,7 +786,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
               </div>
             </div>
           </div>
-          <div class="hero-art"><div class="book"><div class="book-title">LENLU<br>DLP</div><div class="book-ring"><img src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_1a2c36c3.png" alt="LENLU Icon" referrerpolicy="no-referrer"></div><div class="book-sub">MEDIA TERMINAL</div></div></div>
+          <div class="hero-art"><div class="book"><div class="book-title">LENLU<br>DLP</div><div class="book-ring"><img src="/assets/lenlu-groups.svg" alt="Lenlu Groups" referrerpolicy="no-referrer"></div><div class="book-sub">MEDIA TERMINAL</div></div></div>
           <div class="hero-arrows">
             <button class="hero-arrow" type="button" id="hero-prev" aria-label="Previous tip"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
             <button class="hero-arrow" type="button" id="hero-next" aria-label="Next tip"><svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
@@ -831,7 +831,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
         <div class="inline-local-player hidden" id="download-inline-player">
           <div class="inline-player-head">
             <div class="inline-player-meta">
-              <img class="inline-player-thumb" id="inline-player-thumb" src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_1a2c36c3.png" alt="Media cover" referrerpolicy="no-referrer">
+              <img class="inline-player-thumb" id="inline-player-thumb" src="/assets/lenlu-groups.svg" alt="Media cover" referrerpolicy="no-referrer">
               <div style="min-width:0;flex:1">
                 <div class="inline-player-title truncate" id="inline-player-title">Ready to play</div>
                 <div class="inline-player-sub" id="inline-player-sub">LOCAL MEDIA PLAYER</div>
@@ -3164,7 +3164,7 @@ function renderDownloadLocalFiles(files) {
     } else if (isVideo) {
       thumbMarkup = `<div class="local-media-thumb"><video src="${mediaUrl}#t=0.5" muted preload="metadata" playsinline></video></div>`;
     } else {
-      thumbMarkup = `<div class="local-media-thumb is-audio"><div class="local-audio-disc"><img src="/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_1a2c36c3.png" alt="Audio cover" referrerpolicy="no-referrer"></div></div>`;
+      thumbMarkup = `<div class="local-media-thumb is-audio"><div class="local-audio-disc"><img src="/assets/lenlu-groups.svg" alt="Audio cover" referrerpolicy="no-referrer"></div></div>`;
     }
 
     return `
@@ -3210,7 +3210,7 @@ function playInlineLocalFile(fileObj) {
   activeInlineFileUrl = url;
 
   if (thumbImg) {
-    thumbImg.src = fileObj.thumbnail || "/assets/aistudio/Untitled_-_December_01__2026_at_19.17.50_1a2c36c3.png";
+    thumbImg.src = fileObj.thumbnail || "/assets/lenlu-groups.svg";
   }
   if (titleEl) titleEl.textContent = cleanMediaTitle(fileObj.name);
   if (subEl) subEl.textContent = `${audioOnly ? "AUDIO" : "VIDEO"} · ${formatBytes(fileObj.size)} · ${fileObj.name}`;

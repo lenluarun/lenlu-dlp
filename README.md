@@ -1,5 +1,7 @@
 # LENLU DLP
 
+<p align="center"><img src="landing/brand/lenlu-groups.svg" width="92" height="106" alt="Lenlu Groups"></p>
+
 LENLU DLP is a local-first media downloader with a desktop wrapper, a FastAPI backend, and a responsive browser interface powered by yt-dlp.
 
 **Current version: 4.0.0**
