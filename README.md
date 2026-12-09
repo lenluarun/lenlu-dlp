@@ -1,7 +1,5 @@
 # LENLU DLP
 
-<p align="center"><img src="landing/brand/lenlu-groups.svg" width="92" height="106" alt="Lenlu Groups"></p>
-
 LENLU DLP is a local-first media downloader with a desktop wrapper, a FastAPI backend, and a responsive browser interface powered by yt-dlp.
 
 **Current version: 4.0.0**
@@ -89,3 +87,7 @@ The static landing page is in `landing/`. For Cloudflare Pages, use `landing` as
 ## License
 
 Distributed under the MIT License.
+
+---
+
+<p><img src="landing/brand/lenlu-groups.svg" width="25" height="29" alt="" valign="middle"> <a href="https://lenlu-groups-digital-products.lenlu-arun-9783.chatgpt.site/projects/lenlu-dlp/">A digital product by Lenlu Groups</a></p>
