@@ -1,0 +1,101 @@
+name: Attach Windows binaries to 4.1.3
+
+on:
+  push:
+    branches:
+      - codex/package-release-4.1.3
+    paths:
+      - .github/workflows/package-release-4.1.3.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bd1e86844a61545bd2502f38de29ac9b29e8da48
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install packaging tools
+        shell: pwsh
+        run: |
+          python -m pip install pyinstaller pywebview
+          if ($LASTEXITCODE -ne 0) { throw 'Python dependency installation failed' }
+          if (-not (Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe')) {
+            choco install innosetup --version=6.4.3 --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
+          }
+          choco install ffmpeg --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw 'FFmpeg installation failed' }
+      - name: Build Windows installer and portable ZIP
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ffmpegTools = Join-Path $env:ChocolateyInstall 'lib\ffmpeg\tools'
+          $ffmpeg = Get-ChildItem -Path $ffmpegTools -Filter ffmpeg.exe -File -Recurse | Select-Object -First 1
+          if (-not $ffmpeg) { throw 'Could not locate the actual FFmpeg executable' }
+          $env:PATH = "$($ffmpeg.DirectoryName);$env:PATH"
+          & .\rebuild.ps1
+          if (-not (Test-Path 'installer\LENLU_DLP_Setup_4.1.3.exe')) { throw 'Installer was not produced' }
+
+          & .\dist\bin\yt-dlp.exe --version
+          if ($LASTEXITCODE -ne 0) { throw 'Bundled yt-dlp did not run' }
+          & .\dist\bin\ffmpeg.exe -version
+          if ($LASTEXITCODE -ne 0) { throw 'Bundled FFmpeg did not run' }
+
+          $env:PORT = '18413'
+          $server = Start-Process -FilePath .\dist\bin\node.exe -ArgumentList (Join-Path $PWD 'dist\server.mjs') -PassThru
+          try {
+            $version = $null
+            for ($attempt = 0; $attempt -lt 15; $attempt++) {
+              try {
+                $version = Invoke-RestMethod 'http://127.0.0.1:18413/api/version' -TimeoutSec 2
+                break
+              } catch {
+                Start-Sleep -Seconds 1
+              }
+            }
+            if ($version.version -ne '4.1.3') { throw 'Bundled server did not report version 4.1.3' }
+            $page = Invoke-WebRequest 'http://127.0.0.1:18413/app' -UseBasicParsing
+            if ($page.Content -notmatch 'LENLU DLP v4\.1\.3') { throw 'Bundled frontend did not load' }
+          } finally {
+            Stop-Process -Id $server.Id -ErrorAction SilentlyContinue
+          }
+
+          Compress-Archive -Path dist\* -DestinationPath LENLU_DLP_4.1.3_Windows_x64_Portable.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64-binaries
+          path: |
+            installer/LENLU_DLP_Setup_4.1.3.exe
+            LENLU_DLP_4.1.3_Windows_x64_Portable.zip
+          if-no-files-found: error
+          compression-level: 0
+  attach:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64-binaries
+          path: release-assets
+      - name: Attach binaries to the existing release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/4.1.3" --jq '.object.sha')" = "bd1e86844a61545bd2502f38de29ac9b29e8da48"
+          test "$(gh release view 4.1.3 --json isDraft --jq '.isDraft')" = "false"
+          mapfile -t assets < <(find release-assets -type f -name 'LENLU_DLP_*' | sort)
+          test "${#assets[@]}" = 2
+          gh release upload 4.1.3 "${assets[@]}"
