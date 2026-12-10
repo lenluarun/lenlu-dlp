@@ -1,8 +1,8 @@
 # LENLU DLP
 
-LENLU DLP is a local-first media downloader with a desktop wrapper, a FastAPI backend, and a responsive browser interface powered by yt-dlp.
+LENLU DLP is a local-first media downloader with a desktop wrapper, a Node.js backend, and a responsive browser interface powered by yt-dlp.
 
-**Current version: 4.0.0**
+**Current version: 4.1.3**
 
 ## What It Does
 
@@ -27,26 +27,23 @@ FFmpeg is required for stream merging and audio conversion. Install it separatel
 
 ## Run From Source
 
-```powershell
+Install Node.js 22 or later and a current [yt-dlp release](https://github.com/yt-dlp/yt-dlp/releases/latest). Put `yt-dlp` on `PATH`, place it in the project's `bin/` folder, or set `YTDLP_PATH` to its executable. If you install yt-dlp with pip, use `python -m pip install -U "yt-dlp[default]"` to include its YouTube JavaScript components. FFmpeg on `PATH` is needed for merging and conversion.
+
+```sh
 git clone https://github.com/lenluarun/lenlu-dlp.git
 cd lenlu-dlp
-python -m pip install -r requirements.txt
-python app/backend/main_app.py
+node server.mjs
 ```
 
-For desktop/GUI mode:
+Open [http://127.0.0.1:3000/app](http://127.0.0.1:3000/app), paste a supported media URL or a search query, and select **FETCH_INFO**. The browser uses the Node server on the same address to fetch metadata and available streams. A regular GitHub repository link does not identify a media item.
 
-```powershell
-python app/backend/run_gui.py
-```
-
-Then open `http://127.0.0.1:8000/app` in your browser, or let the app open it automatically.
+`npm start` runs the same server. `npm run build` checks the Node entry point. The browser interface is served directly from the repository. Set the `PORT` environment variable to change the port.
 
 ## Configuration
 
 Settings include the download directory, default format, speed limit, proxy, cookies file, theme, automatic browser opening, and optional deployed frontend URL.
 
-Source development stores settings in `app/gui/settings.json`. Packaged Windows builds use `%APPDATA%\LENLU DLP\settings.json` so preferences remain writable after installation.
+The Node server reads settings from `app/gui/settings.json`. For a separately hosted frontend, set `deployed_frontend_url` to its full HTTPS URL in that file before connecting it to the local server.
 
 ## Build
 
@@ -71,6 +68,12 @@ Windows shows `Unknown publisher` until the executable and installer are signed 
 The static landing page is in `landing/`. For Cloudflare Pages, use `landing` as the root directory, leave the build command empty, and set `.` as the output directory. Store installer binaries in GitHub Releases or Cloudflare R2. See [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
 
 ## Changelog
+
+### v4.1.3
+
+- Serve the web app and media metadata API from the same Node.js server.
+- Display the streams returned by yt-dlp and report unsupported links, missing executables, and timeouts in the UI.
+- Default to a local download directory and require an explicitly configured origin for a separately hosted frontend.
 
 ### v1.1.5
 - Fixed process termination on download cancel.

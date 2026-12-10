@@ -696,7 +696,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
     <button type="button" class="nav-btn drawer-nav-item" data-tab="tab-settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span><b>Settings &amp; Updates</b><small>Paths, theme &amp; version</small></span></button>
   </div>
   <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--line-soft);font-size:11px;color:var(--text-3);display:flex;justify-content:space-between;align-items:center">
-    <span id="drawer-version-label">LENLU DLP v4.0.0</span>
+    <span id="drawer-version-label">LENLU DLP v4.1.3</span>
     <button type="button" class="terminal-btn-compact" onclick="toggleMobileDrawer(false); document.getElementById('wallpaper-modal').classList.remove('hidden');">Wallpaper</button>
   </div>
 </aside>
@@ -758,7 +758,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
       </div>
 
       <div class="sidebar-footer">
-        <span id="sidebar-version-label">LENLU DLP v4.0.0</span> · MIT License<br>
+        <span id="sidebar-version-label">LENLU DLP v4.1.3</span> · MIT License<br>
         <a href="https://github.com/lenluarun/lenlu-dlp" target="_blank" rel="noopener">github.com/lenluarun</a><br>
         By <a href="https://instagram.com/lenlu_arun" target="_blank" rel="noopener">@lenlu_arun</a>
       </div>
@@ -911,7 +911,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
         <h2 class="panel-title"><span class="panel-icon">⊞</span> Stream Format Matrix</h2>
         <div class="info-note hidden" id="matrix-serverless-note">
           <p style="margin-bottom:8px;font-weight:bold;color:var(--accent-color)">[!] MATRIX MODULE DEACTIVATED</p>
-          <p style="font-size:11px;color:var(--text-dim)">Detailed stream format inspection requires the local Python server. Run <code>py run_gui.py</code> and switch to LOCAL SERVER mode.</p>
+          <p style="font-size:11px;color:var(--text-dim)">Detailed stream format inspection requires the local server. Run <code>node server.mjs</code> and switch to LOCAL SERVER mode.</p>
         </div>
         <div class="info-note" id="matrix-note">Fetch video metadata on the Download tab first to generate stream options.</div>
         <div class="hidden" id="matrix-container">
@@ -975,7 +975,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
         <div class="setup-chip" id="library-folder-indicator">ACTIVE_FOLDER: Loading...</div>
         <div class="info-note hidden" id="library-serverless-note">
           <p style="margin-bottom:8px;font-weight:bold;color:var(--accent-color)">[!] LIBRARY STORAGE OFFLINE</p>
-          <p style="font-size:11px;color:var(--text-dim)">Library access requires the local server mode. Run <code>py run_gui.py</code>.</p>
+          <p style="font-size:11px;color:var(--text-dim)">Library access requires the local server mode. Run <code>node server.mjs</code>.</p>
         </div>
         <div id="library-local-container">
           <div class="library-player-wrapper card-border hidden" id="player-container">
@@ -1206,7 +1206,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
           <div class="card-header">⚡ APPLICATION_UPDATE_MANAGER</div>
           <div class="grid-2">
             <div>
-              <div class="form-group"><label>CURRENT_VERSION</label><div class="setup-chip" id="update-current-version" style="margin:0">v4.0.0 (INSTALLED)</div></div>
+              <div class="form-group"><label>CURRENT_VERSION</label><div class="setup-chip" id="update-current-version" style="margin:0">v4.1.3 (INSTALLED)</div></div>
               <div class="form-group"><label>LATEST_RELEASE</label><div class="setup-chip" id="update-latest-version" style="margin:0">CLICK CHECK_FOR_UPDATES</div></div>
             </div>
             <div>
@@ -1240,7 +1240,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
           <div class="setup-grid">
             <div class="setup-card">
               <h4>WINDOWS</h4>
-              <ul><li>Open PowerShell in folder.</li><li>Run <code>py run_gui.py</code></li></ul>
+              <ul><li>Open PowerShell in folder.</li><li>Run <code>node server.mjs</code></li></ul>
               <div class="command-actions action-buttons"><button class="terminal-btn-compact" data-copy-command="py run_gui.py">COPY_CMD</button></div>
             </div>
             <div class="setup-card">
@@ -1341,16 +1341,16 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
   <div class="modal-window large">
     <div class="modal-header"><span class="text-glow">[+] LOCAL_SERVER_CONNECTION</span></div>
     <div class="modal-body">
-      <p class="modal-desc">Local server not connected. Enter your local server link below and click CONNECT_NOW to link the app to your running Python backend.</p>
+      <p class="modal-desc">Local server not connected. Enter your local server link below and click CONNECT_NOW to link the app to your local Node.js server.</p>
       <div class="form-group">
         <label for="local-server-url">LOCAL_SERVER_URL</label>
-        <input type="text" id="local-server-url" placeholder="http://127.0.0.1:8000">
-        <small class="form-help">Should point to the FastAPI server exposing /api routes.</small>
+        <input type="text" id="local-server-url" placeholder="http://127.0.0.1:3000">
+        <small class="form-help">Start the server with node server.mjs.</small>
       </div>
       <div style="margin:14px 0;border-top:1px dashed var(--border-color);padding-top:14px">
         <div class="setup-chip">LOCAL_SERVER_MANUAL_STEPS</div>
         <div class="setup-grid">
-          <div class="setup-card"><h4>WINDOWS</h4><ul><li>Run <code>py run_gui.py</code></li></ul></div>
+          <div class="setup-card"><h4>WINDOWS</h4><ul><li>Run <code>node server.mjs</code></li></ul></div>
           <div class="setup-card"><h4>macOS/LINUX</h4><ul><li>Run <code>python3 run_gui.py</code></li></ul></div>
         </div>
       </div>
@@ -2386,13 +2386,9 @@ function executeCustomShellCommand() {
 
 // ─── API CONNECTIVITY ─────────────────────────────────────────
 function autoDetectMode() {
-  const currentHost = window.location.hostname;
-  const currentPort = window.location.port;
-  const isFileSchema = window.location.protocol === "file:";
-  const inferredApiBase = isFileSchema
-    ? "http://127.0.0.1:8000"
-    : (window.location.origin || `http://${currentHost}:${currentPort || 8000}`);
-  localServerUrlInput.value = inferredApiBase;
+  localServerUrlInput.value = window.location.protocol === "file:"
+    ? "http://127.0.0.1:3000"
+    : window.location.origin;
   activeMode = "local";
   modeSelector.value = "local";
   setAppMode("local");
@@ -2401,7 +2397,7 @@ function autoDetectMode() {
 function setAppMode(mode) {
   document.querySelectorAll("#btn-download-selected, #btn-download-quick").forEach(btn => {
     btn.textContent = btn.id === "btn-download-selected" ? "EXECUTE_DOWNLOAD" : "START_QUICK_DOWNLOAD";
-    btn.title = "Downloads directly to your disk via local Python server.";
+    btn.title = "Downloads directly to your disk via local server.";
   });
   btnDownloadBrowser.classList.remove("hidden");
   btnShowMatrix.classList.remove("hidden");
@@ -2437,7 +2433,7 @@ function compareSemver(a, b) {
   return 0;
 }
 function syncInstalledVersionUI(installedVer, latestVer = null) {
-  const cleanInstalled = normalizeVer(installedVer) || "4.0.0";
+  const cleanInstalled = normalizeVer(installedVer) || "4.1.3";
   const cleanLatest = latestVer ? normalizeVer(latestVer) : null;
   const curChip = document.getElementById("update-current-version");
   const latestChip = document.getElementById("update-latest-version");
@@ -2460,7 +2456,7 @@ async function checkForUpdates() {
     const release = await response.json();
     latestUpdateInfo = release;
 
-    const installedVer = normalizeVer(release.installed_version || release.current_version || currentSettings?.installed_version || "4.0.0");
+    const installedVer = normalizeVer(release.installed_version || release.current_version || currentSettings?.installed_version || "4.1.3");
     const latestVer = normalizeVer(release.latest_version || installedVer);
     syncInstalledVersionUI(installedVer, latestVer);
 
@@ -2518,6 +2514,9 @@ function connectLocalServer(forceShowModal = false) {
   localConnectPromise = fetch(apiBaseUrl + "/api/settings", { method: 'GET', headers: { 'Accept': 'application/json' } })
     .then(async (response) => {
       if (!response.ok) throw new Error("Server responded with error: " + response.status);
+      if (!response.headers.get("content-type")?.includes("application/json")) {
+        throw new Error("Open the app from the URL printed by node server.mjs.");
+      }
       const data = await response.json();
       currentSettings = data;
       if (data.installed_version) syncInstalledVersionUI(data.installed_version);
@@ -2543,7 +2542,7 @@ function connectLocalServer(forceShowModal = false) {
         connectionStatusText.style.color = "var(--alert-color)";
       } else {
         openConnectionModal();
-        connectionStatusText.textContent = `AUTO-CONNECT FAILED. Is the python server running on ${apiBaseUrl}?`;
+        connectionStatusText.textContent = `AUTO-CONNECT FAILED. Run node server.mjs and open ${apiBaseUrl}/app.`;
         connectionStatusText.className = "connection-status perm-msg text-glow";
         connectionStatusText.style.color = "var(--alert-color)";
       }
@@ -2597,7 +2596,7 @@ async function checkSystemPermissions() {
     { name: "SECURE_CONTEXT", status: window.isSecureContext ? "ok" : "fail", msg: window.isSecureContext ? "Running in secure context." : "Features like clipboard require HTTPS/localhost." },
     { name: "CLIPBOARD_READ", status: hasClipRead ? "ok" : "warn", msg: hasClipRead ? "Clipboard read is available." : "Clipboard permission is optional; Ctrl+V still works." },
     { name: "CLIPBOARD_WRITE", status: hasClipWrite ? "ok" : "warn", msg: hasClipWrite ? "Clipboard copy is available." : "Fallback copy is enabled when permission is unavailable." },
-    { name: "BACKEND_MODE", status: "ok", msg: "Full featured disk access via local Python server." }
+    { name: "BACKEND_MODE", status: "ok", msg: "Full featured disk access via local server." }
   ];
   renderPermissions(permData);
 }
@@ -2661,8 +2660,12 @@ dlExtractAudio.addEventListener("change", extractAudioToggled);
 
 // ─── CORE FUNCTIONALITY ───────────────────────────────────────
 async function fetchVideoMetadata() {
+  if (btnFetch.disabled) return;
   const url = videoUrlInput.value.trim();
   if (!url) { showMessageModal("INPUT_ERROR", "Provide a media URL or search query.", "warn"); videoUrlInput.focus(); return; }
+  const heroEl = document.querySelector(".hero");
+  heroEl.classList.remove("has-thumbnail");
+  heroEl.style.removeProperty("background-image");
   metadataCard.classList.add("hidden");
   matrixContainer.classList.add("hidden");
   matrixNote.classList.remove("hidden");
@@ -2673,6 +2676,9 @@ async function fetchVideoMetadata() {
 
   try {
     const response = await apiFetch("/api/info", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: url }) });
+    if (!response.headers.get("content-type")?.includes("application/json")) {
+      throw new Error("Open the app from the URL printed by node server.mjs.");
+    }
     if (!response.ok) throw new Error(await getResponseError(response, "Failed to fetch metadata."));
     const data = await response.json();
     currentMetadata = data;
@@ -2689,8 +2695,7 @@ async function fetchVideoMetadata() {
     matrixNote.classList.add("hidden");
     
     // Quick Download background shows video thumbnail with lighter overlay opacity
-    const heroEl = document.querySelector(".hero");
-    if (heroEl && data.thumbnail) {
+    if (data.thumbnail) {
       heroEl.classList.add("has-thumbnail");
       heroEl.style.backgroundImage = `url('${data.thumbnail}')`;
     }
@@ -2708,7 +2713,7 @@ async function fetchVideoMetadata() {
 function populateFormatSelect(formats) {
   metaFormatSelect.innerHTML = "";
   if (!formats || formats.length === 0) { metaFormatSelect.innerHTML = "<option>No detailed formats available</option>"; return; }
-  metaFormatSelect.innerHTML = `<option value="bestvideo+bestaudio/best">🔥 BEST QUALITY (Combined)</option><option value="best">🌟 BEST QUALITY (Single File)</option><option value="bestaudio/best">🎧 BEST AUDIO ONLY</option>`;
+  metaFormatSelect.innerHTML = `<option value="bestvideo+bestaudio/best">🔥 BEST QUALITY (Combined)</option><option value="best">🌟 BEST QUALITY (Single File)</option><option value="bestaudio/best">🎧 BEST AUDIO ONLY</option><optgroup label="Audio conversion"><option value="mp3-320">MP3</option><option value="m4a">M4A</option><option value="flac">FLAC</option></optgroup>`;
   const relevantFormats = formats.filter(f => f.resolution !== "audio only" && f.vcodec !== "none" && f.acodec !== "none").slice(0, 5);
   if (relevantFormats.length > 0) {
     const group = document.createElement("optgroup");
@@ -3054,8 +3059,8 @@ function renderMatrix(formats) {
             <span>${escapeHtml(fps)}</span>
           </div>
           <div class="matrix-actions">
-            <button class="terminal-btn-compact" onclick="event.stopPropagation(); downloadFormatInBrowser('${escapeHtml(f.format_id)}')">GET</button>
-            <button class="terminal-btn-compact" style="border-color:var(--accent-color);color:var(--accent-color)" onclick="event.stopPropagation(); openFormatDetails('${escapeHtml(f.format_id)}')">DETAILS</button>
+            <button class="terminal-btn-compact" data-format-action="download">GET</button>
+            <button class="terminal-btn-compact" style="border-color:var(--accent-color);color:var(--accent-color)" data-format-action="details">DETAILS</button>
           </div>
         </td>
       </tr>
@@ -3066,7 +3071,10 @@ function renderMatrix(formats) {
 }
 matrixTableBody.addEventListener("click", (e) => {
   const row = e.target.closest("[data-fmt-id]");
-  if (row && !e.target.closest("button")) openFormatDetails(row.dataset.fmtId);
+  if (!row) return;
+  const action = e.target.closest("button")?.dataset.formatAction;
+  if (action === "download") downloadFormatInBrowser(row.dataset.fmtId);
+  else openFormatDetails(row.dataset.fmtId);
 });
 
 function openFormatDetails(fmtId) {
@@ -3613,7 +3621,7 @@ async function checkAppUpdates() {
     const data = await res.json();
     latestUpdateInfo = data;
 
-    const installedVer = normalizeVer(data.installed_version || data.current_version || currentSettings?.installed_version || "4.0.0");
+    const installedVer = normalizeVer(data.installed_version || data.current_version || currentSettings?.installed_version || "4.1.3");
     const latestVer = normalizeVer(data.latest_version || installedVer);
     syncInstalledVersionUI(installedVer, latestVer);
 
@@ -3654,7 +3662,7 @@ async function downloadAppUpdate(autoInstall = true) {
   const customUrlInput = document.getElementById("update-custom-url");
   const customUrl = customUrlInput ? customUrlInput.value.trim() : "";
   const downloadUrl = customUrl || (latestUpdateInfo && latestUpdateInfo.download_url) || "";
-  const installedCur = normalizeVer((latestUpdateInfo && (latestUpdateInfo.installed_version || latestUpdateInfo.current_version)) || currentSettings?.installed_version || "4.0.0");
+  const installedCur = normalizeVer((latestUpdateInfo && (latestUpdateInfo.installed_version || latestUpdateInfo.current_version)) || currentSettings?.installed_version || "4.1.3");
   const candidateVer = normalizeVer(latestUpdateInfo && latestUpdateInfo.latest_version);
   const targetVer = (candidateVer && compareSemver(candidateVer, installedCur) > 0) ? candidateVer : installedCur;
   const btnRun = document.getElementById("btn-run-installer");
@@ -3720,7 +3728,7 @@ async function downloadAppUpdate(autoInstall = true) {
 async function runAppInstaller() {
   try {
     showToast("Upgrading installed version...", "info");
-    const installedCur = normalizeVer((latestUpdateInfo && (latestUpdateInfo.installed_version || latestUpdateInfo.current_version)) || currentSettings?.installed_version || "4.0.0");
+    const installedCur = normalizeVer((latestUpdateInfo && (latestUpdateInfo.installed_version || latestUpdateInfo.current_version)) || currentSettings?.installed_version || "4.1.3");
     const candidateVer = normalizeVer(latestUpdateInfo && latestUpdateInfo.latest_version);
     const targetVer = (candidateVer && compareSemver(candidateVer, installedCur) > 0) ? candidateVer : installedCur;
     const res = await apiFetch("/api/app-update/install", {

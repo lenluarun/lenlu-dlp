@@ -11,8 +11,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
-const HOST = '0.0.0.0';
-const APP_VERSION = '4.0.0';
+const HOST = '127.0.0.1';
+const APP_VERSION = '4.1.3';
 const UPDATE_URL = 'https://github.com/lenluarun/lenlu-dlp/releases/latest';
 
 const GUI_DIR = path.join(__dirname, 'app', 'gui');
@@ -46,6 +46,7 @@ function compareSemver(a, b) {
 }
 
 const BIN_DIR = path.join(__dirname, 'bin');
+const YTDLP_INSTALL_HINT = 'Install a current yt-dlp on PATH or set YTDLP_PATH to its executable, then restart the server.';
 
 function findTool(name) {
   const exe = process.platform === 'win32' && !name.endsWith('.exe') ? `${name}.exe` : name;
@@ -54,11 +55,19 @@ function findTool(name) {
   return exe;
 }
 
+function findYtdlp() {
+  const override = process.env.YTDLP_PATH?.trim();
+  return override ? path.resolve(override) : findTool('yt-dlp');
+}
+
 function resolveDownloadsDir(dir) {
   if (!dir || typeof dir !== 'string') return DOWNLOADS_DIR;
   const trimmed = dir.trim();
   if (!trimmed) return DOWNLOADS_DIR;
-  if (process.platform === 'win32' && trimmed.startsWith('/app/')) {
+  if (
+    (process.platform === 'win32' && trimmed.startsWith('/app/')) ||
+    (process.platform !== 'win32' && path.win32.isAbsolute(trimmed) && !path.isAbsolute(trimmed))
+  ) {
     return DOWNLOADS_DIR;
   }
   const resolved = path.isAbsolute(trimmed) ? trimmed : path.resolve(__dirname, trimmed);
@@ -264,28 +273,23 @@ function broadcastProgress(progressData) {
   }
 }
 
-function extractYouTubeId(url) {
-  try {
-    const u = new URL(url);
-    if (u.hostname.includes('youtu.be')) {
-      return u.pathname.replace(/^\//, '').split('/')[0] || null;
-    }
-    if (u.hostname.includes('youtube.com')) {
-      if (u.searchParams.get('v')) return u.searchParams.get('v');
-      const parts = u.pathname.split('/').filter(Boolean);
-      const idx = parts.findIndex((p) => p === 'shorts' || p === 'embed' || p === 'live');
-      if (idx !== -1 && parts[idx + 1]) return parts[idx + 1];
-    }
-  } catch {}
-  return null;
+function mediaTarget(input) {
+  if (/^https?:\/\//i.test(input)) {
+    const url = new URL(input);
+    if (url.username || url.password) throw new Error('Use a media URL without embedded credentials.');
+    return url.href;
+  }
+  if (/^(?:(?:www|m|music)\.)?(?:youtube\.com|youtu\.be)\//i.test(input)) {
+    return mediaTarget(`https://${input}`);
+  }
+  if (/^[a-z][a-z\d+.-]*:\/\//i.test(input) || /^https?:/i.test(input)) {
+    throw new Error('Enter a valid HTTP or HTTPS media URL, or a search query.');
+  }
+  return `ytsearch1:${input}`;
 }
 
 function buildYtdlpBaseArgs(settings) {
-  const args = [];
-  const nodeBin = findTool('node');
-  if (nodeBin) {
-    args.push('--js-runtimes', `node:${nodeBin}`);
-  }
+  const args = ['--no-js-runtimes', '--js-runtimes', `node:${process.execPath}`];
   if (fs.existsSync(path.join(BIN_DIR, 'ffmpeg.exe')) || fs.existsSync(path.join(BIN_DIR, 'ffmpeg'))) {
     args.push('--ffmpeg-location', BIN_DIR);
   }
@@ -333,21 +337,22 @@ function mapYtdlpFormat(f) {
 }
 
 // Real video metadata fetcher powered by yt-dlp
-async function fetchVideoInfo(url) {
+async function fetchVideoInfo(url, target) {
   const cached = infoCache.get(url);
   if (cached && Date.now() - cached.ts < 300000) {
     return cached.data;
   }
 
   const settings = loadSettings();
-  const ytdlp = findTool('yt-dlp');
-  const target = /^https?:\/\//i.test(url) ? url : `ytsearch1:${url}`;
+  const ytdlp = findYtdlp();
   const args = [
     '--dump-single-json',
     '--no-playlist',
-    '--no-warnings',
+    '--socket-timeout', '10',
+    '--retries', '1',
+    '--extractor-retries', '1',
     ...buildYtdlpBaseArgs(settings),
-    target,
+    '--', target,
   ];
 
   const { stdout } = await execFileAsync(ytdlp, args, {
@@ -356,104 +361,16 @@ async function fetchVideoInfo(url) {
     windowsHide: true,
   });
 
-  let raw = JSON.parse(stdout);
-  if (Array.isArray(raw.entries) && raw.entries.length > 0) {
-    raw = raw.entries[0];
+  const result = JSON.parse(stdout);
+  const raw = Array.isArray(result?.entries) ? result.entries.find(Boolean) : result;
+  if (!raw || (raw._type && raw._type !== 'video')) {
+    return null;
   }
 
-  const rawFormats = Array.isArray(raw.formats)
-    ? raw.formats.map(mapYtdlpFormat).filter((f) => f.format_id)
-    : [];
-  const presetFormats = [
-    {
-      format_id: 'bestvideo+bestaudio/best',
-      ext: 'mp4',
-      resolution: 'Auto Max Quality',
-      height: 2160,
-      width: 3840,
-      vcodec: 'Best Video',
-      acodec: 'Best Audio',
-      filesize: null,
-      filesize_approx: null,
-      fps: '',
-      type: 'combined',
-      tbr: null,
-      abr: null,
-      vbr: null,
-      asr: null,
-      audio_channels: null,
-      dynamic_range: '—',
-      container: 'mp4',
-      protocol: 'https',
-      format_note: 'Best Video + Best Audio (Merged MP4)',
-    },
-    {
-      format_id: 'mp3-320',
-      ext: 'mp3',
-      resolution: 'audio (320 kbps)',
-      height: null,
-      width: null,
-      vcodec: 'none',
-      acodec: 'mp3',
-      filesize: null,
-      filesize_approx: null,
-      fps: '',
-      type: 'audio',
-      tbr: 320,
-      abr: 320,
-      vbr: null,
-      asr: 48000,
-      audio_channels: 2,
-      dynamic_range: '—',
-      container: 'mp3',
-      protocol: 'https',
-      format_note: 'Extract Audio MP3 (Best Quality)',
-    },
-    {
-      format_id: 'm4a',
-      ext: 'm4a',
-      resolution: 'audio (AAC)',
-      height: null,
-      width: null,
-      vcodec: 'none',
-      acodec: 'aac',
-      filesize: null,
-      filesize_approx: null,
-      fps: '',
-      type: 'audio',
-      tbr: 256,
-      abr: 256,
-      vbr: null,
-      asr: 44100,
-      audio_channels: 2,
-      dynamic_range: '—',
-      container: 'm4a',
-      protocol: 'https',
-      format_note: 'Extract Audio M4A',
-    },
-    {
-      format_id: 'flac',
-      ext: 'flac',
-      resolution: 'audio (Lossless)',
-      height: null,
-      width: null,
-      vcodec: 'none',
-      acodec: 'flac',
-      filesize: null,
-      filesize_approx: null,
-      fps: '',
-      type: 'audio',
-      tbr: null,
-      abr: null,
-      vbr: null,
-      asr: 48000,
-      audio_channels: 2,
-      dynamic_range: '—',
-      container: 'flac',
-      protocol: 'https',
-      format_note: 'Extract Audio Lossless FLAC',
-    },
-  ];
+  const sourceFormats = Array.isArray(raw.formats) && raw.formats.length ? raw.formats : [raw];
+  const formats = sourceFormats.filter((format) => format?.format_id && format.url)
+    .map(mapYtdlpFormat).reverse();
+  if (!formats.length) return null;
 
   const data = {
     title: raw.title || 'Media Stream',
@@ -462,7 +379,7 @@ async function fetchVideoInfo(url) {
     channel: raw.channel || raw.uploader || 'Unknown Creator',
     uploader: raw.uploader || raw.channel || 'Unknown Creator',
     description: raw.description || '',
-    formats: [...presetFormats, ...rawFormats.reverse()],
+    formats,
   };
 
   infoCache.set(url, { ts: Date.now(), data });
@@ -495,6 +412,7 @@ async function startDownloadJob(payload, settings, taskId) {
   const url = String(payload.url || '').trim();
   const formatId = payload.format_id || payload.format || settings.format_default || 'best';
   const downloadsDir = resolveDownloadsDir(settings.downloads_dir);
+  const target = mediaTarget(url);
 
   let resolvedTitle = payload.title || infoCache.get(url)?.data?.title || '';
   let resolvedThumb = payload.thumbnail || infoCache.get(url)?.data?.thumbnail || '';
@@ -519,8 +437,7 @@ async function startDownloadJob(payload, settings, taskId) {
   broadcastLog(`[download] Destination folder: ${downloadsDir}`);
   broadcastProgress(activeTask);
 
-  const ytdlp = findTool('yt-dlp');
-  const target = /^https?:\/\//i.test(url) ? url : `ytsearch1:${url}`;
+  const ytdlp = findYtdlp();
   const args = [
     '--newline',
     '--progress',
@@ -553,7 +470,7 @@ async function startDownloadJob(payload, settings, taskId) {
     args.push('-r', String(settings.speed_limit).trim());
   }
 
-  args.push(target);
+  args.push('--', target);
 
   let finalFilePath = '';
   let lastSpeedStr = '—';
@@ -621,7 +538,8 @@ async function startDownloadJob(payload, settings, taskId) {
   });
 
   proc.on('error', (err) => {
-    broadcastLog(`[error] Failed to launch yt-dlp: ${err.message}`, 'error');
+    const message = err.code === 'ENOENT' || err.code === 'EACCES' ? YTDLP_INSTALL_HINT : err.message;
+    broadcastLog(`[error] Failed to launch yt-dlp: ${message}`, 'error');
   });
 
   proc.on('close', (code) => {
@@ -712,12 +630,7 @@ async function startDownloadJob(payload, settings, taskId) {
 
 // Helpers
 function sendJson(res, statusCode, data) {
-  res.writeHead(statusCode, {
-    'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': '*',
-  });
+  res.writeHead(statusCode, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(data));
 }
 
@@ -746,17 +659,40 @@ function classifyExtension(filename) {
 
 // Main HTTP Server
 const server = http.createServer(async (req, res) => {
-  const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  const pathname = parsedUrl.pathname;
+  let requestOrigin;
+  let parsedUrl;
+  try {
+    requestOrigin = new URL(`http://${req.headers.host || HOST}`);
+    parsedUrl = new URL(req.url, requestOrigin);
+  } catch {
+    return sendJson(res, 400, { detail: 'Invalid request URL.' });
+  }
+  if (![HOST, 'localhost'].includes(requestOrigin.hostname)) {
+    return sendJson(res, 403, { detail: 'Open LENLU DLP on localhost.' });
+  }
 
-  // CORS headers
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', '*');
-  res.setHeader('Access-Control-Allow-Private-Network', 'true');
+  const pathname = parsedUrl.pathname;
+  const origin = req.headers.origin;
+  if (pathname.startsWith('/api/') && origin && origin !== requestOrigin.origin) {
+    let allowedOrigin;
+    try {
+      allowedOrigin = new URL(loadSettings().deployed_frontend_url).origin;
+    } catch {
+      // The optional deployed frontend URL has not been configured.
+    }
+    const isShell = pathname === '/api/execute' || pathname === '/api/shell';
+    if (origin !== allowedOrigin || isShell) {
+      return sendJson(res, 403, { detail: 'This browser origin is not allowed to access the local API.' });
+    }
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Private-Network', 'true');
+  }
 
   if (req.method === 'OPTIONS') {
-    res.writeHead(200);
+    res.writeHead(204);
     res.end();
     return;
   }
@@ -767,7 +703,6 @@ const server = http.createServer(async (req, res) => {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
       'Connection': 'keep-alive',
-      'Access-Control-Allow-Origin': '*',
     });
     res.flushHeaders?.();
 
@@ -835,16 +770,42 @@ const server = http.createServer(async (req, res) => {
 
   // 4. Video metadata info
   if (pathname === '/api/info') {
-    const payload = await parseJsonBody(req);
-    const url = (payload.url || parsedUrl.searchParams.get('url') || '').trim();
-    if (!url) {
-      return sendJson(res, 400, { detail: 'Missing media URL.' });
+    if (req.method !== 'GET' && req.method !== 'POST') {
+      res.setHeader('Allow', 'GET, POST');
+      return sendJson(res, 405, { detail: 'Use GET or POST for media metadata.' });
     }
+    const payload = req.method === 'POST' ? await parseJsonBody(req) : null;
+    const input = payload?.url ?? parsedUrl.searchParams.get('url');
+    if (typeof input !== 'string' || !input.trim()) {
+      return sendJson(res, 400, { detail: 'Provide a media URL or search query.' });
+    }
+
+    const url = input.trim();
+    let target;
     try {
-      const info = await fetchVideoInfo(url);
+      target = mediaTarget(url);
+    } catch (err) {
+      return sendJson(res, 400, { detail: err.message });
+    }
+
+    try {
+      const info = await fetchVideoInfo(url, target);
+      if (!info) return sendJson(res, 422, { detail: 'No playable streams were found for this input.' });
       return sendJson(res, 200, info);
     } catch (err) {
-      return sendJson(res, 400, { detail: String(err.message || err) });
+      if (err.code === 'ENOENT' || err.code === 'EACCES') {
+        return sendJson(res, 503, { detail: YTDLP_INSTALL_HINT });
+      }
+      if (err.killed) {
+        return sendJson(res, 504, { detail: 'The media lookup timed out. Try again or check your network connection.' });
+      }
+      const extractorError = err.stderr?.split(/\r?\n/).findLast((line) => line.startsWith('ERROR:'));
+      if (extractorError?.startsWith('ERROR: Unsupported URL:')) {
+        return sendJson(res, 422, { detail: 'This URL does not point to media that yt-dlp can extract.' });
+      }
+      return sendJson(res, 502, {
+        detail: extractorError || 'yt-dlp could not retrieve media information for this input.',
+      });
     }
   }
 
@@ -855,6 +816,12 @@ const server = http.createServer(async (req, res) => {
     const payload = { ...bodyPayload, ...queryPayload };
     if (!payload.url || !String(payload.url).trim()) {
       return sendJson(res, 400, { detail: 'Missing media URL or search query.' });
+    }
+
+    try {
+      mediaTarget(String(payload.url).trim());
+    } catch (err) {
+      return sendJson(res, 400, { detail: err.message });
     }
 
     const settings = loadSettings();
@@ -1410,6 +1377,10 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { status: 'started', message: `Command started: ${cmd}` });
   }
 
+  if (pathname.startsWith('/api/')) {
+    return sendJson(res, 404, { detail: 'API route not found.' });
+  }
+
   // 10. Landing page route
   if (pathname === '/landing' || pathname === '/landing/') {
     const landingHtml = path.join(LANDING_DIR, 'index.html');
@@ -1421,7 +1392,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   // 11. Web UI serving: / , /app , /local_host.html
-  if (pathname === '/' || pathname === '/app' || pathname === '/local_host.html' || pathname === '/index.html') {
+  if (['/', '/app', '/app/', '/local_host.html', '/index.html', '/landing/local_host.html'].includes(pathname)) {
     const htmlPath = path.join(GUI_DIR, 'local_host.html');
     if (fs.existsSync(htmlPath)) {
       const htmlContent = fs.readFileSync(htmlPath, 'utf-8');
@@ -1473,6 +1444,6 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`[LENLU DLP] Dev server running on http://${HOST}:${PORT}`);
+  console.log(`[LENLU DLP] Open http://${HOST}:${server.address().port}/app`);
   console.log(`[LENLU DLP] UI served from: ${path.join(GUI_DIR, 'local_host.html')}`);
 });

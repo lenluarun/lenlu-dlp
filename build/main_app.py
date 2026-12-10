@@ -1,4 +1,4 @@
-"""Desktop launcher for LENLU DLP v4.0.0."""
+"""Desktop launcher for LENLU DLP v4.1.3."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ import urllib.error
 import urllib.request
 import webbrowser
 
-APP_VERSION = "4.0.0"
+APP_VERSION = "4.1.3"
 DEFAULT_PORT = 3000
 
 

@@ -1,6 +1,6 @@
 # Deploying LENLU DLP Web Frontend (Hybrid Mode)
 
-This guide walks you through deploying the **static frontend page** online (so you can access it via an online website URL) while keeping it connected to the **local Python backend** running on your computer for downloading videos.
+This guide walks you through deploying the **static frontend page** online (so you can access it via an online website URL) while keeping it connected to the **local Node.js backend** running on your computer for downloading videos.
 
 ---
 
@@ -40,28 +40,14 @@ If you have this project hosted on GitHub, you can enable GitHub Pages:
 
 ---
 
-## Step 2: Running Your Local Python Server
+## Step 2: Start the Local Node.js Server
 
-To make the online website download videos, your local Python backend must be running on your computer.
+Install Node.js and yt-dlp as described in the [source setup](../README.md#run-from-source). Set `deployed_frontend_url` in `app/gui/settings.json` to the HTTPS URL where you published the frontend. From the repository root, run:
 
-1. Open PowerShell or Terminal on your computer.
-2. Navigate to your project folder:
-   ```bash
-   cd "C:\Users\arune\OneDrive\Documents\github_f\lenlu dlp"
-   ```
-3. Boot the application server:
-   ```bash
-   py run_gui.py
-   ```
-   *(On macOS/Linux, run `python3 run_gui.py`)*
-4. Minimize this terminal window. Keep it running in the background.
+```sh
+node server.mjs
+```
 
----
+## Step 3: Connect the Hosted Frontend
 
-## Step 3: Accessing and Connecting
-
-1. Open your deployed online link (e.g., `https://lenlu-dlp.vercel.app`) in your web browser.
-2. Click **LAUNCH WEB APP** in the hero section or navigate to `https://lenlu-dlp.vercel.app/local_host.html` directly.
-3. The web app will automatically probe your local machine at `http://127.0.0.1:8000` to locate the running backend.
-4. Once detected, the connection popup will **automatically close**, and the connection status indicator at the top right will change to **ONLINE**.
-5. You can now use the website online to download videos directly to your local computer's `Downloads` folder!
+Open the hosted app and enter `http://127.0.0.1:3000` in the connection dialog. Select **CONNECT_NOW**, and grant local network access if your browser prompts for it. Use the configured port if you changed `PORT`. The Console's command execution requires the frontend served by the Node server at `http://127.0.0.1:3000/app`.
