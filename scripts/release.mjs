@@ -1,0 +1,113 @@
+// Read-only by default. A checksum proves integrity, not signing or QA approval.
+import {createHash,createPublicKey,verify} from 'node:crypto';
+import {createReadStream,readFileSync,writeFileSync,lstatSync} from 'node:fs';
+import {join,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {publicKey} from '../mobile/src/license.js';
+
+const read=file=>readFileSync(file,'utf8');
+const version=JSON.parse(read('package.json')).version;
+const source='https://api.github.com/repos/lenluarun/lenlu-dlp/releases/latest';
+const updateRoot='https://ogd.lenlu.me/api/dlp/updates/';
+const suffix={win:'Windows-x64.exe',linux:'Linux-x64.tar.gz',macarm:'macOS-arm64.zip',macintel:'macOS-x64.zip',android:'Android.apk'};
+const file=end=>'Lenlu-DLP-'+version+'-'+end;
+const names=[...Object.values(suffix),'Linux-x64.AppImage','Linux-x64.deb','macOS-arm64.dmg','macOS-x64.dmg','Android.aab'].map(file).sort();
+function required(value,message){if(!value)throw Error(message);return value}
+function parts(v){
+  required(/^(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})$/.test(v),'Expected a stable X.Y.Z version');
+  return v.split('.').map(Number);
+}
+export function nextVersion(tag,level='minor'){
+  required(tag.startsWith('v'),'Expected vX.Y.Z');
+  const [x,y,z]=parts(tag.slice(1));
+  const next={major:[x+1,0,0],minor:[x,y+1,0],patch:[x,y,z+1]}[level];
+  required(Array.isArray(next),'Choose major, minor or patch');
+  const out=next.join('.');
+  parts(out);
+  return out;
+}
+export function checkVersions(){
+  parts(version);
+  const lock=JSON.parse(read('package-lock.json'));
+  const android=read('android/app/build.gradle');
+  const code=android.match(/versionCode (\d+)/)?.[1];
+  required(code && Number(code)>0 && lock.version===version && lock.packages[''].version===version,'Package metadata disagreement');
+  const rules=[
+    ['desktop/Cargo.toml','version = "'+version+'"'],
+    ['desktop/Cargo.lock','name = "lenlu-dlp"\nversion = "'+version+'"'],
+    ['android/app/build.gradle',"versionName '"+version+"'"],
+    ['ios/project.yml','MARKETING_VERSION: '+version],
+    ['ios/project.yml','CURRENT_PROJECT_VERSION: '+code],
+    ['scripts/desktop.mjs','<key>CFBundleVersion</key><string>'+code+'</string>'],
+    ['installer/setup.iss','#define AppVersion "'+version+'"'],
+    ['mobile/src/app.js',"rank('"+version+"')"],
+    ['mobile/web/index.html','v'+version],
+    ['terminal/bridge.js',"installed_version:'"+version+"'"],
+    ['server.mjs',"APP_VERSION = '"+version+"'"],
+    ['app/gui/settings.json','"installed_version": "'+version+'"'],
+    ['README.md','# LENLU DLP '+version]
+  ];
+  for(const [path,needle] of rules)required(read(path).replaceAll('\r','').includes(needle),'Version mismatch in '+path);
+  if(process.env.GITHUB_REF_TYPE==='tag')required(process.env.GITHUB_REF_NAME==='v'+version,'Wrong release tag');
+  return version;
+}
+async function get(url){
+  const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(20000)});
+  if(!r.ok)throw Error('HTTP '+r.status);
+  return r.json();
+}
+async function inventory(dir){
+  const entries=[];
+  for(const name of names){
+    const path=join(dir,name);
+    const stat=lstatSync(path);
+    required(stat.isFile()&&stat.size>0&&stat.size<=2**31,'Invalid distribution file '+name);
+    const hash=createHash('sha256');
+    for await(const block of createReadStream(path))hash.update(block);
+    entries.push({name,size:stat.size,sha256:hash.digest('hex')});
+  }
+  return entries;
+}
+export function manifest({payload,signature},platform,key=publicKey){
+  required(typeof payload==='string'&&payload.length<8192&&typeof signature==='string','Malformed envelope');
+  const signer=createPublicKey({key:Buffer.from(key,'base64'),type:'spki',format:'der'});
+  required(signer.asymmetricKeyType==='ed25519'&&verify(null,Buffer.from(payload),signer,Buffer.from(signature,'base64url')),'Invalid signature');
+  const data=JSON.parse(Buffer.from(payload,'base64url'));
+  required(data.kind==='lenlu-dlp-update-v1'&&data.platform===platform&&data.version===version,'Incorrect product, platform or version');
+  if(platform==='ios')required(/^https:\/\/(apps|testflight)\.apple\.com\//.test(data.url),'Unexpected Apple host');
+  else required(Object.hasOwn(suffix,platform)&&Number.isSafeInteger(data.size)&&data.size>0&&data.size<=2**31&&/^[0-9a-f]{64}$/.test(data.sha256),'Invalid size or hash');
+  return data;
+}
+async function command([action='check',arg]){
+  console.log('Application metadata',checkVersions());
+  if(action==='check')return;
+  if(action==='next'){
+    const latest=await get(source);
+    required(!latest.draft&&!latest.prerelease,'No stable release');
+    const planned=nextVersion(latest.tag_name,arg);
+    console.log('Latest',latest.tag_name,'proposed',planned);
+    required(planned===version,'Update the release metadata before packaging');
+    return;
+  }
+  if(action==='checksums'){
+    required(arg,'Supply the directory containing validated distributions');
+    const entries=await inventory(arg);
+    const text=entries.map(x=>x.sha256+'  '+x.name+'\n').join('');
+    writeFileSync(join(arg,'SHA256SUMS.txt'),text,{flag:'wx'});
+    return;
+  }
+  required(action==='feeds','Use check, next, checksums or feeds');
+  const entries=arg?await inventory(arg):[];
+  const results=await Promise.allSettled([...Object.keys(suffix),'ios'].map(async platform=>{
+    try {
+      const data=manifest(await get(updateRoot+platform),platform);
+      if(arg&&platform!=='ios'){
+        const local=entries.find(x=>x.name===file(suffix[platform]));
+        required(local?.size===data.size&&local?.sha256===data.sha256,'Distribution mismatch');
+      }
+      console.log(platform,'verified',data.version);
+    }catch(e){console.error(platform,e.message);throw e}
+  }));
+  required(results.every(r=>r.status==='fulfilled'),'Update channels are not ready');
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))command(process.argv.slice(2)).catch(e=>{console.error(e.message);process.exitCode=1});

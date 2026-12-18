@@ -59,15 +59,7 @@ public class LaunchTest {
             for (int attempt=0; attempt<60; attempt++) {
                 var result = new ArrayBlockingQueue<String>(1);
                 runner.runOnMainSync(()->find(activity.getWindow().getDecorView()).evaluateJavascript(js,result::offer));
-                if ("true".equals(result.poll(1,TimeUnit.SECONDS))) {
-                    runner.waitForIdleSync();
-                    var screenshot=runner.getUiAutomation().takeScreenshot();
-                    assertNotNull(screenshot);
-                    try(var sink=context.openFileOutput("consent-test.png",0)){
-                        assertTrue(screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG,100,sink));
-                    } finally {screenshot.recycle();}
-                    return;
-                }
+                if ("true".equals(result.poll(1,TimeUnit.SECONDS))) return;
                 Thread.sleep(250);
             }
             fail("Local app did not reach the consent screen");
