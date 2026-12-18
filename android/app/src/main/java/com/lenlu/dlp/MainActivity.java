@@ -122,6 +122,10 @@ public final class MainActivity extends Activity {
                     return true;
                 case "post": return post(data);
                 case "latest": return Updates.latest();
+                case "stage":
+                    if (getSystemService(android.net.ConnectivityManager.class).isActiveNetworkMetered()) return false;
+                    Updates.packageFile(MainActivity.this,data);
+                    return true;
                 case "update": Updates.install(MainActivity.this,data); return true;
                 case "init": engine.initialize(); return true;
                 case "info": return engine.info(data.getString("url"));

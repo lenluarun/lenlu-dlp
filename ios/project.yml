@@ -35,5 +35,12 @@ targets:
         MARKETING_VERSION: 4.6.0
     postBuildScripts:
       - name: Install Python for yt-dlp
-        script: 'bash "${BUILD_DIR%/Build/*}/SourcePackages/checkouts/ytdlp-apple/scripts/install-python.sh"'
+        script: |
+          # The embedding helper signs Python extension frameworks even in a
+          # compile-only build. Keep the team identity for real distribution.
+          if [ "${CODE_SIGNING_ALLOWED:-YES}" = NO ]; then
+            export EXPANDED_CODE_SIGN_IDENTITY_NAME="Ad hoc"
+            export EXPANDED_CODE_SIGN_IDENTITY="-"
+          fi
+          bash "${BUILD_DIR%/Build/*}/SourcePackages/checkouts/ytdlp-apple/scripts/install-python.sh"
         basedOnDependencyAnalysis: false

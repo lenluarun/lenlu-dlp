@@ -38,6 +38,9 @@ public class EngineTest {
             assertTrue(info.getString("title").contains("lenlu-test"));
             String name=engine.download(url,info.getJSONArray("formats").getJSONObject(0).getString("format_id"),p->{});
             assertArrayEquals(wave,java.nio.file.Files.readAllBytes(new File(engine.directory,name).toPath()));
+            String mp3 = engine.download(url,"mp3",p->{});
+            assertTrue(mp3.endsWith(".mp3"));
+            assertTrue(new File(engine.directory,mp3).length()>0);
         }
     }
 }

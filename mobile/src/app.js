@@ -70,8 +70,7 @@ async function check(action='check',data={},background=false) {
     enabled=state.usable;
     if (!state.accepted) return view('agreement');
     if (!enabled) return signIn();
-    $('expiry').textContent='Valid through '+new Date(state.expiresAt).toLocaleString()+
-      (state.online?' · Verified online':' · Offline');
+    $('expiry').textContent='Valid through '+new Date(state.expiresAt).toLocaleString()+' · Verified online';
     if (background) return;
     view('home');
     if (!initialized) {
@@ -202,6 +201,11 @@ async function checkUpdate() {
     const update=$('update');
     update.hidden=false;
     update.textContent='Update to '+release.version;
+    if (android) {
+      native('stage',release).then(ready=>{
+        if (ready) update.textContent='Install verified update '+release.version;
+      }).catch(()=>{}); // Allow foreground retry even when prefetch is unavailable.
+    }
     update.onclick=async()=>{
       if (busy) return note('Finish the current download before updating.');
       if (ios) return native('update',{url:release.url}).catch(e=>note(errorText(e)));

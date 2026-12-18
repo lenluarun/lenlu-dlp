@@ -1302,8 +1302,9 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/api/execute' || pathname === '/api/shell') {
-    if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json'))
-      return sendJson(res,403,{detail:'Shell commands are unavailable in the installed app.'});
+    if (process.env.LENLU_DEV_SHELL !== '1' || origin !== requestOrigin.origin ||
+        req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json'))
+      return sendJson(res,403,{detail:'Shell commands are disabled.'});
     const payload = await parseJsonBody(req);
     const cmd = (payload.command || '').trim();
     if (!cmd) {
