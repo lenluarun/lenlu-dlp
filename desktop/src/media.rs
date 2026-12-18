@@ -84,12 +84,32 @@ fn target(input: &str) -> Result<String> {
     }
     Ok(format!("ytsearch1:{s}"))
 }
+#[cfg(test)]
 pub fn run(
     input: &str,
     format: Option<&str>,
     dir: &Path,
     stop: Arc<AtomicBool>,
     progress: impl Fn(String) + Send + 'static,
+) -> Result<Value> {
+    process(
+        input,
+        format,
+        dir,
+        stop,
+        progress,
+        &Value::Null,
+        &Value::Null,
+    )
+}
+pub fn process(
+    input: &str,
+    format: Option<&str>,
+    dir: &Path,
+    stop: Arc<AtomicBool>,
+    progress: impl Fn(String) + Send + 'static,
+    request: &Value,
+    settings: &Value,
 ) -> Result<Value> {
     let mut cmd = command(&tool("yt-dlp")?);
     cmd.args([
@@ -105,6 +125,18 @@ pub fn run(
         "--ffmpeg-location",
     ])
     .arg(bin()?);
+    for (k, flag) in [
+        ("cookiefile", "--cookies"),
+        ("cookiesfrombrowser", "--cookies-from-browser"),
+        ("proxy", "--proxy"),
+    ] {
+        if let Some(v) = settings[k]
+            .as_str()
+            .filter(|v| !v.is_empty() && !v.starts_with('-'))
+        {
+            cmd.args([flag, v]);
+        }
+    }
     if let Some(f) = format {
         std::fs::create_dir_all(dir)?;
         cmd.args([
@@ -121,32 +153,63 @@ pub fn run(
             "--print",
             "after_move:%(filepath)s",
         ]);
-        match f {
-            "mp3" | "flac" | "wav" => {
-                cmd.args([
-                    "-f",
-                    "ba/b",
-                    "-x",
-                    "--audio-format",
-                    f,
-                    "--audio-quality",
-                    "0",
-                ]);
+        if let Some(limit) = request["ratelimit"]
+            .as_str()
+            .filter(|v| *v != "none")
+            .or(settings["ratelimit"].as_str())
+        {
+            if limit
+                .bytes()
+                .all(|b| b.is_ascii_digit() || b"KM.".contains(&b))
+            {
+                cmd.args(["-r", limit]);
             }
-            "best" => {
-                cmd.args(["-f", "bv*+ba/b"]);
+        }
+        if f == "thumbnail" {
+            cmd.args(["-f", "best/bestvideo/bestaudio"]);
+        } else {
+            if settings["embedmetadata"] == true {
+                cmd.arg("--embed-metadata");
             }
-            "subs" => {
-                cmd.args([
-                    "--write-subs",
-                    "--write-auto-subs",
-                    "--embed-subs",
-                    "-f",
-                    "bv*+ba/b",
-                ]);
+            if settings["writethumbnail"] == true {
+                cmd.arg("--embed-thumbnail");
             }
-            _ => {
-                cmd.args(["-f", f]);
+            if settings["sponsorblock_remove"].is_array() {
+                cmd.args(["--sponsorblock-remove", "sponsor"]);
+            }
+            if request["writesubtitles"] == true || request["embedsubtitles"] == true {
+                cmd.args(["--write-subs", "--write-auto-subs"]);
+            }
+            if request["embedsubtitles"] == true {
+                cmd.arg("--embed-subs");
+            }
+            match f {
+                "mp3" | "flac" | "wav" | "m4a" | "opus" | "aac" | "ogg" => {
+                    cmd.args([
+                        "-f",
+                        "ba/b",
+                        "-x",
+                        "--audio-format",
+                        if f == "ogg" { "vorbis" } else { f },
+                        "--audio-quality",
+                        if f == "mp3" { "192K" } else { "0" },
+                    ]);
+                }
+                "best" | "bestvideo+bestaudio/best" => {
+                    cmd.args(["-f", "bv*+ba/b", "--merge-output-format", "mp4"]);
+                }
+                "mp4" => {
+                    cmd.args([
+                        "-f",
+                        "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/b",
+                        "--merge-output-format",
+                        "mp4",
+                    ]);
+                }
+                _ if f.len() <= 300 && !f.starts_with('-') && !f.contains(['\n', '\r']) => {
+                    cmd.args(["-f", f]);
+                }
+                _ => return Err("Invalid format.".into()),
             }
         }
     } else {
@@ -170,7 +233,10 @@ pub fn run(
             .lines()
             .map_while(std::result::Result::ok)
         {
-            if line.starts_with("[download]") {
+            if line.starts_with("[download]")
+                || line.starts_with("[ExtractAudio]")
+                || line.starts_with("[Merger]")
+            {
                 progress(line)
             } else if line.contains("ERROR:") {
                 error = line;
@@ -206,6 +272,9 @@ pub fn run(
     let mut info: Value = serde_json::from_str(&text)?;
     if info["entries"].is_array() {
         info = info["entries"][0].take();
+    }
+    if !info["formats"].is_array() {
+        info["formats"] = serde_json::json!([info.clone()]);
     }
     if info["title"].is_null() {
         return Err("No media found.".into());

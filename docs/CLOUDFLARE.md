@@ -1,17 +1,17 @@
-# Cloudflare hosting
+# Cloudflare update service
 
-## Cloudflare Pages
+The OGD Worker hosts the installer commands, activation endpoints and update feed at `https://ogd.lenlu.me`. A static copy of the optional `landing/` directory cannot provide these APIs.
 
-1. Create a Pages project from the repository.
-2. Set the root directory to `landing`.
-3. Leave the build command empty.
-4. Set the output directory to `.`.
-5. Deploy and use the generated Pages domain or a custom domain.
+The update feed uses existing Worker requests and the edge cache. It needs no new KV or R2 resources. The Worker caches successful manifests for ten minutes and streams binary downloads without buffering an entire installer. Free plan and upstream limits still apply. The existing OGD database and email service handle activation separately.
 
-The landing page is static and can be served directly by Pages. Keep the local API and downloaded files on the user's machine; a static Cloudflare deployment cannot access `127.0.0.1` on a visitor's computer without the desktop app or a separately hosted backend.
+Clients check `/api/dlp/updates/{platform}` at launch and every six hours while active. Use `win`, `linux`, `macarm`, `macintel`, `android` or `ios`. The client checks the Ed25519 signature, message type, target platform and numeric version before accepting an update. Desktop and Android also compare the package size and SHA-256 digest. Mobile operating systems retain control of installation. An unavailable feed leaves the current app in place.
 
-## Installer downloads
+## Rollout
 
-Use GitHub Releases or Cloudflare R2 for `.exe` files. Link directly to the release asset instead of routing the binary through a Worker or Pages Function. This avoids function request and response limits and gives users a stable download URL.
+- Configure the existing OGD issuer, mail and database bindings. Verify that the issuer matches the embedded public key. Keep the private key only on the service.
+- Set `DLP_IOS_URL` and `DLP_IOS_VERSION` after the app has an approved App Store or TestFlight destination.
+- Deploy the reviewed service with the generated OGD installers. Test both shell commands with a test account. The production service must recognize the standalone DLP product.
+- Use a stable version tag in the form `vX.Y.Z` with unique distribution files named `Lenlu-DLP-X.Y.Z-<suffix>`. Supported suffixes are `Windows-x64.exe`, `Linux-x64.tar.gz`, `macOS-arm64.zip`, `macOS-x64.zip` and `Android.apk`. The channel skips drafts, prereleases and missing or unverifiable assets.
+- Test each client with a newer release. Check that a modified package is rejected and that the existing installation and downloaded media remain intact.
 
-For files below 25 MB, a direct static asset can work, but verify the current limits for the selected Cloudflare plan before publishing. The repository landing page already exposes both the current release and the legacy `V1.0.0` download.
+No review build publishes a package, deploys a Worker or sends email to production users.

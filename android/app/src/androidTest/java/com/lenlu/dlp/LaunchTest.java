@@ -37,7 +37,7 @@ public class LaunchTest {
             // or network response is needed to show the first-launch agreement.
             String js = "location.href === 'https://appassets.androidplatform.net/index.html' && " +
                 "document.querySelector('#terms')?.textContent.length>100 && !document.querySelector('#agreement').hidden && " +
-                "document.querySelector('#home').hidden && document.querySelector('#accept').disabled";
+                "!document.querySelector('#terminal') && document.querySelector('#accept').disabled";
             for (int attempt=0; attempt<60; attempt++) {
                 var result = new ArrayBlockingQueue<String>(1);
                 runner.runOnMainSync(()->find(activity.getWindow().getDecorView()).evaluateJavascript(js,result::offer));

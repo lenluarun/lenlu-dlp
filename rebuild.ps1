@@ -3,6 +3,8 @@ param([ValidateSet('All','Windows','Android')][string]$Platform = 'All')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 if ($Platform -ne 'Android') {
+    npm ci
+    if ($LASTEXITCODE) { throw 'UI dependencies unavailable' }
     cargo build --locked --release --manifest-path desktop/Cargo.toml
     if ($LASTEXITCODE) { throw 'Rust build failed' }
     node scripts/desktop.mjs

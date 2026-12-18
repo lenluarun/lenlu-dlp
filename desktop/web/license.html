@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-src 'self'; form-action 'none'; base-uri 'none'"
+    />
+    <link rel="icon" href="logo.png">
+    <title>Lenlu Groups · License</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        --accent: #669fff;
+        --base: #090a0c;
+        --panel: #151619;
+        --border: #34363b;
+        margin: 0;
+        background: var(--base);
+        color: #f6f7fa;
+        font:
+          14px/1.45 Inter,
+          "Segoe UI",
+          system-ui,
+          sans-serif;
+        color-scheme: dark;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+      }
+      body[data-app="LENLU DLP"] {
+        --base: #0b0c0e;
+        --panel: #191c20;
+        --border: #343a41;
+        --accent: #a78bfa;
+      }
+      main {
+        width: min(100%, 536px);
+        padding: 24px 24px 20px;
+      }
+      header {
+        text-align: center;
+        margin: 0 0 22px;
+      }
+      header img {
+        display: block;
+        margin: 0 auto 17px;
+        width: 178px;
+        height: auto;
+      }
+      #name {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.16em;
+        color: var(--accent);
+      }
+      #name::before,
+      #name::after {
+        content: "";
+        width: 34px;
+        height: 1px;
+        background: currentColor;
+        opacity: 0.5;
+      }
+      article {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 13px;
+        padding: 22px;
+      }
+      #tag {
+        color: #ffac65;
+        font:
+          600 11px/1.5 ui-monospace,
+          monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+      #tag::before {
+        content: "";
+        height: 7px;
+        width: 7px;
+        border-radius: 100%;
+        background: currentColor;
+      }
+      #tag[data-ok="true"] {
+        color: #54dfb0;
+      }
+      h1 {
+        font-size: 25px;
+        letter-spacing: -0.03em;
+        line-height: 1.2;
+        margin: 7px 0;
+        text-align: center;
+      }
+      p {
+        color: #bfc4cd;
+        margin: 8px 0;
+        text-align: center;
+      }
+      #dates {
+        font-size: 13px;
+        color: #e0e4eb;
+        white-space: pre-line;
+      }
+      [hidden] { display: none !important }
+      .terms-copy {
+        white-space: pre-line;
+        max-height: 38vh;
+        overflow: auto;
+        border: 1px solid var(--border);
+        background: var(--base);
+        border-radius: 8px;
+        padding: 14px;
+        color: #d9dce4;
+        font-size: 13px;
+        line-height: 1.5;
+        margin: 14px 0;
+      }
+      .terms-check { display: flex; gap: 9px; align-items: flex-start }
+      #agree { flex: none; width: 17px; height: 17px; margin: 1px 0; accent-color: var(--accent) }
+      #termsGate .primary { width: auto; flex: 1; margin: 0 }
+      #termsMessage { color: #ffad7a }
+      details { margin-top: 12px; font-size: 12px }
+      summary { cursor: pointer; color: var(--accent) }
+      form {
+        margin-top: 17px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+      }
+      label {
+        font-size: 13px;
+        font-weight: 550;
+        display: block;
+        margin-bottom: 8px;
+      }
+      .row,
+      nav,
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 9px;
+      }
+      input,
+      button {
+        padding: 10px 12px;
+        min-width: 0;
+        font: inherit;
+        border-radius: 7px;
+        border: 1px solid #44474e;
+        background: #25282e;
+        color: inherit;
+      }
+      input {
+        flex: 1;
+        font:
+          14px/20px ui-monospace,
+          monospace;
+        background: var(--base);
+      }
+      input::placeholder {
+        color: #989daa;
+      }
+      button {
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      button:hover {
+        filter: brightness(1.15);
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      button.primary {
+        width: 100%;
+        margin-top: 10px;
+        background: var(--accent);
+        border: 0;
+        color: #07101e;
+        font-weight: 700;
+        padding: 12px;
+      }
+      #signin input {
+        display: block;
+        width: 100%;
+        margin: 4px 0 10px;
+      }
+      #switch,
+      #resend {
+        display: block;
+        margin: 9px auto 0;
+        color: var(--accent);
+        border: none;
+        padding: 4px;
+        background: none;
+      }
+      #switch[hidden] {
+        display: none;
+      }
+      #info {
+        font-size: 13px;
+        margin: 10px 0;
+        color: #ffbe83;
+      }
+      #info:empty {
+        margin: 0;
+      }
+      #info[data-success="true"] {
+        color: #54dfb0;
+      }
+      nav {
+        margin-top: 12px;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      nav button,
+      footer button {
+        padding: 6px 0;
+        background: none;
+        color: var(--accent);
+        border: none;
+      }
+      nav button:hover,
+      footer button:hover {
+        text-decoration: underline;
+      }
+      #close {
+        color: #c6cbd3;
+      }
+      footer {
+        justify-content: center;
+        font-size: 13px;
+        color: #c2c9d4;
+        margin: 9px auto 0;
+      }
+      small {
+        display: block;
+        text-align: center;
+        margin: 16px auto 0;
+        color: #acb2bd;
+        max-width: 420px;
+        font-size: 12px;
+        line-height: 1.5;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      @media (max-width: 440px), (max-height: 630px) {
+        main {
+          padding: 14px;
+        }
+        article {
+          padding: 16px;
+        }
+        header {
+          margin-bottom: 14px;
+        }
+        header img {
+          width: 148px;
+          margin-bottom: 10px;
+        }
+        nav button {
+          font-size: 12px;
+        }
+        h1 {
+          font-size: 23px;
+        }
+        form {
+          margin-top: 12px;
+          padding-top: 12px;
+        }
+      }
+      [hidden]{display:none!important}
+      #terminal{position:fixed;inset:0;width:100%;height:100%;background:#090910;border:none;z-index:5}
+      #brand{display:flex;align-items:center;gap:8px}
+      #brand img{width:32px;height:32px;border-radius:8px}
+      body.running{padding:0;margin:0;overflow:hidden}
+      body.running main{display:none}
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img width="178" height="62" src="lenlu-groups.svg" alt="Lenlu Groups" /><div id="brand"><img src="logo.png" alt=""><b id="name"></b></div>
+      </header>
+      <article id="termsGate" hidden>
+        <h1>Terms and conditions</h1>
+        <p id="termsIntro">Review these terms before activating or using the app.</p>
+        <div id="termsText" class="terms-copy" role="region" aria-label="Software terms" tabindex="0"></div>
+        <label class="terms-check">
+          <input type="checkbox" id="agree" />
+          <span>I have read and accept these terms. I am responsible for using this software lawfully.</span>
+        </label>
+        <p id="termsMessage" role="alert"></p>
+        <nav>
+          <button id="decline">Decline and quit</button>
+          <button id="accept" class="primary" disabled>Accept and continue</button>
+        </nav>
+      </article>
+      <article id="licensePanel" hidden>
+        <div id="tag">License</div>
+        <h1 id="licenseTitle">Checking license…</h1>
+        <p id="detail"></p>
+        <p id="dates" hidden></p>
+        <form id="renewal">
+          <label for="code">Renewal key from your registered email</label>
+          <div class="row">
+            <input
+              id="code"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              maxlength="100"
+              placeholder="OGD-…"
+            /><button type="button" id="paste">Paste key</button>
+          </div>
+          <button type="submit" class="primary">Verify &amp; renew</button>
+        </form>
+        <form id="signin" hidden>
+          <div id="account">
+            <label>OGD username<input id="username" required autocomplete="username" maxlength="30" /></label>
+            <label
+              >Registered email<input id="email" required type="email" autocomplete="email" maxlength="160"
+            /></label>
+            <button type="submit" class="primary">Email a sign-in code</button>
+          </div>
+          <div id="challenge" hidden>
+            <label
+              >Six-digit code sent to your email<input
+                id="otp"
+                required
+                inputmode="numeric"
+                pattern="[0-9]{6}"
+                maxlength="6"
+                autocomplete="one-time-code"
+            /></label>
+            <button type="submit" class="primary">Verify &amp; activate</button>
+            <button type="button" id="resend">Request a new code</button>
+          </div>
+        </form>
+        <button type="button" id="switch">Activate with my OGD account</button>
+        <p id="info" role="status"></p>
+        <nav>
+          <button id="check">Recheck license</button><button id="reinstall">Reinstall with OGD</button
+          ><button id="close">Close</button>
+        </nav>
+        <details>
+          <summary>Review accepted terms</summary>
+          <div id="acceptedText" class="terms-copy" tabindex="0"></div>
+        </details>
+      </article>
+      <small
+        >Saved files, workspaces and media stay on this device. Use the same computer profile to reconnect
+        your files.</small
+      >
+      <footer>Renewal and reissue <button id="contact">ogd@lenlu.me</button></footer>
+    </main>
+    <script src="license-host.js"></script>
+    <script src="license-ui.js"></script>
+  </body>
+</html>

@@ -31,15 +31,14 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: 24}
+      - run: npm ci
       - run: rustup update stable --no-self-update
       - run: rustup default stable
       - uses: Swatinem/rust-cache@v2
         with: {workspaces: desktop}
       - run: cargo test --release --locked --manifest-path desktop/Cargo.toml
       - if: runner.os == 'Linux'
-        run: |
-          npm ci
-          npm test
+        run: npm test
       - if: runner.os != 'Windows'
         run: |
           cargo build --release --locked --manifest-path desktop/Cargo.toml

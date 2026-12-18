@@ -759,7 +759,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
 
       <div class="sidebar-footer">
         <span id="sidebar-version-label">LENLU DLP v4.6.0</span> · MIT License<br>
-        <a href="https://github.com/lenluarun/lenlu-dlp" target="_blank" rel="noopener">github.com/lenluarun</a><br>
+        <a href="https://ogd.lenlu.me/dlp" target="_blank" rel="noopener">ogd.lenlu.me/dlp</a><br>
         By Arunesh · <a href="https://instagram.com/lenlugroups" target="_blank" rel="noopener">@lenlugroups</a>
       </div>
     </aside>
@@ -1283,7 +1283,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
             <div>DEVELOPER: <span style="color:var(--text-primary);font-weight:700">Arunesh</span></div>
             <div>INSTAGRAM: <a href="https://instagram.com/lenlugroups" target="_blank" rel="noopener" class="accent-link">@lenlugroups</a></div>
             <div>EMAIL: <a href="mailto:lenluarun@gmail.com" class="accent-link">lenluarun@gmail.com</a></div>
-            <div>GITHUB: <a href="https://github.com/lenluarun/lenlu-dlp" target="_blank" rel="noopener" class="accent-link">github.com/lenluarun/lenlu-dlp</a></div>
+            <div>INSTALLER: <a href="https://ogd.lenlu.me/dlp" target="_blank" rel="noopener" class="accent-link">ogd.lenlu.me/dlp</a></div>
           </div>
         </div>
       </div>
@@ -2152,7 +2152,7 @@ function renderBatchItems() {
   const container = document.getElementById("batch-item-list");
   container.innerHTML = batchQueue.map((item, idx) => `
     <div class="batch-item">
-      <div class="batch-item-url">${idx+1}. ${item.url}</div>
+      <div class="batch-item-url">${idx+1}. ${escapeHtml(item.url)}</div>
       <div class="batch-item-status ${item.status}">${item.status.toUpperCase()}</div>
     </div>
   `).join("");
@@ -2244,8 +2244,8 @@ function renderQueue() {
   container.innerHTML = downloadQueue.map((item, idx) => `
     <div class="queue-item ${item.status === 'running' ? 'active-item' : ''}">
       <div class="queue-item-info">
-        <div class="queue-item-title">${item.title}</div>
-        <div class="queue-item-meta">Format: ${item.format} | Status: ${item.status.toUpperCase()}</div>
+        <div class="queue-item-title">${escapeHtml(item.title)}</div>
+        <div class="queue-item-meta">Format: ${escapeHtml(item.format)} | Status: ${item.status.toUpperCase()}</div>
         ${item.status === 'running' ? `<div class="queue-mini-bar"><div class="queue-mini-fill" style="width:${item.progress}%"></div></div>` : ''}
       </div>
       <div class="queue-pos">#${idx+1}</div>
@@ -3015,7 +3015,7 @@ function handleDownloadComplete(isServerless = false, finishedData = null) {
   progressBar.style.backgroundColor = "var(--success-color)";
   progressBar.style.animation = "none";
   logToTerminal("[system] Download sequence completed successfully.", "info");
-  showToast("Download Finished!", "ok");
+  if(typeof device==="undefined") showToast("Download Finished!", "ok");
   document.title = "[DONE] LENLU DLP";
   setTimeout(() => { document.title = "LENLU DLP — Media Terminal"; }, 3000);
   if (!isServerless) {
@@ -3793,7 +3793,7 @@ async function runAppInstaller() {
 }
 
 function openReleasePage() {
-  const url = (latestUpdateInfo && latestUpdateInfo.update_url) || "https://github.com/lenluarun/lenlu-dlp/releases/latest";
+  const url = (latestUpdateInfo && latestUpdateInfo.update_url) || "https://ogd.lenlu.me/dlp";
   window.open(url, "_blank", "noopener");
 }
 

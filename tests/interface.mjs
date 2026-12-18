@@ -1,0 +1,81 @@
+import { chromium } from 'playwright-core';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {terminal} from '../scripts/terminal.mjs';
+
+const base=path.resolve('dist/interface-check');
+fs.mkdirSync(base,{recursive:true});
+terminal(base);
+const browser=await chromium.launch({executablePath:process.env.TEST_CHROME||chromium.executablePath(),args:['--no-sandbox']});
+const files=[{name:'Example.mp4',size:20520,modified:1723950554}];
+const tests=['download','matrix','batch','queue','console','library','stats','settings'];
+try{
+for (const width of [360,390,768,1366]){
+  const page=await browser.newPage({viewport:{width,height:812}});
+  const errors=[];
+  page.setDefaultTimeout(35000);
+  const env=width>900?'desktop':'android';
+  page.on('pageerror',e=>{console.error(e);errors.push(e.message)});
+  page.on('console',msg=>{if(msg.type()==='error')console.log(msg.text().slice(0,140))});
+  await page.route('**/*',async route=>{
+    const file=new URL(route.request().url()).pathname;
+    if(file==='/')return route.fulfill({contentType:'text/html',body:`<body style="margin:0"><iframe style="border:0;width:100%;height:100%" src="terminal.html#${env}"></iframe>
+      <script>onmessage=async e=>{const {action,id,data}=e.data;try{const value=await host(action,data);e.source.postMessage({id,value,kind:'response'},'*')}catch(error){e.source.postMessage({id,error:error.message,kind:'response'},'*')}}</script>`});
+    if(file.includes('/api/play/'))return route.fulfill({status:204});
+    return route.fulfill({path:path.join(base,file)});
+  });
+  let stats={},notified=0;
+  await page.exposeFunction('host',async(action,data)=>{
+    switch(action){
+      case 'ready':return {base:'https://device.invalid',version:null};
+      case 'settings':return {outtmpl:'Downloads/%(title)s.%(ext)s',format:'best'};
+      case 'library':return files;
+      case 'readUI':return stats;
+      case 'writeUI':stats=data.ui;return true;
+      case 'info':return {title:'A test track',uploader:'Local test',duration:2,formats:[
+        {format_id:'18',acodec:'aac',vcodec:'avc1',height:360,ext:'mp4',resolution:'640x360',fps:30},
+        {format_id:'140',acodec:'aac',vcodec:'none',abr:128,ext:'m4a',resolution:'audio only'}]};
+      case 'download':return files[0].name;
+      case 'permission':return true;
+      case 'notify':notified++;return true;
+      case 'permission':return true;
+      default:return null;
+    }
+  });
+  await page.goto('https://device.invalid/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>frames.length===1);
+  const f=page.frames()[1];
+  await f.waitForFunction(()=>document.querySelector('#status-conn')?.textContent==='ONLINE'&&document.querySelector('.license-control'));
+  await f.fill('#video-url','https://example.invalid/fixture');
+  await f.click('#btn-fetch');
+  await f.waitForSelector('#metadata-card:not(.hidden)');
+  const warnings={};
+  for(const tab of tests){
+    await f.evaluate(t=>switchTab('tab-'+t),tab);
+    await page.waitForTimeout(160);
+    const failures=await f.evaluate(()=>{
+      const view=document.querySelector('.tab-panel.active');
+      return [...view.querySelectorAll('button,input[type="text"],textarea,select,.terminal-checkbox')].filter(el=>{
+        const r=el.getBoundingClientRect();
+        return r.width>0&&(r.left< -1||r.right>innerWidth+1||r.width<26||el.scrollWidth>el.clientWidth+4&&el.tagName==='BUTTON');
+      }).map(el=>el.id||el.textContent.trim().slice(0,22));
+    });
+    if(failures.length)warnings[tab]=failures;
+    if(process.env.SHOTS && (width===360||width===1366))await page.screenshot({path:path.join(process.env.SHOTS,env+'-'+tab+'.png')});
+  }
+  console.log(width,'layout',warnings);
+  assert.deepEqual(warnings,{});
+  await f.click('.bell');
+  await f.locator('#alert-system').evaluate(el=>el.click());
+  await f.waitForFunction(()=>document.querySelector('#alert-system').checked);
+  await f.click('#alert-test');
+  await f.evaluate(()=>switchTab('tab-download'));
+  await f.click('#btn-download-selected');
+  await f.waitForFunction(()=>document.querySelector('#progress-percent').textContent.startsWith('100'));
+  for(let i=0;i<50&&!stats.stats;i++)await page.waitForTimeout(30);
+  assert.equal(stats.stats.successful_downloads,1);
+  assert.ok(notified>=1);
+  assert.deepEqual(errors,[]);
+  await page.close();
+}
+}finally{await browser.close()}

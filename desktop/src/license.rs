@@ -28,7 +28,7 @@ fn validate(s: String) -> Result<String> {
     }
     Ok(s)
 }
-fn state_dir() -> Result<PathBuf> {
+pub fn state_dir() -> Result<PathBuf> {
     Ok(dirs::data_local_dir()
         .ok_or("Profile unavailable.")?
         .join("Lenlu-DLP"))
@@ -45,7 +45,7 @@ fn cli_file() -> Result<PathBuf> {
     };
     Ok(dir.join(format!("dlp-{}.license", platform())))
 }
-fn save(path: &Path, state: &Value) -> Result<()> {
+pub fn save(path: &Path, state: &Value) -> Result<()> {
     let dir = path.parent().ok_or("Profile unavailable.")?;
     fs::create_dir_all(dir)?;
     let mut tmp = tempfile::NamedTempFile::new_in(dir)?;
@@ -129,7 +129,12 @@ fn receipt(r: &Value, id: &str, token: &str, nonce: Option<&str>, clock: u64) ->
         clock.max(checked)
     };
     if !(r["status"] == "active" || r["status"] == "grace") || time >= end {
-        return Err("Access expired or revoked. Renew or contact ogd@lenlu.me.".into());
+        return Err(match r["status"].as_str() {
+            Some("revoked") => "License revoked.",
+            Some("replaced") => "License replaced.",
+            _ => "License expired.",
+        }
+        .into());
     }
     Ok(Status::Active {
         remaining: end - time,
@@ -159,7 +164,18 @@ pub fn run(action: Action) -> Result<Status> {
         save(&file, &state)?;
     }
     let id = state["id"].as_str().unwrap().to_owned();
-    let cli = fs::read_to_string(cli_file()?).unwrap_or_default();
+    let source = cli_file()?;
+    let cli = fs::read_to_string(&source)
+        .or_else(|err| {
+            if state["token"].is_null() {
+                fs::read_to_string(source.with_extension("key"))
+            } else {
+                Err(err)
+            }
+        })
+        .unwrap_or_default()
+        .trim()
+        .to_owned();
     let old = state["token"].as_str().unwrap_or_default().to_owned();
     let mut imported = false;
     let token = match action {
@@ -206,10 +222,16 @@ pub fn run(action: Action) -> Result<Status> {
     let (proof, online) = match response {
         Ok(raw) => (serde_json::from_str::<Value>(&raw)?, true),
         Err(e) => {
-            let denied = matches!(
-                e.downcast_ref::<ureq::Error>(),
-                Some(ureq::Error::Status(401 | 403, _))
-            );
+            let denied = match e.downcast_ref::<ureq::Error>() {
+                Some(ureq::Error::Status(code, r)) => {
+                    *code < 500
+                        && !matches!(*code, 404 | 405 | 408 | 429)
+                        && r.header("cf-mitigated") != Some("challenge")
+                        && r.content_type() != "text/html"
+                }
+                Some(ureq::Error::Transport(_)) => false,
+                _ => true,
+            };
             if denied && old == token {
                 state["receipt"] = Value::Null;
                 save(&file, &state)?;

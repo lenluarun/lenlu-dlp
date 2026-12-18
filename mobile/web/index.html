@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-src 'self'">
   <title>LENLU DLP</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="app.js"></script>
 </head>
 <body>
-<header><img src="logo.png" alt="" width="46" height="46"><strong>LENLU <b>DLP</b></strong><button class="subtle" id="account" hidden>License</button></header>
+<header><img src="logo.png" alt="" width="46" height="46"><strong>LENLU <b>DLP</b></strong></header>
 <main>
   <button class="subtle" id="update" hidden></button>
   <div id="message" role="status" aria-live="polite">Starting LENLU DLP…</div>
@@ -40,22 +40,6 @@
     <button class="subtle" id="renew">Renew or change account</button>
     <button class="subtle" id="review">Review terms</button>
   </section>
-  <section id="home" hidden>
-    <span>MEDIA DOWNLOADER</span><h1>Download media</h1>
-    <form id="lookup">
-      <label>Media link or search<input id="url" required autocomplete="off" autocapitalize="none" placeholder="Paste a link or enter keywords"></label>
-      <button id="fetch">Fetch info</button>
-    </form>
-    <div id="result" hidden>
-      <img hidden id="image" alt="" referrerpolicy="no-referrer">
-      <h2 id="title"></h2><p id="author"></p>
-      <label>Format<select id="format"></select></label>
-      <button id="download">Download</button>
-    </div>
-    <div id="task" hidden><p id="activity"></p><progress id="progress" max="100"></progress><button class="subtle" id="cancel">Cancel</button></div>
-    <p>Use only for copyright-free material where the source permits downloading.</p>
-  </section>
-  <section id="library" hidden><span>ON THIS DEVICE</span><h2>Downloads</h2><div id="files"></div></section>
 </main>
 <footer><img src="groups.svg" alt="" width="22" height="25"><div>Developed by Arunesh · Lenlu Groups<br><a href="https://instagram.com/lenlugroups">@lenlugroups</a> · v4.6.0</div></footer>
 </body></html>

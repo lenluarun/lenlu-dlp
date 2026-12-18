@@ -16,10 +16,17 @@ window.receive = (id,error,value) => {
   if (error) request.reject(Error(error));
   else request.resolve(value);
 };
-window.progress = value => { $('progress').value = value; };
+let frame,release;
+const send=message=>frame?.contentWindow?.postMessage(message,'*');
+window.progress=value=>send({kind:'progress',value});
+function lock(){
+  frame?.remove();frame=null;
+  if(busy)native('cancel').catch(()=>{});
+  enabled=false;
+}
 function native(action, data={}) {
   return new Promise((resolve,reject)=>{
-    const message={action,id:++next,...data};
+    const message={...data,action,id:++next};
     pending.set(next,{resolve,reject});
     if (android) window.Lenlu.send(JSON.stringify(message));
     else window.webkit.messageHandlers.lenlu.postMessage(message);
@@ -45,11 +52,11 @@ const errorText = error => ({
   'OGD 409':'Account already registered. Sign in to continue.',
   'OGD 429':'Please wait a minute before requesting another code.'
 }[error.message] || error.message || 'Connection failed. Try again.');
-let busy=false, enabled=false, checking=false, activeUrl, initialized=false;
+let busy=false, enabled=false, checking=false, initialized=false;
 function view(id) {
   for (const section of document.querySelectorAll('section')) section.hidden=section.id!==id;
-  $('account').hidden=id!=='home';
-  $('library').hidden=id!=='home';
+  if(frame)frame.hidden=id!=='home';
+  document.body.classList.toggle('running',id==='home');
   window.scrollTo(0,0);
 }
 function signIn(step='request') {
@@ -69,22 +76,26 @@ async function check(action='check',data={},background=false) {
     if (state.step) return signIn(state.step);
     enabled=state.usable;
     if (!state.accepted) return view('agreement');
-    if (!enabled) return signIn();
+    if (!enabled) {lock();return signIn();}
     $('expiry').textContent='Valid through '+new Date(state.expiresAt).toLocaleString()+' · Verified online';
     if (background) return;
-    view('home');
     if (!initialized) {
       note('Preparing the media engine…');
       await native('init');
       initialized=true;
-      note('');
     }
-    if (state.reminder) note($('expiry').textContent);
-    await library();
+    if(!frame){
+      frame=document.createElement('iframe');
+      frame.title='LENLU DLP';
+      frame.id='terminal';
+      frame.src='terminal.html#'+(ios?'ios':'android');
+      document.body.append(frame);
+    }
+    view('home');
+    note('');
   } catch (error) {
     if (action==='check'||action==='accept') {
-      enabled=false;
-      if (busy) native('cancel').catch(()=>{});
+      lock();
       signIn();
     }
     note(errorText(error));
@@ -113,91 +124,62 @@ for (const [form,action,values] of [
   button.disabled=false;
   $('otp').value=$('license').value='';
 };
-$('account').onclick=()=>view('details');
+
 $('review').onclick=()=>view('agreement');
 $('renew').onclick=()=>signIn();
 $('back').onclick=()=>check();
 
-async function library() {
-  const files=await native('library');
-  $('files').replaceChildren();
-  if (!files.length) $('files').textContent='No saved files yet.';
-  for (const file of files) {
-    const row=document.createElement('div'), button=document.createElement('button');
-    row.className='file';
-    row.textContent=file.name+' · '+(file.size/1048576).toFixed(2)+' MB';
-    button.className='subtle';
-    button.textContent='Save or share';
-    button.onclick=()=>native('share',{name:file.name}).catch(e=>note(errorText(e)));
-    row.append(button);
-    $('files').append(row);
-  }
-}
-async function job(label,work) {
-  if (busy || !enabled) return;
-  if (!access.status().usable) { await check(); if (!access.status().usable) return; }
-  busy=true;
-  $('activity').textContent=label;
-  $('progress').removeAttribute('value');
-  $('task').hidden=false;
-  $('fetch').disabled=$('download').disabled=$('url').disabled=true;
-  note('');
-  try { await work(); }
-  catch (e) { note(errorText(e)); }
-  finally {
-    $('task').hidden=true;
-    $('fetch').disabled=$('download').disabled=$('url').disabled=false;
-    busy=false;
-  }
-}
-$('url').oninput=()=>{ $('result').hidden=true; };
-$('lookup').onsubmit=event=>{
-  event.preventDefault();
-  job('Fetching formats…',async()=>{
-    $('result').hidden=true;
-    const value=$('url').value.trim();
-    if (!value || /^[a-z][a-z0-9+.-]*:\/\//i.test(value) && !/^https?:\/\//i.test(value)) throw Error('Enter a media link or search phrase.');
-    const target=/^https?:\/\//i.test(value)?value:/^(?:(?:www|m|music)\.)?(youtube\.com|youtu\.be)\//i.test(value)?'https://'+value:'ytsearch1:'+value;
-    const info=await native('info',{url:target});
-    activeUrl=info.webpage_url?.startsWith('http')?info.webpage_url:target;
-    $('title').textContent=info.title || 'Media';
-    $('author').textContent=[info.uploader,info.duration && Math.round(info.duration)+' seconds'].filter(Boolean).join(' · ');
-    $('image').hidden=!info.thumbnail?.startsWith('https://');
-    if (!$('image').hidden) $('image').src=info.thumbnail;
-    const select=$('format');
-    select.replaceChildren(new Option(ios?'Best single stream':'Best available','best'), new Option('Best audio','bestaudio'));
-    if (android) select.add(new Option('MP3 audio','mp3'));
-    for (const f of [...(info.formats||[])].reverse()) {
-      if (!/^[A-Za-z0-9_.-]+$/.test(f.format_id||'') || f.ext==='mhtml' || f.has_drm) continue;
-      const size=f.filesize||f.filesize_approx;
-      const kind=f.vcodec==='none'?'audio':f.acodec==='none'?'video only':'';
-      select.add(new Option([f.ext,f.height?f.height+'p':f.abr?Math.round(f.abr)+' kbps':'',kind,size?(size/1048576).toFixed(1)+' MB':''].filter(Boolean).join(' · '),f.format_id));
+const actions=new Set(['info','download','cancel','remove','library','share','play','notify','permission','paste','exportLog','instagram','contact','reinstall']);
+const get=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))||fallback}catch{return fallback}};
+window.addEventListener('message',async event=>{
+  if(!frame||event.source!==frame.contentWindow||!enabled)return;
+  const {id,action,data={}}=event.data;
+  try{
+    if(!access.status().usable && action!=='cancel'){
+      await check('check',{},true);
+      if(!access.status().usable)throw Error('Recheck your license.');
     }
-    $('result').hidden=false;
-  });
-};
-$('download').onclick=()=>job('Downloading…',async()=>{
-  const name=await native('download',{url:activeUrl,format:$('format').value});
-  note('Saved '+name);
-  await library();
-  $('library').scrollIntoView({behavior:'smooth'});
+    let value=true;
+    switch(action){
+      case 'ready':value={base:android?'https://appassets.androidplatform.net':'',version:release?.version,license:access.status().reminder?'renew':'active'};break;
+      case 'account':view('details');break;
+      case 'latest':value=await checkUpdate(true);break;
+      case 'update':
+        if(busy||!release)throw Error('Finish the current job and check for updates.');
+        value=await native('update',release);
+        break;
+      case 'readUI':value=get('ui',{});break;
+      case 'writeUI':localStorage.setItem('ui',JSON.stringify(data.ui));break;
+      case 'settings':value=get('prefs',{outtmpl:'Downloads/%(title)s.%(ext)s',format:'best'});break;
+      case 'configure':localStorage.setItem('prefs',JSON.stringify(data.settings));break;
+      default:
+        if(!actions.has(action))throw Error('Unsupported action.');
+        const work=action==='download'||action==='info';
+        if(work&&busy)throw Error('Wait for the active task to finish.');
+        if(work)busy=true;
+        try{value=await native(action,data)}
+        finally{if(work)busy=false}
+    }
+    send({kind:'response',id,value});
+  }catch(e){send({kind:'response',id,error:e.message})}
 });
-$('cancel').onclick=()=>native('cancel').catch(e=>note(errorText(e)));
 for(const event of ['online','focus','pageshow']) window.addEventListener(event,()=>{if(enabled) check('check',{},true);});
 setInterval(()=>{if(enabled) check('check',{},true);},5*60000);
 check();
 
 // Only a signed manifest for this platform can offer an update. Android's
 // package installer also checks the signing identity against the installed app.
-async function checkUpdate() {
+async function checkUpdate(manual=false) {
   try {
     const {payload,signature}=JSON.parse(await native('latest'));
     if (!ed25519.verify(bytes(signature),encode(payload),bytes(publicKey).slice(-32))) return;
-    const release=JSON.parse(new TextDecoder().decode(bytes(payload)));
-    if (release.kind!=='lenlu-dlp-update-v1' || release.platform!==(android?'android':'ios')) return;
-    if (!/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(release.version)) return;
+    const candidate=JSON.parse(new TextDecoder().decode(bytes(payload)));
+    if (candidate.kind!=='lenlu-dlp-update-v1' || candidate.platform!==(android?'android':'ios')) return;
+    if (!/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(candidate.version)) return;
     const rank=v=>v.split('.').reduce((n,x)=>n*100000+Number(x),0);
-    if (rank(release.version)<=rank('4.6.0')) return;
+    if (rank(candidate.version)<=rank('4.6.0')) return;
+    release=candidate;
+    if(!manual)send({kind:'update',version:release.version});
     const update=$('update');
     update.hidden=false;
     update.textContent='Update to '+release.version;
@@ -215,7 +197,8 @@ async function checkUpdate() {
       catch(e){note(errorText(e));}
       finally{update.disabled=false;}
     };
-  } catch { /* The update service must never block an app launch. */ }
+    return release.version;
+  } catch { if(manual)throw Error("Update service unavailable."); }
 }
 checkUpdate();
 setInterval(checkUpdate,6*3600000);

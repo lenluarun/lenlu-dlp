@@ -3,6 +3,9 @@ options:
   deploymentTarget:
     iOS: '16.0'
 packages:
+  ffmpeg-kit-full-spm:
+    url: https://github.com/wanqing19954/ffmpeg-kit-full-spm.git
+    revision: 5c324d1f19290dad0c4f644e450691d8c1c3f945
   ytdlp-apple:
     url: https://github.com/Catlyn-Lab/ytdlp-apple.git
     revision: b9e79a122a51e43999ed74e2eb6e91ff31ae5699
@@ -17,6 +20,8 @@ targets:
         type: folder
         buildPhase: resources
     dependencies:
+      - package: ffmpeg-kit-full-spm
+        product: FFmpegKitFullSPM
       - package: ytdlp-apple
         product: YTDLP
     settings:

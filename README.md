@@ -1,110 +1,48 @@
-# LENLU DLP
+<img src="mobile/web/logo.png" width="80" alt="LENLU DLP">
 
-LENLU DLP is a local-first media downloader with a desktop wrapper, a Node.js backend, and a responsive browser interface powered by yt-dlp.
+# LENLU DLP 4.6.0
 
-**Current version: 4.1.3**
+Fetch media information, choose a format and save a file on your own device. Use the app only for copyright-free material when its source permits downloading.
 
-## What It Does
+The Windows, macOS and Linux apps use a native Rust interface and ship with their media tools. Android starts its bundled runtime automatically. iOS runs its extractor in the app. The packages work without a separately configured server, Termux or a terminal session.
 
-- Fetches media metadata and available streams.
-- Downloads video, audio, subtitles, and merged formats.
-- Supports batch downloads and a local download queue.
-- Provides a searchable format matrix with codec, resolution, bitrate, and size details.
-- Includes a local media library and built-in player.
-- Stores downloads in a user-selected folder with a native folder-picker dialog (tkinter).
-- Tracks session progress and statistics.
-- Offers desktop and browser modes with responsive mobile navigation.
-- Built-in in-app update notifications via GitHub Releases.
-- Reliable process termination and thumbnail download handling.
+## Desktop installation
 
-## Windows Installer
+These commands become available after the OGD service and the corresponding stable packages are published. They download and run an installer from OGD. Use a regular interactive terminal.
 
-The packaged application is built with PyInstaller and distributed through Inno Setup. The installer includes the Python runtime and application dependencies, so end users do not need to install Python separately.
+**Windows x64, PowerShell**
 
-The installer creates desktop and Start Menu shortcuts, stores packaged settings under `%APPDATA%\LENLU DLP`, and starts a local server on `127.0.0.1`.
+```powershell
+irm https://ogd.lenlu.me/dlp | iex
+```
 
-FFmpeg is required for stream merging and audio conversion. Install it separately and add it to `PATH` unless it is bundled into the release package.
-
-## Run From Source
-
-Install Node.js 22 or later and a current [yt-dlp release](https://github.com/yt-dlp/yt-dlp/releases/latest). Put `yt-dlp` on `PATH`, place it in the project's `bin/` folder, or set `YTDLP_PATH` to its executable. If you install yt-dlp with pip, use `python -m pip install -U "yt-dlp[default]"` to include its YouTube JavaScript components. FFmpeg on `PATH` is needed for merging and conversion.
+**macOS, Apple silicon or Intel, and Linux x64**
 
 ```sh
-git clone https://github.com/lenluarun/lenlu-dlp.git
-cd lenlu-dlp
-node server.mjs
+curl -fsSL https://ogd.lenlu.me/dlp.sh | bash
 ```
 
-Open [http://127.0.0.1:3000/app](http://127.0.0.1:3000/app), paste a supported media URL or a search query, and select **FETCH_INFO**. The browser uses the Node server on the same address to fetch metadata and available streams. A regular GitHub repository link does not identify a media item.
+1. Read the software terms. Sign in or create an OGD account and verify the email code.
+2. Choose **Install + activate** and select a version. OGD checks the package before installation.
+3. Open LENLU DLP online for the first time. Accept the app terms and let the app check your license.
+4. Paste a link or enter a search phrase and choose **Fetch info**. Choose a format, confirm the save folder and download. For a batch, enter one link per line.
 
-`npm start` runs the same server. `npm run build` checks the Node entry point. The browser interface is served directly from the repository. Set the `PORT` environment variable to change the port.
+The desktop app supports separate video and audio streams, MP3, WAV, FLAC and subtitles. Saved files default to the LENLU DLP folder under Downloads. Updates are checked automatically and verified before you select **Install and restart**. Keep the installed folder name intact so in-place updates can recognize it.
 
-```powershell
-python app/backend/run_gui.py
-```
+## Android and iOS
 
-Then open `http://127.0.0.1:3000/app` in your browser, or let the app open it automatically.
+Install the signed Android APK or use the approved Apple distribution link. Open the app, read the terms, then sign in or register. Verify the six-digit email code. Enter the separate OGD license key sent to an active account, or an owner-issued renewal key. Mobile license checks require an internet connection.
 
-## Configuration
+Tap **Fetch info**, select a format and tap **Download**. Use **Save or share** to export the file. On Android, export files you want to keep before uninstalling. Android supports MP3 conversion and stream merging. iOS downloads one available stream at a time and supports exporting to Files.
 
-Settings include the download directory, default format, speed limit, proxy, cookies file, theme, automatic browser opening, and optional deployed frontend URL.
+## Activation and updates
 
-The Node server reads settings from `app/gui/settings.json`. For a separately hosted frontend, set `deployed_frontend_url` to its full HTTPS URL in that file before connecting it to the local server.
+LENLU DLP uses its own 10-day OGD license. Changing devices or reinstalling keeps the account expiry. A previously activated desktop can use a signed receipt offline through the 30-hour grace period after expiry. Contact [OGD support](mailto:ogd@lenlu.me) for renewal.
 
-## Build
+The apps check Cloudflare for signed updates on launch and every six hours while running. Android prefetches updates on unmetered networks and requires system confirmation. Apple controls installation through the App Store or TestFlight. Update checks do not send media URLs or files to OGD.
 
-```powershell
-python build/build_app.py
-```
+See [build and testing instructions](docs/DEPLOYMENT.md), [update service configuration](docs/CLOUDFLARE.md), [software terms](desktop/terms.txt) and [third-party notices](desktop/THIRD-PARTY.txt). Previously released MIT source retains its original permissions.
 
-The build script invokes PyInstaller via the current Python interpreter with all required `--collect-all` and `--hidden-import` flags (including `tkinter` for the native folder picker). The executable is written to `dist/main_app.exe`.
+<img src="landing/brand/lenlu-groups-lockup.svg" width="160" alt="Lenlu Groups">
 
-Compile `installer/setup.iss` with Inno Setup 6.x to produce the Windows installer:
-
-```
-iscc installer/setup.iss
-```
-
-## Publishing
-
-The app exposes `/api/version` and checks GitHub Releases for newer versions. Publish the installer as a release asset named `LENLU_DLP_Setup.exe`.
-
-Windows shows `Unknown publisher` until the executable and installer are signed with a trusted Authenticode certificate. Use an OV or EV certificate and timestamp signatures with `signtool` for public distribution.
-
-The static landing page is in `landing/`. For Cloudflare Pages, use `landing` as the root directory, leave the build command empty, and set `.` as the output directory. Store installer binaries in GitHub Releases or Cloudflare R2. See [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
-
-## Changelog
-
-### v4.1.3
-
-- Serve the web app and media metadata API from the same Node.js server.
-- Display the streams returned by yt-dlp and report unsupported links, missing executables, and timeouts in the UI.
-- Default to a local download directory and require an explicitly configured origin for a separately hosted frontend.
-
-### v1.1.5
-- Fixed process termination on download cancel.
-- Added native tkinter folder-picker dialog with fallback handling.
-- Improved thumbnail layout and download reliability.
-- Added in-app update manager with GitHub Releases check.
-- Refreshed landing page and interface.
-
-### v1.1.0
-- Initial PyInstaller-based Windows build with Inno Setup installer.
-- FastAPI backend with yt-dlp integration.
-- Desktop wrapper via pywebview.
-
-## License
-
-Distributed under the MIT License.
-
----
-
-<p>
-  <a href="https://lenlu-groups-digital-products.lenlu-arun-9783.chatgpt.site/projects/lenlu-dlp/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="landing/brand/lenlu-groups-lockup-mono.svg">
-      <img src="landing/brand/lenlu-groups-lockup.svg" width="160" height="56" alt="">
-    </picture><br>
-    A digital product by Lenlu Groups
-  </a>
-</p>
+Developed by Arunesh · Lenlu Groups · [@lenlugroups](https://instagram.com/lenlugroups)
