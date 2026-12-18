@@ -5,8 +5,9 @@ edition = "2021"
 publish = false
 
 [dependencies]
-eframe = { version = "0.31.1", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"] }
-image = { version = "0.25", default-features = false, features = ["png"] }
+tiny_http = "0.12"
+tinyfiledialogs = "3.9"
+percent-encoding = "2"
 serde_json = "1"
 sha2 = "0.10"
 rand = "0.8"
@@ -14,7 +15,6 @@ base64 = "0.22"
 ed25519-dalek = "2"
 ureq = { version = "2.12", default-features = false, features = ["tls"] }
 dirs = "6"
-time = { version = "0.3", features = ["formatting"] }
 tempfile = "3"
 
 [profile.release]

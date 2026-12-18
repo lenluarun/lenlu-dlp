@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import {terminal} from './terminal.mjs';
 import { extractor } from './tools.mjs';
 
 const {version}=JSON.parse(fs.readFileSync('package.json'));
@@ -22,6 +23,19 @@ fs.copyFileSync('desktop/terms.txt',path.join(app,'terms.txt'));
 fs.copyFileSync('desktop/THIRD-PARTY.txt',path.join(app,'THIRD-PARTY.txt'));
 fs.copyFileSync('desktop/target/release/lenlu-dlp'+(win?'.exe':''),launch);
 fs.copyFileSync(process.execPath,path.join(bin,win?'node.exe':'node'));
+// Local UI runtime only. The server, file actions, licensing and downloads run in Rust.
+const web=path.join(app,'web');
+fs.cpSync('desktop/web',web,{recursive:true});
+fs.copyFileSync('mobile/web/logo.png',path.join(web,'logo.png'));
+terminal(web);
+process.env.PLAYWRIGHT_BROWSERS_PATH=path.resolve('dist/cache/playwright');
+const {chromium}=await import('playwright-core');
+const chrome=chromium.executablePath();
+if (!fs.existsSync(chrome))execFileSync(process.execPath,['node_modules/playwright-core/cli.js','install','chromium','--no-shell'],{stdio:'inherit'});
+const renderer=path.join(app,'renderer');
+const input=mac?path.resolve(chrome,'../../../..'):path.dirname(chrome);
+if (!fs.existsSync(chrome))throw Error('Renderer unavailable');
+fs.cpSync(input,renderer,{recursive:true,verbatimSymlinks:true});
 const tool=win?'yt-dlp.exe':mac?'yt-dlp_macos':'yt-dlp_linux';
 const target=path.join(bin,win?'yt-dlp.exe':'yt-dlp');
 extractor(tool,target);

@@ -1,6 +1,12 @@
 package com.lenlu.dlp;
 
-import android.app.Activity;
+import android.app.*;
+import android.content.ClipboardManager;
+import android.os.Build;
+import android.content.pm.PackageManager;
+import android.Manifest;
+import java.util.Map;
+import java.io.FileInputStream;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -23,6 +29,46 @@ public final class MainActivity extends Activity {
     private final ExecutorService auth = Executors.newSingleThreadExecutor();
     private MediaEngine engine;
     private WebView web;
+    private ValueCallback<Uri[]> chooser;
+    private int permissionId;
+    private final java.util.concurrent.atomic.AtomicInteger notificationId=new java.util.concurrent.atomic.AtomicInteger(40);
+
+    @Override protected void onActivityResult(int request,int result,Intent data){
+        super.onActivityResult(request,result,data);
+        if(request==703 && chooser!=null){
+            chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));
+            chooser=null;
+        }
+    }
+    @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] grants) {
+        super.onRequestPermissionsResult(request,permissions,grants);
+        if(request==704)send("receive("+permissionId+",null,"+(grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED)+")");
+    }
+    private File checkedFile(String name)throws Exception{
+        var f=new File(engine.directory,name).getCanonicalFile();
+        if(!engine.directory.getCanonicalFile().equals(f.getParentFile()) || !f.isFile() ||
+           name.startsWith(".") || name.endsWith(".txt") || name.endsWith(".part"))throw new Exception("File unavailable.");
+        return f;
+    }
+    private WebResourceResponse playback(WebResourceRequest req){
+        try {
+            var file=checkedFile(req.getUrl().getLastPathSegment());
+            long size=file.length(),start=0;
+            String range=req.getRequestHeaders().get("Range");
+            if(range!=null&&range.matches("bytes=[0-9]+-[0-9]*")) start=Long.parseLong(range.substring(6,range.indexOf('-')));
+            if(start>=size)throw new Exception("Range unavailable.");
+            String type=URLConnection.guessContentTypeFromName(file.getName());
+            var stream=new FileInputStream(file);
+            stream.getChannel().position(start);
+            var headers=new java.util.HashMap<String,String>();
+            headers.put("Content-Length",Long.toString(size-start));
+            headers.put("Accept-Ranges","bytes");
+            if(range!=null)headers.put("Content-Range","bytes "+start+"-"+(size-1)+"/"+size);
+            return new WebResourceResponse(type==null?"application/octet-stream":type,null,range==null?200:206,
+                range==null?"OK":"Partial Content",headers,stream);
+        }catch(Exception e){return new WebResourceResponse("text/plain","utf-8",null);}
+    }
+
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -35,12 +81,22 @@ public final class MainActivity extends Activity {
         });
         setContentView(web);
         web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
+        web.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params){
+                if(chooser!=null)chooser.onReceiveValue(null);
+                chooser=callback;
+                try {startActivityForResult(params.createIntent(),703);return true;}
+                catch(Exception e){chooser=null;return false;}
+            }
+        });
         web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);
         web.addJavascriptInterface(new Bridge(), "Lenlu");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
                 Uri uri = request.getUrl();
+                if (!request.isForMainFrame() && uri.buildUpon().fragment(null).build().toString().equals(HOME+"terminal.html")) return false;
                 if (request.isForMainFrame() && "https".equals(uri.getScheme()) && request.hasGesture()) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); } catch (Exception ignored) {}
                 }
@@ -50,11 +106,14 @@ public final class MainActivity extends Activity {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
                 String url = req.getUrl().toString();
                 if (!url.startsWith(HOME)) return null;
-                String file = url.substring(HOME.length());
-                if (file.matches("index.html|app.js|style.css|logo.png|groups.svg")) {
+                String file = req.getUrl().getEncodedPath().substring(1);
+                if(file.startsWith("api/play/"))return playback(req);
+                if(!file.contains("..") && file.matches("index[.]html|terminal[.]html|app[.]js|style[.]css|logo[.]png|groups[.]svg|terminal/[a-zA-Z0-9_./-]+")) {
                     try {
                         String mime = file.endsWith(".js") ? "application/javascript" :
                             file.endsWith(".svg") ? "image/svg+xml" : URLConnection.guessContentTypeFromName(file);
+                        if (file.endsWith(".woff2")) mime = "font/woff2";
+                        if (file.endsWith(".html")) mime = "text/html";
                         if (file.endsWith(".css")) mime = "text/css";
                         return new WebResourceResponse(mime, "UTF-8", getAssets().open(file));
                     } catch (Exception ignored) {}
@@ -100,6 +159,12 @@ public final class MainActivity extends Activity {
                 var data = new JSONObject(message);
                 int id = data.getInt("id");
                 String action = data.getString("action");
+                if(action.equals("permission") && Build.VERSION.SDK_INT>=33 &&
+                   checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) {
+                    permissionId=id;
+                    runOnUiThread(()->requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},704));
+                    return;
+                }
                 boolean working = action.equals("download") || action.equals("info") || action.equals("init");
                 (working ? media : (action.equals("latest") || action.equals("update")) ? updates : auth).execute(() -> {
                     try {
@@ -122,22 +187,61 @@ public final class MainActivity extends Activity {
                     return true;
                 case "post": return post(data);
                 case "latest": return Updates.latest();
+                case "stage":
+                    if (getSystemService(android.net.ConnectivityManager.class).isActiveNetworkMetered()) return false;
+                    Updates.packageFile(MainActivity.this,data);
+                    return true;
                 case "update": Updates.install(MainActivity.this,data); return true;
                 case "init": engine.initialize(); return true;
-                case "info": return engine.info(data.getString("url"));
-                case "download": return engine.download(data.getString("url"), data.getString("format"),
+                case "permission":return getSystemService(NotificationManager.class).areNotificationsEnabled();
+                case "notify":
+                    NotificationManager mgr=getSystemService(NotificationManager.class);
+                    mgr.createNotificationChannel(new NotificationChannel("events","LENLU DLP",NotificationManager.IMPORTANCE_DEFAULT));
+                    var tap=PendingIntent.getActivity(MainActivity.this,0,new Intent(MainActivity.this,MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP),PendingIntent.FLAG_IMMUTABLE);
+                    mgr.notify(notificationId.incrementAndGet(),new Notification.Builder(MainActivity.this,"events")
+                        .setSmallIcon(android.R.drawable.stat_sys_download_done).setContentTitle("LENLU DLP")
+                        .setContentText(data.getString("message")).setContentIntent(tap).setAutoCancel(true).build());
+                    return true;
+                case "cookies":
+                    String text=data.getString("text");
+                    File cookies=new File(getNoBackupFilesDir(),"cookies.txt");
+                    if (text.isEmpty())java.nio.file.Files.deleteIfExists(cookies.toPath());
+                    else {
+                        if (text.length()>1048576 || !(text.startsWith("# Netscape HTTP Cookie File") || text.startsWith("# HTTP Cookie File")))
+                            throw new Exception("Invalid cookies.txt.");
+                        java.nio.file.Files.write(cookies.toPath(),text.getBytes(StandardCharsets.UTF_8));
+                    }
+                    return true;
+                case "paste":
+                    var clip=getSystemService(ClipboardManager.class).getPrimaryClip();
+                    if(clip==null||clip.getItemCount()==0)return "";
+                    return clip.getItemAt(0).coerceToText(MainActivity.this).toString();
+                case "instagram": case "reinstall": case "contact":
+                    String link=action.equals("instagram")?"https://instagram.com/lenlugroups":action.equals("contact")?"mailto:ogd@lenlu.me":"https://ogd.lenlu.me/dlp";
+                    startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(link)));
+                    return true;
+                case "remove":
+                    if(!checkedFile(data.getString("name")).delete())throw new Exception("Could not remove file.");
+                    return true;
+                case "exportLog":
+                    startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT,data.getString("text")),"Export terminal log"));
+                    return true;
+                case "info": return engine.info(data.getString("url"),data.optJSONObject("settings")==null?new JSONObject():data.getJSONObject("settings"));
+                case "download": return engine.download(data.getString("url"), data.getString("format"),data,
                     p -> MainActivity.this.send("progress(" + p + ")"));
                 case "cancel": engine.cancel(); return true;
                 case "library":
                     JSONArray files = new JSONArray();
                     File[] list = engine.directory.listFiles();
                     if (list != null) for (File f : list) {
-                        if (f.isFile() && !f.getName().matches(".*\\.(part|ytdl|tmp)$"))
-                            files.put(new JSONObject().put("name", f.getName()).put("size", f.length()));
+                        if (f.isFile() && !f.getName().startsWith(".") && !f.getName().endsWith(".txt") && !f.getName().matches(".*\\.(part|ytdl|tmp)$"))
+                            files.put(new JSONObject().put("name", f.getName()).put("size", f.length()).put("modified",f.lastModified()/1000));
                     }
                     return files;
                 case "share":
-                    File file = new File(engine.directory, data.getString("name")).getCanonicalFile();
+                    File file = checkedFile(data.getString("name"));
                     if (!engine.directory.getCanonicalFile().equals(file.getParentFile()) || !file.isFile())
                         throw new Exception("File unavailable.");
                     Uri uri = FileProvider.getUriForFile(MainActivity.this, getPackageName()+".files", file);

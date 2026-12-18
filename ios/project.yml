@@ -3,6 +3,9 @@ options:
   deploymentTarget:
     iOS: '16.0'
 packages:
+  ffmpeg-kit-full-spm:
+    url: https://github.com/wanqing19954/ffmpeg-kit-full-spm.git
+    revision: 5c324d1f19290dad0c4f644e450691d8c1c3f945
   ytdlp-apple:
     url: https://github.com/Catlyn-Lab/ytdlp-apple.git
     revision: b9e79a122a51e43999ed74e2eb6e91ff31ae5699
@@ -17,6 +20,8 @@ targets:
         type: folder
         buildPhase: resources
     dependencies:
+      - package: ffmpeg-kit-full-spm
+        product: FFmpegKitFullSPM
       - package: ytdlp-apple
         product: YTDLP
     settings:
@@ -35,5 +40,12 @@ targets:
         MARKETING_VERSION: 4.6.0
     postBuildScripts:
       - name: Install Python for yt-dlp
-        script: 'bash "${BUILD_DIR%/Build/*}/SourcePackages/checkouts/ytdlp-apple/scripts/install-python.sh"'
+        script: |
+          # The embedding helper signs Python extension frameworks even in a
+          # compile-only build. Keep the team identity for real distribution.
+          if [ "${CODE_SIGNING_ALLOWED:-YES}" = NO ]; then
+            export EXPANDED_CODE_SIGN_IDENTITY_NAME="Ad hoc"
+            export EXPANDED_CODE_SIGN_IDENTITY="-"
+          fi
+          bash "${BUILD_DIR%/Build/*}/SourcePackages/checkouts/ytdlp-apple/scripts/install-python.sh"
         basedOnDependencyAnalysis: false

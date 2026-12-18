@@ -65,8 +65,22 @@ final class MediaEngine {
         if (id != null) YoutubeDL.getInstance().destroyProcessById(id);
     }
 
-    JSONObject info(String url) throws Exception {
-        var raw = new JSONObject(execute(request(url).addOption("--dump-single-json"), null));
+    private YoutubeDLRequest configure(YoutubeDLRequest request, JSONObject options) throws Exception {
+        var proxy=options.optString("proxy","");
+        if (!proxy.isEmpty() && !proxy.equals("null")) request.addOption("--proxy",proxy);
+        var name=options.optString("cookiefile","");
+        if (!name.isEmpty() && !name.equals("null")) {
+            File cookieFile=new File(context.getNoBackupFilesDir(),"cookies.txt");
+            if (!name.equals("cookies.txt") || !cookieFile.isFile())
+                throw new Exception("Import cookies.txt in Settings.");
+            request.addOption("--cookies",cookieFile.getPath());
+        }
+        return request;
+    }
+
+    JSONObject info(String url) throws Exception { return info(url,new JSONObject()); }
+    JSONObject info(String url, JSONObject settings) throws Exception {
+        var raw = new JSONObject(execute(configure(request(url),settings).addOption("--dump-single-json"), null));
         if (raw.has("entries")) raw = raw.getJSONArray("entries").getJSONObject(0);
         JSONArray formats = raw.optJSONArray("formats");
         if (formats == null) formats = new JSONArray().put(raw);
@@ -74,20 +88,41 @@ final class MediaEngine {
         for (int i = 0; i < formats.length(); i++) {
             JSONObject f = formats.optJSONObject(i);
             if (f == null || !f.has("url") || f.optBoolean("has_drm")) continue;
-            result.put(new JSONObject(f, new String[]{"format_id","ext","height","abr","vcodec","acodec","filesize","filesize_approx"}));
+            result.put(new JSONObject(f, new String[]{"format_id","ext","height","abr","vcodec","acodec","filesize","filesize_approx","width","height","resolution","format","fps","format_note","asr","audio_channels","container","dynamic_range","vbr","tbr","protocol","quality"}));
         }
         return new JSONObject(raw, new String[]{"title","uploader","duration","thumbnail","webpage_url"}).put("formats", result);
     }
 
     String download(String url, String format, Consumer<Float> progress) throws Exception {
-        if (!format.matches("[A-Za-z0-9_.-]{1,128}")) throw new Exception("Invalid format.");
-        var request = request(url).addOption("--newline").addOption("--progress")
+        return download(url,format,new JSONObject(),progress);
+    }
+
+    String download(String url,String format,JSONObject data,Consumer<Float> progress) throws Exception {
+        if (!format.matches("[a-zA-Z0-9_+./*\\[\\]=<>!?^~:$,-]{1,240}") || format.startsWith("-"))
+            throw new Exception("Invalid format.");
+        JSONObject settings=data.optJSONObject("settings");
+        if(settings==null)settings=new JSONObject();
+        var request = configure(request(url),settings).addOption("--newline").addOption("--progress")
             .addOption("--no-overwrites").addOption("--no-colors")
             .addOption("-P", directory.getAbsolutePath())
             .addOption("-o", "%(title).110B [%(id).32B] [%(format_id).24B].%(ext)s")
             .addOption("--print", "after_move:LENLU_FILE:%(filepath)s");
-        if (format.equals("mp3")) request.addOption("-f","bestaudio/best").addOption("-x").addOption("--audio-format","mp3");
-        else request.addOption("-f", format.equals("best") ? "bv*+ba/b" : format);
+        String limit=data.optString("ratelimit","");
+        if(!limit.matches("[0-9.]+[MK]?"))limit=settings.optString("ratelimit","");
+        if(limit.matches("[0-9.]+[MK]?"))request.addOption("-r",limit);
+        if(!format.equals("thumbnail")){
+            if (data.optBoolean("writesubtitles")||data.optBoolean("embedsubtitles"))
+                request.addOption("--write-subs").addOption("--write-auto-subs");
+            if(data.optBoolean("embedsubtitles"))request.addOption("--embed-subs");
+            if(settings.optBoolean("writethumbnail"))request.addOption("--embed-thumbnail");
+            if(settings.optBoolean("embedmetadata"))request.addOption("--embed-metadata");
+            if(settings.optJSONArray("sponsorblock_remove")!=null)request.addOption("--sponsorblock-remove","sponsor");
+        }
+        if(format.matches("mp3|m4a|opus|flac|aac") || (format.equals("wav") && data.optBoolean("extract_audio")))
+            request.addOption("-f","bestaudio/best").addOption("-x").addOption("--audio-format",format)
+                .addOption("--audio-quality",format.equals("mp3")?(data.optInt("audio_quality")==320?"320K":"192K"):"0");
+        else if(format.equals("mp4"))request.addOption("-f","bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/b").addOption("--merge-output-format","mp4");
+        else request.addOption("-f", format.equals("best")||format.equals("thumbnail") ? "bv*+ba/b" : format);
         String output = execute(request, progress);
         int marker = output.lastIndexOf("LENLU_FILE:");
         if (marker < 0) throw new Exception("No output file was reported.");

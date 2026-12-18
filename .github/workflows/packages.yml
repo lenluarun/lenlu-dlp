@@ -31,15 +31,14 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-node@v4
         with: {node-version: 24}
+      - run: npm ci
       - run: rustup update stable --no-self-update
       - run: rustup default stable
       - uses: Swatinem/rust-cache@v2
         with: {workspaces: desktop}
       - run: cargo test --release --locked --manifest-path desktop/Cargo.toml
       - if: runner.os == 'Linux'
-        run: |
-          npm ci
-          npm test
+        run: npm test
       - if: runner.os != 'Windows'
         run: |
           cargo build --release --locked --manifest-path desktop/Cargo.toml
@@ -49,6 +48,9 @@ jobs:
         run: |
           if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y }
           ./rebuild.ps1 -Platform Windows
+      - name: Check desktop and mobile layouts, navigation, queue, batch and alerts
+        if: runner.os == 'Linux'
+        run: TEST_CHROME="$PWD/dist/resources/app/renderer/chrome" node tests/interface.mjs
       - name: Check metadata, MP4 download and MP3 conversion
         run: node scripts/test-bundle.mjs
       - uses: actions/upload-artifact@v4
@@ -138,6 +140,8 @@ jobs:
       - run: |
           npm ci
           node scripts/mobile.mjs --ios
+          swiftc ios/Sources/SponsorCuts.swift ios/Tests/main.swift -o "$RUNNER_TEMP/chapters"
+          "$RUNNER_TEMP/chapters"
           brew install xcodegen
           cd ios
           xcodegen generate

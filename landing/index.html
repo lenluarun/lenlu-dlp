@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LENLU DLP — Media downloader for developers</title>
+  <title>LENLU DLP — Media downloads for desktop and mobile</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -1570,6 +1570,8 @@
       }
     }
 
+    .install-grid > div { min-width: 0; }
+    .install-pane pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     .install-tabs {
       display: flex;
       gap: 4px;
@@ -1577,6 +1579,7 @@
     }
 
     .install-tab {
+      min-width: 0;
       font-family: var(--mono);
       font-size: 11px;
       padding: 7px 16px;
@@ -2746,19 +2749,19 @@
     <nav id="main-nav">
       <div class="nav-inner">
         <a href="#" class="nav-logo">
-          <span class="dot"></span> LENLU&nbsp;DLP
+          <img src="assets/icons/app_icon.ico" width="32" height="32" alt=""> LENLU&nbsp;DLP
         </a>
         <div class="nav-links">
           <a href="#features">Features</a>
           <a href="#how-it-works">How It Works</a>
           <a href="#formats">Formats</a>
-          <a href="#preview">Live App</a>
+          <a href="#preview">Web preview</a>
           <a href="#installation">Install Guide</a>
           <a href="#releases">Installers</a>
           <a href="#commands">Commands</a>
         </div>
         <div class="nav-actions">
-          <a href="https://drive.usercontent.google.com/download?id=1Dw-LgUl-M0oY1UpobEUZJPvb2Px87y7u&export=download&authuser=0"
+          <a href="#installation"
             class="btn btn-primary nav-installer-btn">
             <i class="fa-solid fa-download"></i> <span>Installer v4.6.0</span>
           </a>
@@ -2770,9 +2773,9 @@
     </nav>
 
     <div class="mobile-menu" id="mobile-menu">
-      <a href="https://drive.usercontent.google.com/download?id=1Dw-LgUl-M0oY1UpobEUZJPvb2Px87y7u&export=download&authuser=0"
+      <a href="#installation"
         class="btn btn-primary mobile-installer-cta">
-        <i class="fa-solid fa-download"></i> Download Windows Installer (v4.6.0)
+        <i class="fa-solid fa-download"></i> Install LENLU DLP
       </a>
       <a href="#preview"><i class="fa-solid fa-laptop-code"></i> Live Preview</a>
       <a href="#features"><i class="fa-solid fa-bolt"></i> Features</a>
@@ -2780,10 +2783,7 @@
       <a href="#formats"><i class="fa-solid fa-table-cells"></i> Formats Matrix</a>
       <a href="#releases"><i class="fa-solid fa-box-archive"></i> Choose Installer</a>
       <a href="#installation"><i class="fa-solid fa-terminal"></i> Installation Guide</a>
-      <a href="#operations"><i class="fa-solid fa-screwdriver-wrench"></i> Operations Center</a>
-      <a href="#commands"><i class="fa-solid fa-code"></i> CLI Commands</a>
-      <a href="https://github.com/lenluarun/lenlu-dlp" target="_blank" rel="noopener"><i
-          class="fa-brands fa-github"></i> GitHub Source</a>
+      <a href="https://ogd.lenlu.me/dlp">OGD installer</a>
     </div>
 
     <!-- ═══ HERO ══════════════════════════════════════════════════════════════ -->
@@ -2797,28 +2797,22 @@
 
       <div>
         <div class="hero-tag reveal">
-          <span class="tag">v4.6.0 — Free &amp; Open Source</span>
+          <span class="tag">v4.6.0 · 10-day OGD license</span>
         </div>
-        <p class="hero-eyebrow reveal reveal-delay-1">Terminal-native media downloader</p>
+        <p class="hero-eyebrow reveal reveal-delay-1">LENLU DLP · Local media downloader</p>
         <h1 class="hero-title reveal reveal-delay-1">
-          Download anything,<br /><span class="accent">at terminal speed.</span>
-          <span class="line2">Built for developers.</span>
+          Choose a stream.<br><span class="accent">Save it locally.</span>
         </h1>
         <p class="hero-subtitle reveal reveal-delay-2">
-          LENLU DLP wraps <strong>yt-dlp</strong> in a local-first desktop workspace. Inspect streams, choose a
-          destination, track progress, and keep downloaded media on your own machine.
+          Inspect video and audio formats, then download to your computer or phone. Use only for copyright-free material where the source permits downloading.
         </p>
         <div class="hero-cta reveal reveal-delay-3">
-          <a href="https://drive.usercontent.google.com/download?id=1Dw-LgUl-M0oY1UpobEUZJPvb2Px87y7u&export=download&authuser=0"
+          <a href="#installation"
             class="btn btn-primary btn-lg hero-download-btn">
             <i class="fa-solid fa-download"></i>
-            <span>Installer v4.6.0 GDRIVE</span>
+            <span>Desktop installer</span>
           </a>
-		  <a href="https://github.com/lenluarun/lenlu-dlp/releases/download/v4.6.0/LENLU_DLP_Setup_4.6.0.exe"
-            class="btn btn-primary btn-lg hero-download-btn">
-            <i class="fa-solid fa-download"></i>
-            <span>Installer v4.6.0 GIT</span>
-		  </a>
+
           <a href="#preview" class="btn btn-ghost btn-lg">
             <i class="fa-solid fa-laptop-code"></i> Live Preview
           </a>
@@ -2827,19 +2821,17 @@
           </a>
         </div>
         <div class="hero-installer-info reveal reveal-delay-3">
-          <span class="hero-installer-pill"><i class="fa-brands fa-windows"></i> Windows 10/11 64-Bit</span>
-          <span class="hero-installer-pill"><i class="fa-solid fa-shield-halved"></i> 100% Free &amp; Open Source</span>
-          <span class="hero-installer-pill"><i class="fa-solid fa-file-zipper"></i> LENLU_DLP_Setup.exe (~35 MB)</span>
+          <span class="hero-installer-pill">Rust desktop apps</span>
+          <span class="hero-installer-pill">Built-in mobile engine</span>
+          <span class="hero-installer-pill">Verified updates</span>
         </div>
-        <p class="hero-strip reveal reveal-delay-3">Local processing for — </p>
+        <p class="hero-strip reveal reveal-delay-3">Available on</p>
         <div class="hero-platforms reveal reveal-delay-3">
           <span><i class="fa-brands fa-windows"></i>&nbsp; Windows</span>
           <span><i class="fa-brands fa-apple"></i>&nbsp; macOS</span>
           <span><i class="fa-brands fa-linux"></i>&nbsp; Linux</span>
-          <span><i class="fa-brands fa-youtube"></i>&nbsp; YouTube</span>
-          <span><i class="fa-brands fa-twitter"></i>&nbsp; Twitter/X</span>
-          <span><i class="fa-brands fa-instagram"></i>&nbsp; Instagram</span>
-          <span>+ 1000 sites</span>
+          <span><i class="fa-brands fa-android"></i>&nbsp; Android</span>
+          <span><i class="fa-brands fa-apple"></i>&nbsp; iOS</span>
         </div>
       </div>
     </section>
@@ -2864,7 +2856,7 @@
 
         <span class="marquee-item"><i class="fa-solid fa-terminal"></i> CLI Interface</span><span
           class="marquee-dot"></span>
-        <span class="marquee-item"><i class="fa-brands fa-python"></i> FastAPI Backend</span><span
+        <span class="marquee-item"><i class="fa-brands fa-rust"></i> Rust desktop app</span><span
           class="marquee-dot"></span>
         <span class="marquee-item"><i class="fa-solid fa-shield-halved"></i> Open Source · MIT</span><span
           class="marquee-dot"></span>
@@ -2886,7 +2878,7 @@
 
         <span class="marquee-item"><i class="fa-solid fa-terminal"></i> CLI Interface</span><span
           class="marquee-dot"></span>
-        <span class="marquee-item"><i class="fa-brands fa-python"></i> FastAPI Backend</span><span
+        <span class="marquee-item"><i class="fa-brands fa-rust"></i> Rust desktop app</span><span
           class="marquee-dot"></span>
         <span class="marquee-item"><i class="fa-solid fa-shield-halved"></i> Open Source · MIT</span><span
           class="marquee-dot"></span>
@@ -2922,17 +2914,15 @@
       <div class="container">
         <div class="section-header-centered">
           <p class="section-label reveal">Core Features</p>
-          <h2 class="section-title reveal">Everything you need. Nothing you don't.</h2>
-          <p class="section-body reveal">LENLU DLP is packed with powerful features for developers and power users —
-            without the bloat.</p>
+          <h2 class="section-title reveal">Choose how to save your media.</h2>
+          <p class="section-body reveal">Available formats depend on the source and device. The terminal preview shows the separate browser interface.</p>
         </div>
         <div class="feature-grid reveal">
           <div class="feature-cell">
             <div class="feature-icon"><i class="fa-solid fa-bolt"></i></div>
             <div class="feature-cell-num">// 01</div>
             <h4>Local Engine</h4>
-            <p>Powered by Python FastAPI + yt-dlp for direct local downloads, stream merging, audio conversion, and
-              subtitle embedding.</p>
+            <p>Each app runs yt-dlp locally. The desktop and Android apps also bundle FFmpeg for merging streams and extracting audio.</p>
           </div>
           <div class="feature-cell">
             <div class="feature-icon"><i class="fa-solid fa-sliders"></i></div>
@@ -2943,8 +2933,7 @@
           <div class="feature-cell">
             <div class="feature-icon"><i class="fa-solid fa-music"></i></div>
             <div class="feature-cell-num">// 03</div>
-            <h4>Audio Extraction</h4>
-            <p>Extract audio as MP3, M4A, WAV or FLAC. Lossless and lossy formats supported natively.</p>
+            <h4>Audio extraction</h4><p>Save MP3, WAV or FLAC on desktop, MP3 on Android or an available audio stream on iOS.</p>
           </div>
           <div class="feature-cell">
             <div class="feature-icon"><i class="fa-solid fa-closed-captioning"></i></div>
@@ -3031,63 +3020,15 @@
     </section>
 
     <!-- ═══ INTEGRATE TONIGHT ════════════════════════════════════════════════ -->
-    <section class="integrate-section">
-      <div class="integrate-bg"></div>
-      <div class="container">
-        <div class="integrate-inner">
-          <div>
-            <p class="section-label reveal">Engine</p>
-            <h2 class="section-title reveal">Powered by yt-dlp &amp;<br /><span class="green-text">FastAPI.</span></h2>
-            <p class="section-body reveal">
-              The backend is a slim Python FastAPI server that shells out to yt-dlp for maximum compatibility — local
-              downloads, stream merging, audio conversion, and subtitle embedding.
-            </p>
-            <div class="reveal reveal-delay-1">
-              <span class="inline-badge"><i class="fa-brands fa-python"></i> Python FastAPI</span>
-              <span class="inline-badge"><i class="fa-solid fa-bolt"></i> yt-dlp 2024</span>
-              <span class="inline-badge"><i class="fa-solid fa-wind"></i> WebSocket feed</span>
-            </div>
-            <a href="local_host.html" class="btn btn-primary reveal reveal-delay-2"><i
-                class="fa-solid fa-circle-play"></i> Try Live App</a>
-          </div>
-          <div class="code-card reveal reveal-delay-1">
-            <div class="code-card-header">
-              <div class="code-dots"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
-              <span class="code-tab">run_gui.py</span>
-            </div>
-            <div class="code-body">
-              <pre><span class="sc"># Start the LENLU DLP backend</span>
-<span class="sy">import</span> <span class="sf">subprocess</span><span class="sy">,</span> <span class="sf">webbrowser</span>
 
-<span class="sy">def</span> <span class="sf">main</span>():
-    url <span class="sy">=</span> <span class="ss">"http://127.0.0.1:3000"</span>
-    webbrowser.<span class="sf">open</span>(url)
-
-    <span class="sc"># Spin up FastAPI server</span>
-    subprocess.<span class="sf">run</span>([
-        <span class="ss">"uvicorn"</span><span class="sy">,</span> <span class="ss">"main:app"</span><span class="sy">,</span>
-        <span class="ss">"--host"</span><span class="sy">,</span> <span class="ss">"0.0.0.0"</span><span class="sy">,</span>
-        <span class="ss">"--port"</span><span class="sy">,</span> <span class="ss">"3000"</span>
-    ])
-
-<span class="sy">if</span> __name__ <span class="sy">==</span> <span class="ss">"__main__"</span>:
-    <span class="sf">main</span>()
-
-<span class="sc"># Windows → py run_gui.py</span>
-<span class="sc"># macOS/Linux → python3 run_gui.py</span></pre>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <!-- ═══ LIVE PREVIEW ════════════════════════════════════════════════════ -->
     <section id="preview">
       <div class="container">
         <div class="section-header-centered">
           <p class="section-label reveal">Live Preview</p>
-          <h2 class="section-title reveal">The terminal GUI, right here.</h2>
-          <p class="section-body reveal">The full app is embedded below. Connect your local server to use the GUI.</p>
+          <h2 class="section-title reveal">Browser interface preview</h2>
+          <p class="section-body reveal">This developer preview uses a separate service. The installed desktop and mobile apps run independently.</p>
         </div>
         <div class="preview-card reveal">
           <div class="preview-header">
@@ -3667,46 +3608,7 @@
     </section>
 
     <!-- ═══ ARCHITECTURE ══════════════════════════════════════════════════════ -->
-    <section id="architecture">
-      <div class="container">
-        <div class="section-header-centered">
-          <p class="section-label reveal">Architecture</p>
-          <h2 class="section-title reveal">Local-first. One interface.</h2>
-          <p class="section-body reveal">Run the FastAPI server locally — the same beautiful GUI works everywhere.</p>
-        </div>
-        <div class="arch-grid">
-          <div class="arch-card reveal">
-            <div class="arch-card-label"><i class="fa-solid fa-server"></i> Local Server Mode</div>
-            <h3>Full power via Python backend</h3>
-            <p>Run the FastAPI server locally. Full yt-dlp support: merging streams, audio conversion, subtitle
-              embedding, custom flags.</p>
-            <div class="arch-flow">
-              <div class="arch-step">
-                <div class="arch-step-n">1</div>
-                <div class="arch-step-t"><strong>Browser opens local_host.html</strong>Connects to http://127.0.0.1:3000
-                </div>
-              </div>
-              <div class="arch-step">
-                <div class="arch-step-n">2</div>
-                <div class="arch-step-t"><strong>FastAPI receives API calls</strong>Manages yt-dlp subprocess and SSE
-                  stream</div>
-              </div>
-              <div class="arch-step">
-                <div class="arch-step-n">3</div>
-                <div class="arch-step-t"><strong>yt-dlp downloads media</strong>Files saved to configurable local folder
-                </div>
-              </div>
-              <div class="arch-step">
-                <div class="arch-step-n">4</div>
-                <div class="arch-step-t"><strong>Library endpoint lists files</strong>UI shows thumbnails and metadata
-                </div>
-              </div>
-            </div>
-          </div>
 
-        </div>
-      </div>
-    </section>
 
     <!-- ═══ INSTALLATION ══════════════════════════════════════════════════════ -->
     <section id="installation">
@@ -3714,12 +3616,8 @@
         <div class="install-grid">
           <div>
             <p class="section-label reveal">Quick Start</p>
-            <h2 class="section-title reveal">Up and running in<br /><span class="green-text">under 60 seconds.</span>
-            </h2>
-            <p class="section-body reveal">
-              Clone the repo, install dependencies, and launch. The script handles the rest — server start, browser
-              open, everything.
-            </p>
+            <h2 class="section-title reveal">Install with <span class="green-text">OGD</span></h2>
+            <p class="section-body reveal">Choose your system and run the command in a terminal. Sign in with your email code, select LENLU DLP and choose Install + activate.</p>
             <div class="install-tabs reveal">
               <button class="install-tab active" onclick="switchInstall('win',this)">Windows</button>
               <button class="install-tab" onclick="switchInstall('mac',this)">macOS</button>
@@ -3727,15 +3625,11 @@
             </div>
             <div id="pane-win" class="install-pane active reveal">
               <div class="install-pane-head">
-                <span>PowerShell / cmd</span>
+                <span>PowerShell</span>
                 <button class="copy-code-btn" onclick="copyInstall('code-win',this)"><i class="fa-regular fa-copy"></i>
                   Copy</button>
               </div>
-              <pre id="code-win"><span class="cmd-p">$</span><span class="cmd-t">git <span class="cmd-kw">clone</span> https://github.com/lenluarun/lenlu-dlp.git</span>
-<span class="cmd-p">$</span><span class="cmd-t">cd lenlu-dlp</span>
-<span class="cmd-p">$</span><span class="cmd-t">pip install -r requirements.txt</span>
-<span class="cmd-p">$</span><span class="cmd-t">py run_gui.py</span>
-<span class="cmd-c"># Browser opens automatically</span></pre>
+              <pre id="code-win"><span class="cmd-t">irm https://ogd.lenlu.me/dlp | iex</span></pre>
             </div>
             <div id="pane-mac" class="install-pane">
               <div class="install-pane-head">
@@ -3743,11 +3637,7 @@
                 <button class="copy-code-btn" onclick="copyInstall('code-mac',this)"><i class="fa-regular fa-copy"></i>
                   Copy</button>
               </div>
-              <pre id="code-mac"><span class="cmd-p">%</span><span class="cmd-t">git <span class="cmd-kw">clone</span> https://github.com/lenluarun/lenlu-dlp.git</span>
-<span class="cmd-p">%</span><span class="cmd-t">cd lenlu-dlp</span>
-<span class="cmd-p">%</span><span class="cmd-t">pip3 install -r requirements.txt</span>
-<span class="cmd-p">%</span><span class="cmd-t">python3 run_gui.py</span>
-<span class="cmd-c"># Browser opens automatically</span></pre>
+              <pre id="code-mac"><span class="cmd-t">curl -fsSL https://ogd.lenlu.me/dlp.sh | bash</span></pre>
             </div>
             <div id="pane-lin" class="install-pane">
               <div class="install-pane-head">
@@ -3755,41 +3645,33 @@
                 <button class="copy-code-btn" onclick="copyInstall('code-lin',this)"><i class="fa-regular fa-copy"></i>
                   Copy</button>
               </div>
-              <pre id="code-lin"><span class="cmd-p">$</span><span class="cmd-t">git <span class="cmd-kw">clone</span> https://github.com/lenluarun/lenlu-dlp.git</span>
-<span class="cmd-p">$</span><span class="cmd-t">cd lenlu-dlp</span>
-<span class="cmd-p">$</span><span class="cmd-t">pip3 install -r requirements.txt</span>
-<span class="cmd-p">$</span><span class="cmd-t">python3 run_gui.py</span>
-<span class="cmd-c"># Browser opens automatically</span></pre>
+              <pre id="code-lin"><span class="cmd-t">curl -fsSL https://ogd.lenlu.me/dlp.sh | bash</span></pre>
             </div>
             <div class="install-note reveal reveal-delay-1">
-              <div class="install-note-title">// Prerequisites</div>
-              <p>Requires <code>Python 3.9+</code>, <code>pip</code>, and <code>ffmpeg</code> on your PATH for stream
-                merging and audio conversion. yt-dlp is installed automatically via pip.</p>
+              <div class="install-note-title">First launch</div>
+              <p>Connect to the internet for activation. The package includes the required media tools.</p>
             </div>
           </div>
           <div class="install-side">
             <div class="side-card reveal">
               <div class="side-card-icon"><i class="fa-solid fa-bolt"></i></div>
               <div>
-                <h4>Auto-launch browser</h4>
-                <p>run_gui.py starts the server and opens the app automatically — one command, fully ready.</p>
+                <h4>Rust desktops</h4><p>Queue multiple links. Select a format, choose a folder and open it when the download finishes.</p>
               </div>
             </div>
 
             <div class="side-card reveal reveal-delay-2">
-              <div class="side-card-icon"><i class="fa-brands fa-github"></i></div>
+              <div class="side-card-icon"><i class="fa-solid fa-mobile-screen"></i></div>
               <div>
-                <h4>Or download the ZIP</h4>
-                <p><a href="https://github.com/lenluarun/lenlu-dlp/archive/refs/heads/main.zip"
-                    class="link-green">Direct ZIP download</a> — no git required. Unzip and run.</p>
+                <h4>Mobile activation</h4>
+                <p>Sign in, verify your email, then enter the OGD license key in the app. Keep your device connected for license checks.</p>
               </div>
             </div>
             <div class="side-card reveal reveal-delay-3">
               <div class="side-card-icon"><i class="fa-solid fa-globe"></i></div>
               <div>
-                <h4>Static-hostable UI</h4>
-                <p>Deploy local_host.html to Vercel, Netlify, or GitHub Pages — point it at your local backend via the
-                  server URL field.</p>
+                <h4>Automatic update checks</h4>
+                <p>Desktop apps verify packages before offering a restart. Android asks you to confirm installation. On iOS, Apple manages updates.</p>
               </div>
             </div>
           </div>
@@ -3801,155 +3683,42 @@
     <section id="releases">
       <div class="container">
         <div class="section-header-centered">
-          <p class="section-label reveal">Release Archive</p>
-          <h2 class="section-title reveal">Choose your installer.</h2>
-          <p class="section-body reveal">The current build is recommended. The legacy installer remains available for
-            older workflows.</p>
+          <p class="section-label reveal">LENLU DLP 4.6.0</p>
+          <h2 class="section-title reveal">Choose your device</h2>
+          <p class="section-body reveal">A standalone OGD license covers LENLU DLP. The account expiry stays the same when you reinstall.</p>
         </div>
        <div class="release-rail reveal">
-		  <article class="release-card">
-			<h3>LENLU DLP 4.6.0</h3>
-			<div class="release-meta">WINDOWS 64-BIT LATEST</div>
-			<p>Standalone v4.6.0 with pre-installed Node.js, FFmpeg, and yt-dlp, native folder picker, and real-time downloads.</p>
-			<a class="btn btn-primary" href="https://drive.usercontent.google.com/download?id=1Dw-LgUl-M0oY1UpobEUZJPvb2Px87y7u&export=download&authuser=0">
-			  <i class="fa-solid fa-download"></i>(4.6.0) GDRIVE
-			</a>
-			<a class="btn btn-primary" href="https://github.com/lenluarun/lenlu-dlp/releases/download/v4.6.0/LENLU_DLP_Setup_4.6.0.exe">
-			  <i class="fa-solid fa-download"></i>(4.6.0) GIT
-			</a>
-		  </article>
-
-		  <article class="release-card">
-			<h3>LENLU DLP 4.6.0</h3>
-			<div class="release-meta">LINUX / macOS (ZIP FILE)</div>
-			<p>Source release with Node.js server, updated desktop UI, and real yt-dlp integration.</p>
-			<a class="btn btn-primary" href="https://github.com/lenluarun/lenlu-dlp/archive/refs/tags/v4.6.0.zip">
-			  <i class="fa-solid fa-download"></i>(4.6.0) ZIP
-			</a>
-		  </article>
-
-		  <article class="release-card">
-			<h3>LENLU DLP 2.1.8</h3>
-			<div class="release-meta">WINDOWS 64-BIT</div>
-			<p>Updated desktop wrapper, reliable folder selection, update notifications, and refreshed interface.</p>
-			<a class="btn btn-ghost" href="https://drive.usercontent.google.com/download?id=1CZh04Q3ls-BesGeT25BeFTjnvYtpUUsF&export=download&authuser=0">
-			  <i class="fa-solid fa-box-archive"></i>(2.1.8) GDRIVE
-			</a>
-			<a class="btn btn-ghost" href="https://github.com/lenluarun/lenlu-dlp/releases/download/v2.1.8/LENLU_DLP_Setup.exe">
-			  <i class="fa-solid fa-box-archive"></i>(2.1.8) GIT
-			</a>
-		  </article>
-
-		  <article class="release-card">
-			<h3>LENLU DLP 2.1.8</h3>
-			<div class="release-meta">LINUX / macOS (ZIP FILE)</div>
-			<p>Updated desktop wrapper, reliable folder selection, update notifications, and refreshed interface.</p>
-			<a class="btn btn-ghost" href="https://github.com/lenluarun/lenlu-dlp/archive/refs/tags/v2.1.8.zip">
-			  <i class="fa-solid fa-box-archive"></i>(2.1.8) ZIP
-			</a>
-		  </article>
-
-		  <article class="release-card">
-			<h3>LENLU DLP 1.1.5</h3>
-			<div class="release-meta">WINDOWS 64-BIT</div>
-			<p>Updated desktop wrapper, reliable folder selection, update notifications, and refreshed interface.</p>
-			<a class="btn btn-ghost" href="https://drive.usercontent.google.com/download?id=1gJIlwBfLBAW-mU1koW190Znrf9z7eSST&export=download&authuser=0">
-			  <i class="fa-solid fa-box-archive"></i>(1.1.5) GDRIVE
-			</a>
-			<a class="btn btn-ghost" href="https://github.com/lenluarun/lenlu-dlp/releases/download/V1.1.5/LENLU_DLP_Setup.exe">
-			  <i class="fa-solid fa-box-archive"></i>(1.1.5) GIT
-			</a>
-		  </article>
-
-		  <article class="release-card">
-			<h3>LENLU DLP 1.1.5</h3>
-			<div class="release-meta">LINUX / macOS (ZIP FILE)</div>
-			<p>Manual setup, same working process on all distros.</p>
-			<a class="btn btn-ghost" href="https://github.com/lenluarun/lenlu-dlp/archive/refs/tags/V1.1.5.zip">
-			  <i class="fa-solid fa-box-archive"></i>(1.1.5) ZIP
-			</a>
-		  </article>
-
-		  <article class="release-card legacy">
-			<h3>LENLU DLP 1.0.0</h3>
-			<div class="release-meta">WINDOWS 64-BIT</div>
-			<p>Compatibility download for machines or workflows that still depend on the older desktop package.</p>
-			<a class="btn btn-ghost" href="https://drive.usercontent.google.com/download?id=1NQ5jKN0H2mNXliUzQuOEmyYEhDPd1ILG&export=download&authuser=0">
-			  <i class="fa-solid fa-box-archive"></i>(1.0.0) GDRIVE
-			</a>
-			<a class="btn btn-ghost" href="https://github.com/lenluarun/lenlu-dlp/releases/download/V1.0.0/LENLU_DLP_Setup.exe">
-			  <i class="fa-solid fa-box-archive"></i>(1.0.0) GIT
-			</a>
-		  </article>
-				   <article class="release-card">
-			<h3>LENLU DLP 1.0.0</h3>
-			<div class="release-meta">LINUX / macOS (ZIP FILE)</div>
-			<p>Manual setup, same working process on all distros.</p>
-			<a class="btn btn-ghost" href="https://github.com/lenluarun/lenlu-dlp/archive/refs/tags/V1.0.0.zip">
-			  <i class="fa-solid fa-box-archive"></i>(1.0.0) ZIP
-			</a>
-		  </article>
+          <article class="release-card">
+            <h3>Windows</h3><div class="release-meta">Windows 10 or 11 · x64</div><p>Run the PowerShell command and launch LENLU DLP from Start.</p>
+            <a class="btn btn-primary" href="#installation" data-tab="win">Show command</a>
+          </article>
+          <article class="release-card">
+            <h3>macOS</h3><div class="release-meta">Apple silicon or Intel</div><p>OGD selects your processor type and installs the app in your Applications folder.</p>
+            <a class="btn btn-primary" href="#installation" data-tab="mac">Show command</a>
+          </article>
+          <article class="release-card">
+            <h3>Linux</h3><div class="release-meta">x64 · graphical desktop</div><p>The package includes media binaries and a desktop menu entry.</p>
+            <a class="btn btn-primary" href="#installation" data-tab="lin">Show command</a>
+          </article>
+          <article class="release-card">
+            <h3>Android</h3><div class="release-meta">Android 8 or newer</div><p>Fetch formats, convert to MP3 and save or share files directly on your phone.</p>
+            <a class="btn btn-primary" href="https://ogd.lenlu.me/api/dlp/updates/android/4.6.0" >Get signed APK</a>
+          </article>
+          <article class="release-card">
+            <h3>iPhone and iPad</h3><div class="release-meta">iOS 16 or newer</div><p>Choose a single audio or video stream. Save to Files or share with other apps.</p>
+            <a class="btn btn-primary" href="mailto:ogd@lenlu.me?subject=LENLU%20DLP%20iOS" >Request access</a>
+          </article>
 		</div>
       </div>
     </section>
 
-    <!-- ═══ OPERATIONS CENTER ══════════════════════════════════════════════ -->
-    <section id="operations">
-      <div class="container">
-        <div class="section-header-centered">
-          <p class="section-label reveal">Operations Center</p>
-          <h2 class="section-title reveal">Useful controls, ready to run.</h2>
-          <p class="section-body reveal">Check the release channel, copy a real setup command, or follow the static
-            hosting checklist.</p>
-        </div>
-        <div class="ops-grid reveal">
-          <article class="ops-card">
-            <div class="ops-icon"><i class="fa-solid fa-satellite-dish"></i></div>
-            <h3>Release channel</h3>
-            <p>Query GitHub Releases directly from this page and see whether the current installer is available.</p>
-            <div class="ops-status"><span class="ops-status-dot" id="release-status-dot"></span><span
-                id="release-status">Not checked yet</span></div>
-            <button class="btn btn-ghost" id="check-release-btn" type="button"><i class="fa-solid fa-rotate"></i> Check
-              now</button>
-             <a class="btn btn-primary"
-              href="https://github.com/lenluarun/lenlu-dlp/releases/tag/v4.6.0"><i
-                class="fa-solid fa-download"></i>Latest release</a>
-          </article>
-          <article class="ops-card">
-            <div class="ops-icon"><i class="fa-solid fa-terminal"></i></div>
-            <h3>Command composer</h3>
-            <p>Choose an operating system and copy the exact first-run command for a source install.</p>
-            <select class="ops-select" id="ops-command-select" aria-label="Choose setup command">
-              <option value="win">Windows PowerShell</option>
-              <option value="mac">macOS</option>
-              <option value="linux">Linux</option>
-            </select>
-            <div class="ops-command"><code id="ops-command">py -m pip install -r requirements.txt</code><button
-                class="btn btn-primary" id="copy-ops-command" type="button" title="Copy command"><i
-                  class="fa-regular fa-copy"></i></button></div>
-          </article>
-          <article class="ops-card">
-            <div class="ops-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
-            <h3>Cloudflare Pages</h3>
-            <p>Use Pages for the static landing site and GitHub Releases or R2 for installer binaries.</p>
-            <ul class="checklist">
-              <li>Root directory: landing</li>
-              <li>Build command: empty</li>
-              <li>Output directory: .</li>
-            </ul>
-            <a class="btn btn-ghost" href="https://github.com/lenluarun/lenlu-dlp/blob/main/docs/CLOUDFLARE.md"
-              target="_blank" rel="noopener"><i class="fa-solid fa-book-open"></i> Hosting guide</a>
-          </article>
-        </div>
-      </div>
-    </section>
 
     <!-- ═══ CLI COMMANDS ══════════════════════════════════════════════════════ -->
     <section id="commands">
       <div class="container">
         <div class="section-header-centered">
           <p class="section-label reveal">CLI Reference</p>
-          <h2 class="section-title reveal">Console commands.</h2>
+          <h2 class="section-title reveal">Browser preview commands</h2>
           <p class="section-body reveal">Master the built-in terminal emulator with these commands. Hit <span
               class="kbd-help">?</span> in-app for the full shortcut overlay.</p>
         </div>
@@ -4031,15 +3800,11 @@
     <!-- ═══ CTA ════════════════════════════════════════════════════════════════ -->
     <section class="cta-section">
       <div class="container">
-        <div class="reveal"><span class="tag">Free &amp; Open Source — MIT</span></div>
-        <h2 class="cta-title reveal">Media downloading,<br /><span class="green-text">reimagined.</span></h2>
-        <p class="cta-sub reveal">Simple setup. Beautiful terminal interface. Powerful yt-dlp engine. Six themes. Zero
-          cost.</p>
+        <h2 class="cta-title reveal">Ready to install?</h2>
+        <p class="cta-sub reveal">Get the desktop installer or check the mobile activation instructions.</p>
         <div class="cta-actions reveal reveal-delay-1">
-          <a href="local_host.html" class="btn btn-primary btn-lg"><i class="fa-solid fa-circle-play"></i> Launch Web
-            App</a>
-          <a href="https://github.com/lenluarun/lenlu-dlp.git" target="_blank" rel="noopener"
-            class="btn btn-ghost btn-lg"><i class="fa-brands fa-github"></i> Star on GitHub</a>
+          <a href="#installation" class="btn btn-primary btn-lg">Install LENLU DLP</a>
+          <a href="mailto:ogd@lenlu.me" class="btn btn-ghost btn-lg">License help</a>
         </div>
       </div>
     </section>
@@ -4116,27 +3881,25 @@
             <h5>Product</h5>
             <a href="#features">Features</a>
             <a href="#how-it-works">How It Works</a>
-            <a href="#preview">Live App</a>
-            <a href="#architecture">Architecture</a>
+            <a href="#preview">Web preview</a>
+            <a href="#installation">Install guide</a>
             <a href="local_host.html">Launch App</a>
           </div>
           <div class="footer-col">
             <h5>Setup</h5>
             <a href="#installation">Installation</a>
             <a href="#commands">CLI Commands</a>
-            <a href="https://github.com/lenluarun/lenlu-dlp/releases/download/V1.0.0/LENLU_DLP_Setup.exe">Legacy Windows
-              installer</a>
+            <a href="#releases">Mobile apps</a>
           </div>
           <div class="footer-col">
             <h5>Resources</h5>
-            <a href="https://github.com/lenluarun/lenlu-dlp" target="_blank" rel="noopener">GitHub Repo</a>
-            <a href="https://github.com/yt-dlp/yt-dlp" target="_blank" rel="noopener">yt-dlp Docs</a>
+            <a href="https://ogd.lenlu.me/dlp">OGD installer</a>
 
           </div>
         </div>
         <div class="footer-bottom">
           <div>
-            <p>LENLU DLP &copy; 2026 — MIT License. Built for the modern terminal.</p>
+            <p>LENLU DLP &copy; 2026 — Developed by Lenlu Groups.</p>
             <p class="footer-meta">
               Made by <span class="author-name">Arunesh</span> &bull;
               <a href="https://instagram.com/lenlugroups" target="_blank" rel="noopener"><i
@@ -4146,8 +3909,7 @@
             </p>
           </div>
           <div class="footer-socials">
-            <a href="https://github.com/lenluarun/lenlu-dlp" target="_blank" rel="noopener" title="GitHub"><i
-                class="fa-brands fa-github"></i></a>
+
             <a href="https://instagram.com/lenlugroups" target="_blank" rel="noopener" title="Instagram"><i
                 class="fa-brands fa-instagram"></i></a>
             <a href="mailto:lenluarun@gmail.com" title="Email"><i class="fa-solid fa-envelope"></i></a>
@@ -4618,69 +4380,9 @@
       document.getElementById('req-hint').textContent = '';
     }
 
-    /* Operations center controls */
-    (function initOperationsCenter() {
-      const releaseButton = document.getElementById('check-release-btn');
-      const releaseStatus = document.getElementById('release-status');
-      const releaseDot = document.getElementById('release-status-dot');
-      const commandSelect = document.getElementById('ops-command-select');
-      const commandOutput = document.getElementById('ops-command');
-      const copyCommandButton = document.getElementById('copy-ops-command');
-      if (!releaseButton || !commandSelect || !commandOutput || !copyCommandButton) return;
-
-      const commands = {
-        win: 'py -m pip install -r requirements.txt',
-        mac: 'python3 -m pip install -r requirements.txt',
-        linux: 'python3 -m pip install -r requirements.txt'
-      };
-
-      function updateCommand() {
-        commandOutput.textContent = commands[commandSelect.value];
-      }
-
-      async function copyCommand() {
-        const value = commandOutput.textContent;
-        try {
-          await navigator.clipboard.writeText(value);
-        } catch (error) {
-          const helper = document.createElement('textarea');
-          helper.value = value;
-          helper.setAttribute('readonly', '');
-          helper.style.position = 'fixed';
-          helper.style.opacity = '0';
-          document.body.appendChild(helper);
-          helper.select();
-          document.execCommand('copy');
-          helper.remove();
-        }
-        const original = copyCommandButton.innerHTML;
-        copyCommandButton.innerHTML = '<i class="fa-solid fa-check"></i>';
-        setTimeout(() => { copyCommandButton.innerHTML = original; }, 1400);
-      }
-
-      async function checkRelease() {
-        releaseButton.disabled = true;
-        releaseStatus.textContent = 'Checking GitHub Releases...';
-        releaseDot.className = 'ops-status-dot';
-        try {
-          const response = await fetch('https://api.github.com/repos/lenluarun/lenlu-dlp/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
-          if (!response.ok) throw new Error('Release unavailable');
-          const release = await response.json();
-          releaseStatus.textContent = `${release.tag_name || 'Latest release'} is available`;
-          releaseDot.className = 'ops-status-dot ok';
-        } catch (error) {
-          releaseStatus.textContent = 'Offline or no public release found';
-          releaseDot.className = 'ops-status-dot warn';
-        } finally {
-          releaseButton.disabled = false;
-        }
-      }
-
-      commandSelect.addEventListener('change', updateCommand);
-      copyCommandButton.addEventListener('click', copyCommand);
-      releaseButton.addEventListener('click', checkRelease);
-      updateCommand();
-    })();
+    document.querySelectorAll('[data-tab]').forEach(link => link.addEventListener('click', () => {
+      document.querySelectorAll('.install-tab')[['win','mac','lin'].indexOf(link.dataset.tab)].click();
+    }));
   </script>
 </body>
 

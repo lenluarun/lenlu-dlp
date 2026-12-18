@@ -1,3 +1,5 @@
+import { terminal } from "./terminal.mjs";
+terminal("mobile/web");
 import { build } from 'esbuild';
 import { extractor } from './tools.mjs';
 import { readFileSync } from 'node:fs';

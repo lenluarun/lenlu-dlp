@@ -12,7 +12,10 @@
     "mobile": "node scripts/mobile.mjs"
   },
   "devDependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@noble/curves": "1.9.7",
-    "esbuild": "0.25.12"
+    "esbuild": "0.25.12",
+    "playwright-core": "1.66.1"
   }
 }

@@ -31,3 +31,6 @@ ios/DerivedData/
 ios/*.xcodeproj/
 
 desktop/target/
+
+mobile/web/terminal/
+mobile/web/terminal.html
