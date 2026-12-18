@@ -1,91 +1,54 @@
-apply plugin: 'com.android.application'
-apply plugin: 'kotlin-android'
+plugins { id 'com.android.application' }
 
 android {
     namespace 'com.lenlu.dlp'
-    compileSdk 34
-
+    compileSdk 35
     defaultConfig {
-        applicationId "com.lenlu.dlp"
+        applicationId 'com.lenlu.dlp'
         minSdk 26
-        targetSdk 34
-        versionCode 400
-        versionName "4.0.0"
-
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        ndk {
-            abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'
-        }
+        targetSdk 35
+        versionCode 460
+        versionName '4.6.0'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        ndk { abiFilters 'arm64-v8a', 'x86_64', 'armeabi-v7a' }
     }
-
-    signingConfigs {
-        release {
-            storeFile file('keystore.jks')
-            storePassword 'lenludlp'
-            keyAlias 'lenlu'
-            keyPassword 'lenludlp'
-            v1SigningEnabled true
-            v2SigningEnabled true
+    if (System.getenv('ANDROID_KEYSTORE')) {
+        signingConfigs {
+            release {
+                storeFile file(System.getenv('ANDROID_KEYSTORE'))
+                storePassword System.getenv('ANDROID_STORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
         }
-        debug {
-            storeFile file('keystore.jks')
-            storePassword 'lenludlp'
-            keyAlias 'lenlu'
-            keyPassword 'lenludlp'
-            v1SigningEnabled true
-            v2SigningEnabled true
-        }
+        buildTypes.release.signingConfig = signingConfigs.release
     }
-
-    buildTypes {
-        debug {
-            signingConfig signingConfigs.release
-        }
-        release {
-            signingConfig signingConfigs.release
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-        }
-    }
-
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-
-    kotlinOptions {
-        jvmTarget = '17'
-    }
-
-    buildFeatures {
-        buildConfig true
-    }
-
-    lintOptions {
-        checkReleaseBuilds false
-        abortOnError false
-    }
-
-    packagingOptions {
-        jniLibs {
-            useLegacyPackaging = false
-        }
-        resources {
-            excludes += ['/META-INF/{AL2.0,LGPL2.1}']
-        }
+    sourceSets.main.assets.srcDirs = ['../../mobile/web']
+    packaging {
+        // The loader executes the packaged Python, QuickJS and FFmpeg from nativeLibraryDir.
+        jniLibs { useLegacyPackaging = true; keepDebugSymbols += ['**/*.so'] }
+        resources { excludes += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*'] }
     }
 }
 
 dependencies {
-    implementation 'androidx.core:core-ktx:1.12.0'
-    implementation 'androidx.appcompat:appcompat:1.6.1'
-    implementation 'com.google.android.material:material:1.11.0'
-    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
-    implementation 'androidx.webkit:webkit:1.10.0'
-
-    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
-    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
-
-    implementation 'com.github.yausername.youtubedl-android:library:0.12.3'
-    implementation 'com.github.yausername.youtubedl-android:ffmpeg:0.12.3'
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.9.24')
+    implementation 'io.github.junkfood02.youtubedl-android:library:0.18.1'
+    implementation 'io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1'
+    implementation 'androidx.core:core:1.15.0'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
 }
+
+tasks.register('checkMobileAssets') {
+    doLast {
+        if (!file('../../mobile/web/app.js').isFile() || !file('src/main/res/raw/ytdlp').isFile()) {
+            throw new GradleException('Run npm ci and npm run mobile from the repository root first.')
+        }
+    }
+}
+preBuild.dependsOn checkMobileAssets

@@ -1,0 +1,103 @@
+Lenlu Groups software terms and conditions - Version 2
+
+Please read these terms before continuing. They apply separately to the product you choose, DeckStudio, Stageworks or standalone LENLU DLP, and to the included tools, installation, activation and updates. Lenlu DLP is also available as a restricted DeckStudio feature. Standalone LENLU DLP uses a separate license. It may be used only for material free of copyright and only when the source permits downloading.
+
+1. Your agreement
+
+By choosing Y or the Accept button, you agree to these terms for the selected product. In the app, tick the agreement box and choose Accept and continue. The installer and the desktop app ask separately. A blank answer, silence or a previous choice for a different product does not express consent.
+
+If you disagree, choose N or Decline and stop. The installer will close without starting a new installation or activation for that product. Declining does not undo an earlier installation, erase your projects or cancel a separate agreement you already have.
+
+You must have the legal capacity to agree. If acting for a venue, school, employer or other organization, you must have authority to agree on its behalf. If a parent or guardian must consent under applicable law, obtain that consent before proceeding. Do not accept for someone else without their permission.
+
+2. What your software license allows
+
+Lenlu Groups grants you a limited right to install and use the selected software within the products, devices, term and features authorized by your license. You may use it for your own lawful work or authorized work for an organization, subject to the license issued to you. Keep your own backup copies of your projects, settings, recordings and media.
+
+A DeckStudio license covers only its enabled features. It does not automatically include Lenlu DLP, video downloads, batch downloads or phone sharing. Stageworks and its Converter use the Stageworks license. Your software license does not grant ownership of the software, exclusive rights to the branding, or rights to any recording, composition, video or other material.
+
+Do not resell access, rent out a key, grant unauthorized access or present modified copies as official releases. Do not bypass license checks, forge activation records or interfere with another user's account. These conditions do not restrict rights that applicable law or an open-source component's license gives you independently.
+
+3. Accounts, codes and devices
+
+Use accurate registration details and an email address you control. OGD verifies access by sending a short-lived, single-use email code. Never give a verification code, license key, renewal key, session credential or private download link to another person. Support does not need your one-time code. Do not share screenshots that contain credentials.
+
+On shared computers, use your own operating system profile, exit the installer when finished and protect your saved credentials. Closing the installer signs out the installer session when the server can be reached. A linked app may remain activated and authorized to check for updates. Signing out of the installer does not revoke that link.
+
+If a device is lost or an account may have been misused, secure your email and contact ogd@lenlu.me to request help with the affected access. Do not try to recover access through someone else's identity.
+
+4. Activation, expiration and feature changes
+
+Online access is required for initial verification. The standard initial license term is 10 days. Installation, activation or linking can start that term. Reinstalling or entering the same account again does not restart it. The current server-issued expiration and enabled features apply. A renewal or reissue may change these dates or permissions.
+
+The apps check the license at launch and periodically, including after reconnection. Where supported, a valid saved receipt allows offline operation up to the recorded grace deadline, normally 30 hours after expiration. Mobile LENLU DLP and the DeckStudio downloader require current online authorization. Standalone desktop LENLU DLP supports signed offline grace. Grace does not override a confirmed revocation or grant new features.
+
+An authorized administrator can shorten or extend a term, change enabled features, revoke access or issue a replacement. Changes can stop a feature or interrupt an active operation when verified. After grace ends or revocation is confirmed, the app can lock and remove the working core. Keep backups and verify access before relying on the software for an event. Contact support about renewal, incorrect status or reactivation.
+
+5. Lawful use and responsibility
+
+You are responsible for your account, your instructions to the software, your media and your use of the results. Follow applicable law, venue requirements, contracts, content licenses, privacy rules and the terms of any online service you use. Obtain required permissions before acting. The ability to open, capture or process a file is not evidence that you may use it.
+
+Do not use these tools for illegal activity, infringement, fraud, impersonation, harassment, non-consensual recording, unauthorized surveillance, unauthorized access or interference with devices, accounts or services. Do not use another person's private content, likeness or voice without a lawful basis. Do not use the software to conceal infringement or distribute material you have no right to share.
+
+6. Strict rules for the Lenlu DLP downloader
+
+Use the downloader only for material free of copyright, such as works in the public domain where you are located. This is a condition of using Lenlu DLP even when a feature is enabled in your account. Do not use this downloader to obtain copyrighted material. A license to play, stream, purchase or otherwise use a work does not satisfy this restriction.
+
+Before starting a download, verify the status of every relevant element. Check the composition, lyrics, arrangement, particular sound recording, performance, video, artwork, samples, captions and accompanying material. An old composition may be in the public domain while a recent recording of it remains protected. A video containing even one protected track does not meet this rule.
+
+Free of charge, publicly accessible, royalty-free, Creative Commons, promotional or marked "no copyright" does not by itself mean free of copyright. A public link, a subscription, a search result, a creator credit, the absence of a copyright notice or the availability of a download button does not establish public-domain status. Rights can differ by country and can change over time.
+
+Check that the service permits your method of downloading. Do not bypass technical protections, access restrictions, login requirements, payment controls, regional restrictions or rate limits. Do not use stolen or shared credentials, hidden links or private sources without authorization. Do not remove rights information or misrepresent the source of a file.
+
+Apply these rules to every item in a playlist, queue or batch, including audio extraction and video downloads. Check each item before starting. Keep a record of the source and the basis for your decision. If you cannot verify an item, leave it out. If you are unsure, do not download.
+
+OGD checks your software entitlement. It does not certify the copyright status of a link or grant permission from a platform or rights holder. If you discover a problem, stop the transfer or use, stop sharing the material and take appropriate steps to address it. You are responsible for resolving claims arising from your own unauthorized use.
+
+7. Mixing, performances, projection and distribution
+
+For media you already lawfully possess, check the rights needed for each intended use. Importing, mixing, editing, converting, sampling, recording, synchronizing music with video, projecting in public, broadcasting and distributing a recording can require different permissions. Rights for a private rehearsal may not cover a ticketed event, livestream, commercial promotion or public upload.
+
+Confirm which licenses the venue or organizer holds and which permissions remain your responsibility. Obtain any required permissions from performers, speakers, audience members, composers, publishers, producers and other rights holders. Respect attribution, territory, duration and use restrictions. Do not assume a venue license covers a recorded mix or an online stream.
+
+8. Live operation, safety and backups
+
+Test the full setup before a show. Check audio routing, output levels, displays, codecs, available storage, device connections, power, network access and license dates. Protect hearing by starting at a low volume. Use caution with flashing lights, rapid transitions, bright projections and high sound levels. Follow venue safety requirements and give appropriate warnings to your audience.
+
+Keep an alternative playback or projection plan for interruptions. Save work frequently and keep separate backups before updates, conversions, replacements or uninstalling. Review output paths and avoid overwriting original files. A conversion or export can change quality, timing, metadata or compatibility. Verify the result before deleting an original.
+
+If you enable phone sharing or local network controls, use a trusted network and restrict access to intended participants. Protect pairing codes, shared links and displayed controls. Turn sharing off when it is no longer needed. Do not expose a shared interface or another person's media to an untrusted network.
+
+9. Information used to provide the service
+
+OGD uses account information such as your name, username and email to register you, verify access, send codes and associate licenses with your account. Verification and abuse prevention may involve request timing, network identifiers, failed attempts and rate limits. Email delivery, hosting and storage providers process information needed to provide these functions.
+
+OGD records installer activity including the username, product, platform, version, expected package size, type of transfer and start time. A transfer record can be created when a download starts, even if it later fails. License checks use product, installation and platform identifiers, account or device links, status, feature permissions, expiration and check times.
+
+Your profile can store the product, terms digest and time of acceptance, credentials, signed license receipts, update preferences, verified packages and application data. Protect this profile. Removing local credentials can require reactivation. Removing the application or signing out does not necessarily erase server records.
+
+When you access a remote source, the relevant service may receive your network address, the requested URL and other information needed to fulfill that request. Review the service's privacy terms. Avoid placing private credentials in URLs or sharing logs that contain personal information. For questions about your information or to request access, correction or deletion where applicable, contact ogd@lenlu.me.
+
+10. Installation, updates and third-party components
+
+Use official installation commands and review the product, version and destination before confirming. Installation may require system permission, create shortcuts, replace program files and store a verified package for reuse. Do not run a package if integrity verification fails. Never disable operating system protections to install a file you cannot verify.
+
+Update linking allows the application to check for eligible releases. Depending on your settings, it may download an update or ask you to install one. An update can change system requirements, file formats, features or compatibility. Back up work first and review material changes before use. A new software version does not by itself extend a license.
+
+Third-party libraries, codecs, tools and services have their own notices, licenses and terms. Those licenses govern their respective components. Third-party platforms may change or withdraw features, remove content, block requests or impose charges. You are responsible for applicable network, storage, platform and rights-clearance costs you incur.
+
+11. Service limits and liability
+
+To the extent permitted by applicable law, the software and related services are provided as available, without a guarantee of uninterrupted operation, error-free results, compatibility with every device or continued availability of any third-party source. Check the suitability of the software for your circumstances.
+
+You are responsible for misuse, including unlawful downloads, copyright infringement, unauthorized recording, unlicensed performances, redistribution and breaches of third-party terms. To the extent permitted by applicable law, Lenlu Groups and its developers are not responsible for claims, takedowns, penalties, losses or damages resulting from your misuse or illegal activity.
+
+To the extent permitted by law, Lenlu Groups and its developers disclaim liability for indirect or consequential losses arising from service interruptions, failed shows, unavailable third-party sources or loss of data. This does not excuse liability that cannot lawfully be excluded or limited. Mandatory consumer protections, remedies and other non-waivable legal rights remain in force.
+
+12. Ending use, revised terms and support
+
+You can stop using the software at any time. Save or export the work you need before removing it. If access ends, stop using restricted features and do not try to defeat the restriction. Ending access does not transfer media rights or remove responsibility for earlier actions.
+
+Review updated terms when presented. If you do not agree, decline and stop using the affected version. A new version of the terms requires a new affirmative choice in the desktop app. If any provision is unenforceable, the remaining provisions continue to apply to the extent allowed by law.
+
+For licensing, copyright, account, privacy or technical questions, contact ogd@lenlu.me. Include the product, version and a description of the issue. Do not include passwords, verification codes, private keys or confidential media.

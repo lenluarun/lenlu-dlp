@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https:; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-src 'none'">
+  <title>LENLU DLP</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header><img src="logo.png" alt="" width="46" height="46"><strong>LENLU <b>DLP</b></strong><button class="subtle" id="account" hidden>License</button></header>
+<main>
+  <button class="subtle" id="update" hidden></button>
+  <div id="message" role="status" aria-live="polite">Starting LENLU DLP…</div>
+  <section id="agreement" hidden>
+    <span>LENLU GROUPS</span><h1>Before you start</h1>
+    <pre id="terms" tabindex="0"></pre>
+    <label class="check"><input type="checkbox" id="agreed">I agree to the software terms.</label>
+    <button id="accept" disabled>Accept and continue</button>
+  </section>
+  <section id="signin" hidden>
+    <span>OGD ACCOUNT</span><h1>Activate LENLU DLP</h1>
+    <form id="request">
+      <label id="new" hidden>Full name<input id="name" autocomplete="name"></label>
+      <label>Username<input required id="username" autocomplete="username" autocapitalize="none"></label>
+      <label>Email<input required type="email" id="email" autocomplete="email"></label>
+      <button>Send sign-in code</button>
+      <button type="button" id="register" class="subtle">Create an OGD account</button>
+    </form>
+    <form id="code" hidden><label>Six-digit code from your email<input id="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label><button>Verify email</button></form>
+    <form id="key" hidden><label>License key<input id="license" type="password" autocomplete="off" placeholder="OGD-…" required></label><button>Verify license</button></form>
+    <button id="again" class="subtle" hidden>Back to sign-in</button>
+    <button id="retry" class="subtle">Recheck saved license</button>
+    <p id="hint"></p>
+  </section>
+  <section id="details" hidden>
+    <span>OGD ACCOUNT</span><h1>License</h1><p id="expiry"></p>
+    <button id="back">Continue to app</button>
+    <button class="subtle" id="renew">Renew or change account</button>
+    <button class="subtle" id="review">Review terms</button>
+  </section>
+  <section id="home" hidden>
+    <span>MEDIA DOWNLOADER</span><h1>Download media</h1>
+    <form id="lookup">
+      <label>Media link or search<input id="url" required autocomplete="off" autocapitalize="none" placeholder="Paste a link or enter keywords"></label>
+      <button id="fetch">Fetch info</button>
+    </form>
+    <div id="result" hidden>
+      <img hidden id="image" alt="" referrerpolicy="no-referrer">
+      <h2 id="title"></h2><p id="author"></p>
+      <label>Format<select id="format"></select></label>
+      <button id="download">Download</button>
+    </div>
+    <div id="task" hidden><p id="activity"></p><progress id="progress" max="100"></progress><button class="subtle" id="cancel">Cancel</button></div>
+    <p>Use only for copyright-free material where the source permits downloading.</p>
+  </section>
+  <section id="library" hidden><span>ON THIS DEVICE</span><h2>Downloads</h2><div id="files"></div></section>
+</main>
+<footer><img src="groups.svg" alt="" width="22" height="25"><div>Developed by Arunesh · Lenlu Groups<br><a href="https://instagram.com/lenlugroups">@lenlugroups</a> · v4.6.0</div></footer>
+</body></html>

@@ -1,0 +1,29 @@
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;color:#f5f4ff;background:#0c0d15;--edge:#343447;--muted:#b5b5cc;--accent:#b9a4ff}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:auto;max-width:570px;padding:22px 18px 32px;min-height:100vh;background:radial-gradient(ellipse at top left,#211a394a,transparent 80%)}
+header,footer,.check{display:flex;align-items:center;gap:12px}
+header{margin:4px 0 24px}
+strong{font-size:1.18rem;letter-spacing:.04em}
+b,span,a{color:var(--accent)}
+#account{margin:0 0 0 auto;width:auto;padding:8px 14px}
+section{padding:clamp(16px,5vw,28px);border-radius:23px;border:1px solid var(--edge);background:#161723;margin-bottom:18px}
+h1,h2{line-height:1.2;margin:6px 0 20px;letter-spacing:-.035em;overflow-wrap:anywhere}
+h1{font-size:clamp(1.55rem,6vw,2rem)}
+h2{font-size:1.24rem;margin:9px 0}
+span{font:700 .72rem ui-monospace,monospace;letter-spacing:.13em}
+pre{white-space:pre-wrap;font:inherit;font-size:.88rem;overflow:auto;height:38vh;padding:15px;background:#0f1019;border:1px solid var(--edge);border-radius:14px;color:#d2d2e3}
+label{display:block;font-size:.9rem;font-weight:550;margin:12px 0 8px}
+input,button,select{width:100%;border-radius:13px;padding:13px;font:inherit;font-size:1rem;margin-top:8px;border:1px solid var(--edge);background:#0e0f18;color:inherit;min-height:48px}
+input:focus,button:focus-visible,select:focus-visible{outline:2px solid var(--accent)}
+input[type=checkbox]{width:21px;min-height:21px;margin:0;accent-color:#8b6afa}
+button{background:#7047ed;font-weight:650;cursor:pointer;border-color:#876bf9;overflow-wrap:anywhere}
+button:disabled{opacity:.47;cursor:default}
+.subtle{background:transparent;border-color:var(--edge);font-size:.89rem;color:#dfd9ff}
+footer,p,.file{color:var(--muted);font-size:.84rem;overflow-wrap:anywhere}
+footer{justify-content:center;margin-top:24px;font-size:.76rem}
+a{text-decoration:none}
+#message:not(:empty){border-left:3px solid var(--accent);padding:9px 14px;margin-bottom:20px;background:#242137;font-size:.92rem;overflow-wrap:anywhere}
+#result,.file{margin-top:18px;padding-top:16px;border-top:1px solid var(--edge)}
+#image{width:100%;max-height:210px;object-fit:contain;border-radius:10px}
+progress{width:100%;accent-color:#9876ff}

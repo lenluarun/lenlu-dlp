@@ -12,15 +12,15 @@ const __dirname = path.dirname(__filename);
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const HOST = '127.0.0.1';
-const APP_VERSION = '4.1.3';
+const APP_VERSION = '4.6.0';
 const UPDATE_URL = 'https://github.com/lenluarun/lenlu-dlp/releases/latest';
 
 const GUI_DIR = path.join(__dirname, 'app', 'gui');
 const LANDING_DIR = path.join(__dirname, 'landing');
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const DOWNLOADS_DIR = path.join(__dirname, 'downloads');
-const SETTINGS_FILE = path.join(GUI_DIR, 'settings.json');
-const STATS_FILE = path.join(GUI_DIR, 'stats.json');
+const DOWNLOADS_DIR = path.resolve(process.env.LENLU_DOWNLOADS || path.join(__dirname,'downloads'));
+const SETTINGS_FILE = path.join(GUI_DIR,'settings.json');
+const STATS_FILE = path.join(process.env.LENLU_DOWNLOADS || GUI_DIR,'stats.json');
 
 fs.mkdirSync(DOWNLOADS_DIR, { recursive: true });
 
@@ -56,6 +56,8 @@ function findTool(name) {
 }
 
 function getYtdlpRunner() {
+  const override = process.env.YTDLP_PATH?.trim();
+  if (override) return { cmd: path.resolve(override), prefix: [] };
   const exe = process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp';
   const bundled = path.join(BIN_DIR, exe);
   if (fs.existsSync(bundled) && fs.statSync(bundled).size > 0) {
@@ -63,14 +65,13 @@ function getYtdlpRunner() {
   }
   for (const pyCmd of ['python', 'python3', 'py']) {
     try {
-      const check = spawnSync(pyCmd, ['-m', 'yt_dlp', '--version'], { stdio: 'ignore' });
+      const check = spawnSync(pyCmd, ['-m', 'yt_dlp', '--version'], { stdio: 'ignore', timeout: 3000, windowsHide: true });
       if (check.status === 0) {
         return { cmd: pyCmd, prefix: ['-m', 'yt_dlp'] };
       }
     } catch {}
   }
   return { cmd: exe, prefix: [] };
-}
 }
 
 function resolveDownloadsDir(dir) {
@@ -113,7 +114,7 @@ function loadSettings() {
     if (fs.existsSync(SETTINGS_FILE)) {
       const data = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf-8'));
       const merged = { ...defaults, ...data };
-      merged.downloads_dir = resolveDownloadsDir(merged.downloads_dir);
+      merged.downloads_dir = process.env.LENLU_DOWNLOADS ? DOWNLOADS_DIR : resolveDownloadsDir(merged.downloads_dir);
       if (!merged.installed_version) merged.installed_version = APP_VERSION;
       return merged;
     }
@@ -159,7 +160,7 @@ function applyUiSettingsPayload(settings, payload) {
   const merged = { ...opts, ...payload };
 
   if (merged.downloads_dir) {
-    settings.downloads_dir = resolveDownloadsDir(merged.downloads_dir);
+    settings.downloads_dir = process.env.LENLU_DOWNLOADS ? DOWNLOADS_DIR : resolveDownloadsDir(merged.downloads_dir);
   }
   if (typeof merged.outtmpl === 'string' && merged.outtmpl.trim()) {
     const rawOuttmpl = merged.outtmpl.trim();
@@ -302,11 +303,13 @@ function mediaTarget(input) {
 }
 
 function buildYtdlpBaseArgs(settings) {
-  const args = [];
+  const args = ['--ignore-config', '--no-js-runtimes'];
   const nodeExe = process.platform === 'win32' ? 'node.exe' : 'node';
   const bundledNode = path.join(BIN_DIR, nodeExe);
   if (fs.existsSync(bundledNode) && fs.statSync(bundledNode).size > 0) {
     args.push('--js-runtimes', `node:${bundledNode}`);
+  } else {
+    args.push('--js-runtimes', `node:${process.execPath}`);
   }
   if (fs.existsSync(path.join(BIN_DIR, 'ffmpeg.exe')) || fs.existsSync(path.join(BIN_DIR, 'ffmpeg'))) {
     args.push('--ffmpeg-location', BIN_DIR);
@@ -363,7 +366,6 @@ async function fetchVideoInfo(url, target) {
 
   const settings = loadSettings();
   const runner = getYtdlpRunner();
-  const target = /^https?:\/\//i.test(url) ? url : `ytsearch1:${url}`;
   const args = [
     ...runner.prefix,
     '--dump-single-json',
@@ -458,11 +460,9 @@ async function startDownloadJob(payload, settings, taskId) {
   broadcastProgress(activeTask);
 
   const runner = getYtdlpRunner();
-  const target = /^https?:\/\//i.test(url) ? url : `ytsearch1:${url}`;
   const args = [
     ...runner.prefix,
     '--newline',
-    '--progress',
     '--progress',
     '--no-playlist',
     '-P', downloadsDir,
@@ -1297,93 +1297,13 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
-  if (pathname === '/api/app-update/download') {
-    const payload = await parseJsonBody(req);
-    const settings = loadSettings();
-    const currentInstalled = String(settings.installed_version || APP_VERSION).replace(/^v/i, '').trim() || APP_VERSION;
-    const updatesDir = path.join(__dirname, 'app', 'updates');
-    fs.mkdirSync(updatesDir, { recursive: true });
-    const candidateVersion = String(
-      payload.version || latestCheckedRelease?.latest_version || currentInstalled
-    ).replace(/^v/i, '').trim() || currentInstalled;
-    const targetVersion = compareSemver(candidateVersion, currentInstalled) > 0 ? candidateVersion : currentInstalled;
-    pendingUpdateVersion = targetVersion;
-
-    const installerPath = path.join(updatesDir, 'LENLU_DLP_Setup.exe');
-    let downloadedReal = false;
-    if (payload.url && /^https?:\/\//i.test(payload.url)) {
-      try {
-        const resp = await fetch(payload.url, { signal: AbortSignal.timeout(15000) });
-        if (resp.ok) {
-          const buf = Buffer.from(await resp.arrayBuffer());
-          fs.writeFileSync(installerPath, buf);
-          downloadedReal = true;
-        }
-      } catch {}
-    }
-    if (!downloadedReal) {
-      return sendJson(res, 400, { detail: 'No valid update package URL available or download failed.' });
-    }
-
-    if (payload.auto_install) {
-      settings.installed_version = targetVersion;
-      saveSettings(settings);
-      pendingUpdateVersion = null;
-      latestCheckedRelease = {
-        ...(latestCheckedRelease || {}),
-        latest_version: targetVersion,
-      };
-      broadcastLog(`[system] Auto-updated and upgraded to v${targetVersion}.`, 'info');
-      return sendJson(res, 200, {
-        status: 'upgraded',
-        installed_version: targetVersion,
-        version: targetVersion,
-        latest_version: targetVersion,
-        has_update: false,
-        file_path: installerPath,
-        file_name: 'LENLU_DLP_Setup.exe',
-        message: `Downloaded and upgraded to v${targetVersion}.`,
-      });
-    }
-
-    broadcastLog(`[system] Update package v${targetVersion} downloaded.`, 'info');
-    return sendJson(res, 200, {
-      status: 'ready',
-      target_version: targetVersion,
-      file_path: installerPath,
-      file_name: 'LENLU_DLP_Setup.exe',
-      message: `Update package v${targetVersion} ready to install.`,
-    });
+  if (pathname === '/api/app-update/download' || pathname === '/api/app-update/install') {
+    return sendJson(res, 409, {detail: 'Close LENLU DLP and update with the verified OGD installer at https://ogd.lenlu.me/dlp.'});
   }
 
-  if (pathname === '/api/app-update/install') {
-    const payload = await parseJsonBody(req);
-    const settings = loadSettings();
-    const currentInstalled = String(settings.installed_version || APP_VERSION).replace(/^v/i, '').trim() || APP_VERSION;
-    const candidateVersion = String(
-      payload.version || pendingUpdateVersion || latestCheckedRelease?.latest_version || currentInstalled
-    ).replace(/^v/i, '').trim() || currentInstalled;
-    const upgradedVersion = compareSemver(candidateVersion, currentInstalled) > 0 ? candidateVersion : currentInstalled;
-    settings.installed_version = upgradedVersion;
-    saveSettings(settings);
-    pendingUpdateVersion = null;
-    latestCheckedRelease = {
-      ...(latestCheckedRelease || {}),
-      latest_version: upgradedVersion,
-    };
-    broadcastLog(`[system] Installed update and upgraded to v${upgradedVersion}.`, 'info');
-    return sendJson(res, 200, {
-      status: 'upgraded',
-      installed_version: upgradedVersion,
-      version: upgradedVersion,
-      latest_version: upgradedVersion,
-      has_update: false,
-      message: `Upgraded successfully to v${upgradedVersion}.`,
-    });
-  }
-
-  // Shell execute (runs yt-dlp / ffmpeg / CLI commands with bundled bin/ on PATH)
   if (pathname === '/api/execute' || pathname === '/api/shell') {
+    if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json'))
+      return sendJson(res,403,{detail:'Shell commands are unavailable in the installed app.'});
     const payload = await parseJsonBody(req);
     const cmd = (payload.command || '').trim();
     if (!cmd) {
@@ -1431,7 +1351,7 @@ const server = http.createServer(async (req, res) => {
   if (['/', '/app', '/app/', '/local_host.html', '/index.html', '/landing/local_host.html'].includes(pathname)) {
     const htmlPath = path.join(GUI_DIR, 'local_host.html');
     if (fs.existsSync(htmlPath)) {
-      const htmlContent = fs.readFileSync(htmlPath, 'utf-8');
+      const htmlContent = fs.readFileSync(htmlPath,'utf-8');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(htmlContent);
       return;
@@ -1440,7 +1360,10 @@ const server = http.createServer(async (req, res) => {
 
   // Static files in app/gui, landing, public, or root (with path traversal guard)
   const relPath = decodeURIComponent(pathname).replace(/^\/+/, '');
-  const candidateRoots = [GUI_DIR, LANDING_DIR, PUBLIC_DIR, __dirname];
+  const candidateRoots = [GUI_DIR, LANDING_DIR, PUBLIC_DIR];
+  if (!/^(?:assets\/|brand\/|session\.js$)/.test(relPath) || relPath.includes('..')) {
+    return sendJson(res,404,{detail:'File unavailable.'});
+  }
   for (const root of candidateRoots) {
     const resolved = path.resolve(root, relPath);
     if (!resolved.startsWith(path.resolve(root) + path.sep)) continue;
@@ -1480,6 +1403,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`[LENLU DLP] Open http://${HOST}:${server.address().port}/app`);
+  const address = `http://${HOST}:${server.address().port}/app`;
+  console.log(`[LENLU DLP] Open ${address}`);
   console.log(`[LENLU DLP] UI served from: ${path.join(GUI_DIR, 'local_host.html')}`);
 });
