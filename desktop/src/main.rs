@@ -2,6 +2,7 @@
 mod host;
 mod license;
 mod media;
+mod player;
 mod queue;
 mod ui;
 mod update;

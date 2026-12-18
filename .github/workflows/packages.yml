@@ -34,6 +34,8 @@ jobs:
       - run: npm ci
       - run: rustup update stable --no-self-update
       - run: rustup default stable
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y libasound2-dev
       - uses: Swatinem/rust-cache@v2
         with: {workspaces: desktop}
       - run: cargo fmt --manifest-path desktop/Cargo.toml --check
@@ -100,7 +102,17 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: gradle -p android :app:connectedDebugAndroidTest
+          script: |
+            gradle -p android :app:connectedDebugAndroidTest
+            adb exec-out run-as com.lenlu.dlp cat files/consent-test.png > dist/Android-first-launch.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Android-consent-screen
+          path: dist/Android-first-launch.png
+          if-no-files-found: error
+      - name: Compile and shrink the release variant without distributing it
+        if: github.event_name == 'pull_request'
+        run: gradle -p android :app:assembleRelease :app:bundleRelease
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

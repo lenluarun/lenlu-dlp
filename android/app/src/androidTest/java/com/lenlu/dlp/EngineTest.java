@@ -36,7 +36,11 @@ public class EngineTest {
             String url="http://127.0.0.1:"+server.getLocalPort()+"/lenlu-test.wav";
             var info=engine.info(url);
             assertTrue(info.getString("title").contains("lenlu-test"));
-            String name=engine.download(url,info.getJSONArray("formats").getJSONObject(0).getString("format_id"),p->{});
+            var counts=new java.util.concurrent.atomic.AtomicBoolean();
+            String name=engine.download(url,info.getJSONArray("formats").getJSONObject(0).getString("format_id"),p->{
+                if(p.contains("|8044|8044|")) counts.set(true);
+            });
+            assertTrue("The receiver must see the final byte count",counts.get());
             assertArrayEquals(wave,java.nio.file.Files.readAllBytes(new File(engine.directory,name).toPath()));
             String mp3 = engine.download(url,"mp3",p->{});
             assertTrue(mp3.endsWith(".mp3"));

@@ -163,6 +163,7 @@ struct App {
     delay: u32,
     subtitles: bool,
     private: bool,
+    player: Option<crate::player::Player>,
     files: Vec<Value>,
     delete: Option<String>,
     logs: Vec<String>,
@@ -191,7 +192,19 @@ pub fn start() -> Result<()> {
         .create(true)
         .truncate(false)
         .open(root.join("instance.lock"))?;
-    if lock.try_lock().is_err() {
+    // An upgraded process can start before its predecessor has released the profile.
+    if std::env::args().nth(1).as_deref() == Some("--after-upgrade") {
+        let start = Instant::now();
+        loop {
+            if lock.try_lock().is_ok() {
+                break;
+            }
+            if start.elapsed() > Duration::from_secs(12) {
+                return Err("Close the previous window and reopen LENLU DLP.".into());
+            }
+            thread::sleep(Duration::from_millis(100));
+        }
+    } else if lock.try_lock().is_err() {
         return Err("LENLU DLP is already running.".into());
     }
     let prefs = host::config()?;
@@ -264,6 +277,7 @@ pub fn start() -> Result<()> {
                 delay: 0,
                 subtitles: false,
                 private: false,
+                player: None,
                 files: vec![],
                 delete: None,
                 logs: vec![],
@@ -1382,11 +1396,20 @@ impl App {
                     ui.push_id(i, |ui| {
                         ui.horizontal(|ui| {
                             let width =
-                                (ui.available_width() - if short { 210. } else { 346. }).max(110.);
+                                (ui.available_width() - if short { 215. } else { 398. }).max(110.);
                             ui.add_sized([width, 32.], Label::new(name).truncate())
                                 .on_hover_text(name);
                             ui.label(label(bytes(f["size"].as_u64().unwrap_or(0))));
-                            if ui.button("Open").clicked() {
+                            if ui.button("Play").clicked() {
+                                match host::media_file(&self.dir, name) {
+                                    Ok(file) => {
+                                        self.player =
+                                            Some(crate::player::Player::new(file, self.ctx.clone()))
+                                    }
+                                    Err(e) => error = Some(e.to_string()),
+                                }
+                            }
+                            if !short && ui.button("Open").clicked() {
                                 if let Err(e) = host::media_file(&self.dir, name)
                                     .and_then(|p| host::open(&p.to_string_lossy()))
                                 {
@@ -1573,7 +1596,7 @@ impl App {
             if let Some(u) = self.update.as_ref() {
                 if ui
                     .add_enabled(
-                        self.workers.is_empty(),
+                        self.workers.is_empty() && self.player.is_none() && self.fetching.is_none(),
                         Button::new(format!("Install {} and restart", u.version)),
                     )
                     .clicked()
@@ -1764,6 +1787,7 @@ impl eframe::App for App {
         }
         ctx.request_repaint_after(Duration::from_secs(1));
         if !self.account.valid.is_some_and(|until| until > time) {
+            self.player = None;
             for j in &mut self.jobs {
                 if j.phase == Phase::Running {
                     j.phase = Phase::Pausing;
@@ -1878,6 +1902,9 @@ impl eframe::App for App {
                         self.main_view(ui);
                     });
             });
+        if self.player.as_mut().is_some_and(|p| !p.show(ctx)) {
+            self.player = None;
+        }
         if self.show_log {
             Window::new("Notifications").show(ctx, |ui| {
                 if self.logs.is_empty() {

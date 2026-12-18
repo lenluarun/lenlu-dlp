@@ -4,7 +4,7 @@ Run commands from the project root. The build jobs create review artifacts for e
 
 ## Rust desktops
 
-Use stable Rust, a native compiler and the platform SDK on the target machine. Windows packaging also needs Inno Setup 6. macOS packaging needs the Xcode command line tools. Linux needs an X11 or Wayland graphics session, OpenGL, system fonts and preferably an XDG desktop portal. The Rust app draws its own interface and manages media workers directly.
+Use stable Rust, a native compiler and the platform SDK on the target machine. Windows packaging also needs Inno Setup 6. macOS packaging needs the Xcode command line tools. On Debian or Ubuntu install `libasound2-dev` and `pkg-config` for the native player. Linux needs an X11 or Wayland graphics session, OpenGL, system fonts and preferably an XDG desktop portal. The Rust app draws its own interface and manages media workers directly.
 
 ```sh
 npm ci

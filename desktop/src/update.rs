@@ -45,7 +45,10 @@ pub fn check() -> Result<Option<Update>> {
         .as_u64()
         .filter(|n| *n > 0 && *n <= 1 << 31)
         .ok_or("Invalid update size.")?;
-    let hash = manifest["sha256"].as_str().ok_or("Missing digest.")?;
+    let hash = manifest["sha256"]
+        .as_str()
+        .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+        .ok_or("Missing digest.")?;
     let mut file = tempfile::Builder::new()
         .prefix("lenlu-update-")
         .suffix(if cfg!(windows) { ".exe" } else { ".archive" })
@@ -137,20 +140,70 @@ impl Update {
         if !ok.success() || !payload.join(relative).is_file() || !payload.join(marker).is_file() {
             return Err("Incomplete upgrade.".into());
         }
-        let backup = parent.join(format!("Lenlu-DLP-backup-{}", rand::random::<u64>()));
-        fs::rename(root, &backup)?;
-        if let Err(e) = fs::rename(&payload, root) {
-            fs::rename(&backup, root)?;
-            return Err(e.into());
+        let binary = payload.join(relative);
+        let meta: serde_json::Value = serde_json::from_slice(&fs::read(payload.join(marker))?)?;
+        if meta["name"] != "lenlu-dlp"
+            || meta["version"] != self.version
+            || !binary.symlink_metadata()?.is_file()
+            || !crate::media::command(&binary)
+                .arg("--check-tools")
+                .status()?
+                .success()
+        {
+            return Err(
+                "The staged upgrade failed validation. Your installation was left intact.".into(),
+            );
         }
-        if let Err(e) = Command::new(&exe).current_dir(root).spawn() {
-            fs::rename(root, &payload)?;
-            fs::rename(&backup, root)?;
-            return Err(e.into());
-        }
-        Ok(())
+        replace(root, &payload, || {
+            Command::new(&exe)
+                .arg("--after-upgrade")
+                .current_dir(root)
+                .spawn()
+                .map(|_| ())
+        })
     }
 }
+fn replace(
+    root: &Path,
+    payload: &Path,
+    launch: impl FnOnce() -> std::io::Result<()>,
+) -> Result<()> {
+    let parent = root.parent().ok_or("Missing installation parent.")?;
+    let backup = parent.join(format!("Lenlu-DLP-backup-{}", rand::random::<u64>()));
+    fs::rename(root, &backup)?;
+    if let Err(e) = fs::rename(payload, root) {
+        fs::rename(&backup, root)?;
+        return Err(e.into());
+    }
+    if let Err(e) = launch() {
+        fs::rename(root, payload)?;
+        fs::rename(&backup, root)?;
+        return Err(e.into());
+    }
+    Ok(())
+}
+#[test]
+fn failed_restart_rolls_back_and_preserves_data() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let root = dir.path().join("app");
+    let next = dir.path().join("next");
+    for (path, version) in [(&root, "old"), (&next, "new")] {
+        fs::create_dir(path)?;
+        fs::write(path.join("payload"), version)?;
+    }
+    let data = dir.path().join("library.mp4");
+    fs::write(&data, "keep")?;
+    assert!(replace(&root, &next, || Err(std::io::Error::other(
+        "launch refused"
+    )))
+    .is_err());
+    assert_eq!(fs::read(root.join("payload"))?, b"old");
+    replace(&root, &next, || Ok(()))?;
+    assert_eq!(fs::read(root.join("payload"))?, b"new");
+    assert_eq!(fs::read(data)?, b"keep");
+    Ok(())
+}
+
 #[test]
 fn ordered() {
     assert!(version("4.10.0").unwrap() > version("4.9.3").unwrap());

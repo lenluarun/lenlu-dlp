@@ -17,8 +17,9 @@ const server=createServer((req,res)=>{
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 try {
-  const result=await run('cargo',['test','--locked','--release','--manifest-path','desktop/Cargo.toml','packaged_runtime','--','--ignored'],{
+  const result=await run('cargo',['test','--locked','--release','--manifest-path','desktop/Cargo.toml','packaged_runtime','--','--ignored','--nocapture'],{
     env:{...process.env,LENLU_TEST_BIN:bin,LENLU_TEST_URL:'http://127.0.0.1:'+server.address().port+'/LENLU-test.mp4'}
   });
   console.log(result.stdout);
+} catch(error) {console.error(error.stdout,error.stderr);process.exitCode=1;
 } finally {server.close();await rm(fixture);}

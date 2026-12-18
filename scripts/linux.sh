@@ -41,7 +41,7 @@ Architecture: amd64
 Maintainer: LENLU GROUPS <lenlugroups@gmail.com>
 Section: video
 Priority: optional
-Depends: libc6, libgcc-s1, libgl1, libx11-6, libxkbcommon0, xdg-utils
+Depends: libc6, libgcc-s1, libasound2, libgl1, libx11-6, libxkbcommon0, xdg-utils
 Recommends: xdg-desktop-portal
 Description: Native media downloader and converter for permitted media
 CONTROL
