@@ -1,0 +1,39 @@
+name: LenluDLP
+options:
+  deploymentTarget:
+    iOS: '16.0'
+packages:
+  ytdlp-apple:
+    url: https://github.com/Catlyn-Lab/ytdlp-apple.git
+    revision: b9e79a122a51e43999ed74e2eb6e91ff31ae5699
+targets:
+  LenluDLP:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - Assets.xcassets
+      - path: ../mobile/web
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - package: ytdlp-apple
+        product: YTDLP
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lenlu.dlp
+        SWIFT_VERSION: '5.0'
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: LENLU DLP
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIFileSharingEnabled: YES
+        INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CURRENT_PROJECT_VERSION: 460
+        MARKETING_VERSION: 4.6.0
+    postBuildScripts:
+      - name: Install Python for yt-dlp
+        script: 'bash "${BUILD_DIR%/Build/*}/SourcePackages/checkouts/ytdlp-apple/scripts/install-python.sh"'
+        basedOnDependencyAnalysis: false

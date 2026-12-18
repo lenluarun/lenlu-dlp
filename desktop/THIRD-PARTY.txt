@@ -1,0 +1,17 @@
+LENLU DLP · Developed by Arunesh for Lenlu Groups
+
+The Rust interface uses egui and eframe (MIT OR Apache-2.0). The exact dependency
+versions are recorded in Cargo.lock. The packaged media executables run as
+separate programs and retain their own licenses.
+
+yt-dlp 2026.12.12 and yt-dlp-ejs (Unlicense). The standalone distributions also
+contain Python and other components under their respective licenses.
+https://github.com/yt-dlp/yt-dlp/tree/2026.12.12
+
+FFmpeg and FFprobe, build b6.1.1. See bin/FFmpeg-LICENSE.txt and the build
+sources at https://github.com/eugeneware/ffmpeg-static/releases/tag/b6.1.1
+https://ffmpeg.org/legal.html
+
+Node.js 24 (MIT and third-party notices), used only by yt-dlp for JavaScript.
+https://nodejs.org/en/about/previous-releases
+https://github.com/nodejs/node/blob/v24.x/LICENSE

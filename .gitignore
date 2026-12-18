@@ -19,3 +19,15 @@ android/build/
 android/app/build/
 android/local.properties
 *.log
+
+node_modules/
+*.jks
+*.keystore
+mobile/web/app.js
+mobile/web/app.js.LICENSE.txt
+android/app/src/main/res/raw/ytdlp
+app/gui/stats.json
+ios/DerivedData/
+ios/*.xcodeproj/
+
+desktop/target/

@@ -1,12 +1,18 @@
 {
   "name": "lenlu-dlp",
-  "version": "4.1.3",
+  "version": "4.6.0",
   "description": "LENLU DLP - Terminal GUI Media Downloader",
   "type": "module",
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs",
     "build": "node --check server.mjs",
-    "lint": "node --check server.mjs"
+    "lint": "node --check server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "mobile": "node scripts/mobile.mjs"
+  },
+  "devDependencies": {
+    "@noble/curves": "1.9.7",
+    "esbuild": "0.25.12"
   }
 }
