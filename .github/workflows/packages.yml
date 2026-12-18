@@ -48,6 +48,9 @@ jobs:
         run: |
           if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y }
           ./rebuild.ps1 -Platform Windows
+      - name: Check desktop and mobile layouts, navigation, queue, batch and alerts
+        if: runner.os == 'Linux'
+        run: TEST_CHROME="$PWD/dist/resources/app/renderer/chrome" node tests/interface.mjs
       - name: Check metadata, MP4 download and MP3 conversion
         run: node scripts/test-bundle.mjs
       - uses: actions/upload-artifact@v4

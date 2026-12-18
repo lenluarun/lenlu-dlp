@@ -192,7 +192,13 @@ pub fn process(
                         "--audio-format",
                         if f == "ogg" { "vorbis" } else { f },
                         "--audio-quality",
-                        if f == "mp3" { "192K" } else { "0" },
+                        if f == "mp3" && request["audio_quality"] == 320 {
+                            "320K"
+                        } else if f == "mp3" {
+                            "192K"
+                        } else {
+                            "0"
+                        },
                     ]);
                 }
                 "best" | "bestvideo+bestaudio/best" => {

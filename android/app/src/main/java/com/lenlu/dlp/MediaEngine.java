@@ -70,9 +70,9 @@ final class MediaEngine {
         if (!proxy.isEmpty() && !proxy.equals("null")) request.addOption("--proxy",proxy);
         var name=options.optString("cookiefile","");
         if (!name.isEmpty() && !name.equals("null")) {
-            File cookieFile=new File(directory,name).getCanonicalFile();
-            if (!name.endsWith(".txt") || !directory.getCanonicalFile().equals(cookieFile.getParentFile()) || !cookieFile.isFile())
-                throw new Exception("Choose a cookies.txt file from your app downloads.");
+            File cookieFile=new File(context.getNoBackupFilesDir(),"cookies.txt");
+            if (!name.equals("cookies.txt") || !cookieFile.isFile())
+                throw new Exception("Import cookies.txt in Settings.");
             request.addOption("--cookies",cookieFile.getPath());
         }
         return request;
@@ -118,9 +118,9 @@ final class MediaEngine {
             if(settings.optBoolean("embedmetadata"))request.addOption("--embed-metadata");
             if(settings.optJSONArray("sponsorblock_remove")!=null)request.addOption("--sponsorblock-remove","sponsor");
         }
-        if(format.matches("mp3|m4a|wav|opus|flac|aac"))
+        if(format.matches("mp3|m4a|opus|flac|aac") || (format.equals("wav") && data.optBoolean("extract_audio")))
             request.addOption("-f","bestaudio/best").addOption("-x").addOption("--audio-format",format)
-                .addOption("--audio-quality",format.equals("mp3")?"192K":"0");
+                .addOption("--audio-quality",format.equals("mp3")?(data.optInt("audio_quality")==320?"320K":"192K"):"0");
         else if(format.equals("mp4"))request.addOption("-f","bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/b").addOption("--merge-output-format","mp4");
         else request.addOption("-f", format.equals("best")||format.equals("thumbnail") ? "bv*+ba/b" : format);
         String output = execute(request, progress);

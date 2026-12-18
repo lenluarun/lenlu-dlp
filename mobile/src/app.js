@@ -129,7 +129,7 @@ $('review').onclick=()=>view('agreement');
 $('renew').onclick=()=>signIn();
 $('back').onclick=()=>check();
 
-const actions=new Set(['info','download','cancel','remove','library','share','play','notify','permission','paste','exportLog','instagram','contact','reinstall']);
+const actions=new Set(['cookies','info','download','cancel','remove','library','share','play','notify','permission','paste','exportLog','instagram','contact','reinstall']);
 const get=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))||fallback}catch{return fallback}};
 window.addEventListener('message',async event=>{
   if(!frame||event.source!==frame.contentWindow||!enabled)return;
@@ -155,7 +155,7 @@ window.addEventListener('message',async event=>{
       default:
         if(!actions.has(action))throw Error('Unsupported action.');
         const work=action==='download'||action==='info';
-        if(work&&busy)throw Error('Wait for the active task to finish.');
+        if((work||action==='cookies')&&busy)throw Error('Wait for the active task to finish.');
         if(work)busy=true;
         try{value=await native(action,data)}
         finally{if(work)busy=false}

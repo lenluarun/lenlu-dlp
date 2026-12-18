@@ -34,6 +34,9 @@ final class Downloader: UIViewController, WKNavigationDelegate, WKScriptMessageH
     private let files = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     private let start = Bundle.main.bundleURL.appendingPathComponent("web/index.html")
     private let session = URLSession(configuration: .ephemeral, delegate: NoRedirect(), delegateQueue: nil)
+    private var cookiesFile: URL {
+        license.deletingLastPathComponent().appendingPathComponent("cookies.txt")
+    }
     private var license: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("license.json")
     }
@@ -137,6 +140,19 @@ final class Downloader: UIViewController, WKNavigationDelegate, WKScriptMessageH
                 YTDLP.shared.cancel(id:"media")
                 FFmpegKit.cancel()
                 reply(true)
+            case "cookies":
+                let text = string("text")
+                if text.isEmpty {
+                    if FileManager.default.fileExists(atPath:cookiesFile.path) { try FileManager.default.removeItem(at:cookiesFile) }
+                } else {
+                    guard text.utf8.count <= 1048576, text.hasPrefix("# Netscape HTTP Cookie File") || text.hasPrefix("# HTTP Cookie File") else { throw Failure("Invalid cookies.txt.") }
+                    try Data(text.utf8).write(to:cookiesFile,options:[.atomic,.completeFileProtection])
+                    var url = cookiesFile
+                    var flags = URLResourceValues()
+                    flags.isExcludedFromBackup = true
+                    try url.setResourceValues(flags)
+                }
+                reply(true)
             case "paste": reply(UIPasteboard.general.string ?? "")
             case "permission":
                 UNUserNotificationCenter.current().requestAuthorization(options:[.alert,.sound]) { ok,_ in reply(ok) }
@@ -172,7 +188,7 @@ final class Downloader: UIViewController, WKNavigationDelegate, WKScriptMessageH
                 }
                 reply(rows)
             case "init", "info", "download":
-                let url = string("url"), format = string("format"), dir = files
+                let url = string("url"), format = string("format"), source = cookiesFile
                 worker.async {
                     do {
                         if action == "init" { try YTDLP.shared.start(); reply(true); return }
@@ -181,10 +197,7 @@ final class Downloader: UIViewController, WKNavigationDelegate, WKScriptMessageH
                         let prefs = data["settings"] as? [String:Any] ?? [:]
                         if let proxy = prefs["proxy"] as? String, !proxy.isEmpty { args += ["--proxy",proxy] }
                         if let cookies = prefs["cookiefile"] as? String, !cookies.isEmpty {
-                            let source = dir.appendingPathComponent(cookies).resolvingSymlinksInPath()
-                            guard source.lastPathComponent == cookies, source.pathExtension == "txt",
-                                  source.deletingLastPathComponent().path == dir.resolvingSymlinksInPath().path,
-                                  FileManager.default.fileExists(atPath:source.path) else { throw Failure("Choose cookies.txt from the app folder in Files.") }
+                            guard cookies == "cookies.txt", FileManager.default.fileExists(atPath:source.path) else { throw Failure("Import cookies.txt in Settings.") }
                             args += ["--cookies",source.path]
                         }
                         if action == "info" {
@@ -233,6 +246,7 @@ extension Downloader {
         let subs = embed || job["writesubtitles"] as? Bool == true
         func fetch(_ selector: String, audio: Bool = false) throws -> URL {
             var parameters = base + ["-f",selector,"-o",audio ? "sound.%(ext)s" : "%(title).104B [%(id).32B] [%(format_id).24B].%(ext)s"]
+            if !audio && settings["writethumbnail"] as? Bool == true { parameters.append("--write-thumbnail") }
             if !audio && subs { parameters += ["--write-subs","--write-auto-subs","--sub-format","vtt/best"] }
             let result = try YTDLP.shared.run(parameters + ["--",url],id:"media") { line,_ in
                 guard line.hasPrefix("[download]"), let end = line.firstIndex(of:"%"),
@@ -270,7 +284,7 @@ extension Downloader {
         }
         if let codec = audioCodecs[format] {
             var flags = ["-vn","-c:a",codec]
-            if !["wav","flac"].contains(format) { flags += ["-b:a","192k"] }
+            if !["wav","flac"].contains(format) { flags += ["-b:a",job["audio_quality"] as? Int == 320 ? "320k" : "192k"] }
             output = try convert(flags,ext:format)
         } else if merge || (embed && !sidecars.isEmpty) {
             var flags = [String]()
@@ -294,7 +308,8 @@ extension Downloader {
             name = stem + " (\(index))." + output.pathExtension
         }
         try fm.moveItem(at:output,to:files.appendingPathComponent(name))
-        for item in sidecars { try? fm.moveItem(at:item,to:files.appendingPathComponent(item.lastPathComponent)) }
+        let covers = try fm.contentsOfDirectory(at:stage,includingPropertiesForKeys:nil).filter { ["jpg","png","webp","jpeg"].contains($0.pathExtension) }
+        for item in sidecars + covers { try? fm.moveItem(at:item,to:files.appendingPathComponent(item.lastPathComponent)) }
         return name
     }
 }

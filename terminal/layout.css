@@ -76,3 +76,20 @@
   .brand-wordmark-img{display:none!important}
   .action-buttons .terminal-btn,.terminal-btn-compact{font-size:11px}
 }
+@media(max-width:900px){
+  #header-logo-slider-btn::before{content:"";display:block;width:15px;height:2px;margin:0 4px 0 6px;background:currentColor;box-shadow:0 -5px currentColor,0 5px currentColor;flex:none}
+  #header-logo-slider-btn{color:var(--text-2,#eee)}
+  .drawer-nav-list .terminal-btn{margin-top:6px}
+  .lib-row-footer .lib-meta{flex:1 0 100%}
+  .lib-row-footer .lib-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;flex:1 0 100%}
+  .lib-actions button,.matrix-actions button,.hero-arrow,.alert-grid label{min-height:44px}
+  .matrix-actions{display:flex;gap:6px;flex-wrap:wrap}
+  .hero-arrow{min-width:40px}
+  .hero .chips{padding-right:84px}
+  .terminal-footer.command-drawer.is-open{max-height:50vh;overflow-y:auto}
+  #tab-settings .form-group small{overflow-wrap:anywhere}
+}
+@media(max-width:900px){
+  #floating-command-toggle[aria-expanded="true"]{display:grid;place-items:center;bottom:calc(83px + env(safe-area-inset-bottom));z-index:9991}
+  .terminal-footer.command-drawer.is-open{bottom:calc(134px + env(safe-area-inset-bottom))}
+}

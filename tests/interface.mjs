@@ -15,7 +15,7 @@ for (const width of [360,390,768,1366]){
   const page=await browser.newPage({viewport:{width,height:812}});
   const errors=[];
   page.setDefaultTimeout(35000);
-  const env=width>900?'desktop':'android';
+  const env=width>900?'desktop':width===390?'ios':'android';
   page.on('pageerror',e=>{console.error(e);errors.push(e.message)});
   page.on('console',msg=>{if(msg.type()==='error')console.log(msg.text().slice(0,140))});
   await page.route('**/*',async route=>{
@@ -46,6 +46,12 @@ for (const width of [360,390,768,1366]){
   await page.goto('https://device.invalid/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>frames.length===1);
   const f=page.frames()[1];
   await f.waitForFunction(()=>document.querySelector('#status-conn')?.textContent==='ONLINE'&&document.querySelector('.license-control'));
+  if(width<768){
+    await f.click('#header-logo-slider-btn');
+    await f.click('.drawer-nav-item[data-tab="tab-queue"]');
+    await f.waitForSelector('#tab-queue.active');
+    await f.click('.rail-btn[data-tab="tab-download"]');
+  }
   await f.fill('#video-url','https://example.invalid/fixture');
   await f.click('#btn-fetch');
   await f.waitForSelector('#metadata-card:not(.hidden)');
@@ -75,6 +81,19 @@ for (const width of [360,390,768,1366]){
   for(let i=0;i<50&&!stats.stats;i++)await page.waitForTimeout(30);
   assert.equal(stats.stats.successful_downloads,1);
   assert.ok(notified>=1);
+  if(width===360){
+    await f.evaluate(()=>switchTab('tab-batch'));
+    await f.fill('#batch-url-input','https://example.invalid/a\nhttps://example.invalid/b');
+    await f.click('#btn-start-batch');
+    for(let i=0;i<160 && stats.stats.successful_downloads<3;i++)await page.waitForTimeout(100);
+    assert.equal(stats.stats.successful_downloads,3);
+    await f.evaluate(()=>switchTab('tab-queue'));
+    await f.fill('#queue-url-input','https://example.invalid/next');
+    await f.click('#btn-queue-add');
+    await f.click('#btn-queue-run');
+    for(let i=0;i<100 && stats.stats.successful_downloads<4;i++)await page.waitForTimeout(100);
+    assert.equal(stats.stats.successful_downloads,4);
+  }
   assert.deepEqual(errors,[]);
   await page.close();
 }

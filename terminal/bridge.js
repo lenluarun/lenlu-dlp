@@ -118,8 +118,53 @@ const device = (() => {
     if(mobile){
       settingsDir.readOnly=true;
       settingsCookiesBrowser.closest('.form-group').hidden=true;
-      settingsCookies.closest('.form-group').querySelector('label').textContent='Cookies file in Downloads';
-      settingsCookies.placeholder='cookies.txt';
+      const group=settingsCookies.closest('.form-group');
+      group.querySelector('label').textContent='Cookies file · optional';
+      settingsCookies.readOnly=true;
+      settingsCookies.placeholder='No file selected';
+      const picker=document.createElement('input');
+      picker.type='file';
+      picker.accept='.txt,text/plain';
+      picker.hidden=true;
+      const row=document.createElement('div');
+      row.className='action-buttons';
+      for(const [label,handler] of [['Import file',()=>picker.click()],['Remove',()=>saveCookies('')]]){
+        const b=document.createElement('button');
+        b.className='terminal-btn secondary';
+        b.textContent=label;
+        b.onclick=handler;
+        row.append(b);
+      }
+      const hint=document.createElement('small');
+      hint.textContent='Import your own Netscape cookies.txt for protected media. Stored privately on this device.';
+      group.append(picker,row,hint);
+      async function saveCookies(text){
+        try{
+          await call('cookies',{text});
+          const settings={...options,cookiefile:text?'cookies.txt':null};
+          await call('configure',{settings});
+          currentSettings.default_options=options=settings;
+          settingsCookies.value=settings.cookiefile||'';
+          showToast(text?'Imported cookies.txt.':'Removed cookies.txt.','ok');
+        }catch(e){showToast(e.message,'error')}
+      }
+      picker.onchange=async()=>{
+        const file=picker.files[0];picker.value='';
+        if(!file)return;
+        try{
+          if(file.size>1048576)throw Error('Choose a cookies.txt file under 1 MB.');
+          const text=await file.text();
+          if(!/^# (Netscape )?HTTP Cookie File/.test(text))throw Error('Choose a Netscape cookies.txt file.');
+          await saveCookies(text);
+        }catch(e){showToast(e.message,'error')}
+      };
+      if(ios)settingsSponsorblock.closest('label').hidden=true;
+      const command=document.createElement('button');
+      command.className='terminal-btn secondary';
+      command.textContent='Command console';
+      command.onclick=()=>{toggleMobileDrawer(false);setCommandDrawerOpen(true)};
+      document.querySelector('.drawer-nav-list').append(command);
+
       btnSelectFolder.textContent='Export files';
       settingsDir.closest('.form-group').querySelector('small').textContent='Downloads stay on this device. Use Share in the Library to export.';
       el('btn-use-site-folder').hidden=true;
@@ -204,7 +249,15 @@ const device = (() => {
   }
   async function download(body){
     const url=target(body.url);
-    const format=body.extract_audio?body.audio_format:body.format||options.format||'best';
+    let format=body.extract_audio?body.audio_format:body.format||options.format||'best';
+    if(format.startsWith('stream:')){
+      const id=format.slice(7);
+      if(!/^[a-zA-Z0-9_.:-]{1,180}$/.test(id))throw Error('Unsupported stream ID.');
+      format='b*[format_id='+id+']';
+    }else if(format==='mp3-320'){
+      format='mp3';
+      body.audio_quality=320;
+    }
     const task_id=String(++serial);
     task={running:true,task_id,status:'downloading',title:body.url,percent:0};
     handleProgressUpdate(task);
@@ -251,7 +304,7 @@ const device = (() => {
         case '/api/download':
           if(task.running)throw Error('A download is in progress. Add the next item to the queue.');
           target(data.url);
-          download(data);
+          download(data).catch(e=>{handleDownloadError(e.message);notify('error',e.message)});
           value={task_id:task.task_id};break;
         case '/api/task-status':value=task;break;
         case '/api/cancel':await cancel();break;
@@ -269,7 +322,7 @@ const device = (() => {
             if(!data.outtmpl||data.outtmpl.startsWith('downloads/'))data.outtmpl=options.outtmpl;
             data.postprocessors=data.embedmetadata?[{key:'FFmpegMetadata'}]:[];
             await call('configure',{settings:data});
-            options=data;
+            options=currentSettings.default_options=data;
           }
           value={default_options:options};break;
         case '/api/select-download-folder':value={path:await call('folder')};break;

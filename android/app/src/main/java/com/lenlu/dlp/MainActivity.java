@@ -203,6 +203,16 @@ public final class MainActivity extends Activity {
                         .setSmallIcon(android.R.drawable.stat_sys_download_done).setContentTitle("LENLU DLP")
                         .setContentText(data.getString("message")).setContentIntent(tap).setAutoCancel(true).build());
                     return true;
+                case "cookies":
+                    String text=data.getString("text");
+                    File cookies=new File(getNoBackupFilesDir(),"cookies.txt");
+                    if (text.isEmpty())java.nio.file.Files.deleteIfExists(cookies.toPath());
+                    else {
+                        if (text.length()>1048576 || !(text.startsWith("# Netscape HTTP Cookie File") || text.startsWith("# HTTP Cookie File")))
+                            throw new Exception("Invalid cookies.txt.");
+                        java.nio.file.Files.write(cookies.toPath(),text.getBytes(StandardCharsets.UTF_8));
+                    }
+                    return true;
                 case "paste":
                     var clip=getSystemService(ClipboardManager.class).getPrimaryClip();
                     if(clip==null||clip.getItemCount()==0)return "";

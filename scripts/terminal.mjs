@@ -6,7 +6,7 @@ import path from 'node:path';
 export function terminal(root) {
   const to=path.join(root,'terminal');
   fs.mkdirSync(to,{recursive:true});
-  let html=fs.readFileSync('app/gui/local_host.html','utf8');
+  let html=fs.readFileSync('app/gui/local_host.html','utf8').replace(/\r\n?/g,'\n');
   function replace(from,to) {
     if (!html.includes(from))throw Error('Missing terminal source: '+from);
     html=html.replace(from,()=>to);
@@ -58,8 +58,23 @@ function openReleasePage(){device.call("reinstall")}`);
   replace('    btnFetch.disabled = false;', '    btnFetch.disabled = false; videoUrlInput.disabled=false;');
   replace('  btnFetch.disabled = true;', '  btnFetch.disabled = true; videoUrlInput.disabled=true;');
   replace('if (!apiBaseUrl) { logToTerminal("Not connected to local server.", "error"); return; }','');
-  replace('grid.innerHTML = playable.map', 'grid.innerHTML = playable.map');
+  replace('showToast("Download Error.", "error");','');
+  replace('settingsMetadata.checked = opts.postprocessors &&','settingsMetadata.checked = opts.embedmetadata || opts.postprocessors &&');
+  replace("const opts = currentSettings.default_options;",'const opts = currentSettings.default_options; document.getElementById("settings-open-browser").checked=!!opts.open_browser;');
+  replace('<span>Local Server</span>','<span>On device</span>');
+  replace('Server accepted process.','Media engine started.');
+  replace('Open the app from the URL printed by node server.mjs.', 'Restart LENLU DLP to reconnect the media engine.');
+
+
   replace('} else if (isVideo) {\n      thumbMarkup', '} else if (isVideo && !device.ios) {\n      thumbMarkup');
+  // A stream ID can itself be "mp4", "wav", etc. Mark raw selections so
+  // preset conversions only run for an explicit conversion option.
+  html=html.replaceAll('opt.value = f.format_id;', 'opt.value = "stream:" + f.format_id;');
+  replace('const fid = metaFormatSelect.value;', 'const fid = metaFormatSelect.value.replace(/^stream:/,"");');
+  replace('downloadFormatInBrowser(row.dataset.fmtId)', 'downloadFormatInBrowser("stream:"+row.dataset.fmtId)');
+  replace('initiateDownload(url, f.format_id,', 'initiateDownload(url, "stream:"+f.format_id,');
+  replace('<option value="best">🌟 BEST QUALITY (Single File)', '<option value="best/bestaudio">🌟 BEST QUALITY (Single File)');
+  replace('<option value="mp3-320">MP3', '<option value="mp3-320">MP3 (320 kbps)');
   // No remote URL or codec can inject markup through the metadata detail dialog.
   section('  const typeLabel = typeMap[f.type]', '  const container = document.getElementById("format-details-content")', '  const typeLabel = typeMap[f.type] || "Media";');
   const start=html.indexOf('function openFormatDetails(');

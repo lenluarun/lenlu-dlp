@@ -1635,7 +1635,7 @@ function showToast(message, type = "info", duration = 3500) {
   const container = document.getElementById("toast-container");
   const toast = document.createElement("div");
   toast.className = `toast toast-${type}`;
-  toast.innerHTML = `<span class="toast-icon">${icons[type]||"ℹ"}</span><span class="toast-text">${message}</span><span class="toast-close" onclick="this.parentElement.remove()">✕</span>`;
+  toast.innerHTML = `<span class="toast-icon">${icons[type]||"ℹ"}</span><span class="toast-text">${escapeHtml(message)}</span><span class="toast-close" onclick="this.parentElement.remove()">✕</span>`;
   container.appendChild(toast);
   setTimeout(() => {
     toast.classList.add("hiding");
@@ -2791,7 +2791,7 @@ function updateFormatDetails() {
   if (!currentMetadata || !currentMetadata.formats) return;
   const fmt = currentMetadata.formats.find(f => f.format_id === fid);
   if (!fmt) { metaFormatDetails.textContent = "Custom format selected."; return; }
-  metaFormatDetails.innerHTML = `Res: <span class="text-glow">${fmt.resolution||"N/A"}</span> | Ext: ${fmt.ext} | VCodec: ${fmt.vcodec} | ACodec: ${fmt.acodec}`;
+  metaFormatDetails.innerHTML = `Res: <span class="text-glow">${escapeHtml(fmt.resolution||"N/A")}</span> | Ext: ${escapeHtml(fmt.ext)} | VCodec: ${escapeHtml(fmt.vcodec)} | ACodec: ${escapeHtml(fmt.acodec)}`;
 }
 async function downloadCurrentThumbnail() {
   const source = metaThumb.src;
@@ -3211,7 +3211,7 @@ function renderDownloadLocalFiles(files) {
         ${thumbMarkup}
         <div class="local-media-scrim"></div>
         <div class="local-media-top">
-          <span class="local-media-kind ${isAudio ? "audio" : ""}">${isAudio ? "AUDIO" : ext}</span>
+          <span class="local-media-kind ${isAudio ? "audio" : ""}">${isAudio ? "AUDIO" : escapeHtml(ext)}</span>
           <span class="local-media-size">${formatBytes(f.size)}</span>
         </div>
         <div class="local-media-footer">
