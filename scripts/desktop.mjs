@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import {terminal} from './terminal.mjs';
+
 import { extractor } from './tools.mjs';
 
 const {version}=JSON.parse(fs.readFileSync('package.json'));
@@ -21,21 +21,13 @@ fs.copyFileSync('mobile/web/logo.png',path.join(app,'mobile/web/logo.png'));
 fs.writeFileSync(path.join(app,'package.json'),JSON.stringify({name:'lenlu-dlp',version}));
 fs.copyFileSync('desktop/terms.txt',path.join(app,'terms.txt'));
 fs.copyFileSync('desktop/THIRD-PARTY.txt',path.join(app,'THIRD-PARTY.txt'));
+for(const name of ['dm-sans','jetbrains-mono'])fs.copyFileSync('desktop/assets/'+name+'-LICENSE.txt',path.join(app,name+'-LICENSE.txt'));
 fs.copyFileSync('desktop/target/release/lenlu-dlp'+(win?'.exe':''),launch);
 fs.copyFileSync(process.execPath,path.join(bin,win?'node.exe':'node'));
-// Local UI runtime only. The server, file actions, licensing and downloads run in Rust.
-const web=path.join(app,'web');
-fs.cpSync('desktop/web',web,{recursive:true});
-fs.copyFileSync('mobile/web/logo.png',path.join(web,'logo.png'));
-terminal(web);
-process.env.PLAYWRIGHT_BROWSERS_PATH=path.resolve('dist/cache/playwright');
-const {chromium}=await import('playwright-core');
-const chrome=chromium.executablePath();
-if (!fs.existsSync(chrome))execFileSync(process.execPath,['node_modules/playwright-core/cli.js','install','chromium','--no-shell'],{stdio:'inherit'});
-const renderer=path.join(app,'renderer');
-const input=mac?path.resolve(chrome,'../../../..'):path.dirname(chrome);
-if (!fs.existsSync(chrome))throw Error('Renderer unavailable');
-fs.cpSync(input,renderer,{recursive:true,verbatimSymlinks:true});
+// Never include files from a previous browser-based build.
+for(const old of ['renderer','web']) {
+  if(fs.existsSync(path.join(app,old))) throw Error('Use a clean build directory. Legacy UI files detected.');
+}
 const tool=win?'yt-dlp.exe':mac?'yt-dlp_macos':'yt-dlp_linux';
 const target=path.join(bin,win?'yt-dlp.exe':'yt-dlp');
 extractor(tool,target);
@@ -73,6 +65,10 @@ if (!win) {
 <key>CFBundlePackageType</key><string>APPL</string>
 </dict></plist>`);
     execFileSync('codesign',['--force','--deep','--sign','-','dist/Lenlu-DLP.app']);
+    const dmgRoot=fs.mkdtempSync(path.resolve('dist','dmg-'));
+    execFileSync('ditto',['dist/Lenlu-DLP.app',path.join(dmgRoot,'Lenlu-DLP.app')]);
+    fs.symlinkSync('/Applications',path.join(dmgRoot,'Applications'));
+    execFileSync('hdiutil',['create','-volname','LENLU DLP','-srcfolder',dmgRoot,'-format','UDZO','-ov',`dist/Lenlu-DLP-${version}-macOS-${process.arch}.dmg`]);
     execFileSync('ditto',['-c','-k','--keepParent','dist/Lenlu-DLP.app',`dist/Lenlu-DLP-${version}-macOS-${process.arch}.zip`]);
   } else {
     execFileSync('tar',['-czf',`dist/Lenlu-DLP-${version}-Linux-x64.tar.gz`,'-C',root,'Lenlu-DLP','resources']);

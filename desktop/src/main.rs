@@ -2,6 +2,8 @@
 mod host;
 mod license;
 mod media;
+mod queue;
+mod ui;
 mod update;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
@@ -26,10 +28,8 @@ fn main() {
             println!("LENLU DLP {VERSION}");
             return;
         }
-        Some("--check-tools") => media::verify()
-            .and_then(|_| host::runtime())
-            .map(|_| println!("All bundled tools verified")),
-        _ => host::start(),
+        Some("--check-tools") => media::verify().map(|_| println!("All bundled tools verified")),
+        _ => ui::start(),
     };
     if let Err(e) = result {
         eprintln!("{e}");

@@ -1,4 +1,5 @@
 import UIKit
+import Security
 import WebKit
 import YTDLP
 import FFmpegKitFullSPM
@@ -77,6 +78,34 @@ final class Downloader: UIViewController, WKNavigationDelegate, WKScriptMessageH
         handler([.banner,.sound])
     }
 
+    private var credentialQuery: [String:Any] {
+        [kSecClass as String:kSecClassGenericPassword,kSecAttrService as String:"com.lenlu.dlp",
+         kSecAttrAccount as String:"license.v1"]
+    }
+    private func saveState(_ data: Data) throws {
+        var row=credentialQuery
+        let fields: [String:Any]=[kSecValueData as String:data,kSecAttrAccessible as String:kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
+        var result=SecItemUpdate(row as CFDictionary,fields as CFDictionary)
+        if result==errSecItemNotFound {
+            row.merge(fields){_,new in new}
+            result=SecItemAdd(row as CFDictionary,nil)
+        }
+        guard result==errSecSuccess else {throw Failure("Unlock this device to save the license.")}
+        if FileManager.default.fileExists(atPath:license.path) {try FileManager.default.removeItem(at:license)}
+    }
+    private func readState() throws -> String {
+        var query=credentialQuery
+        query[kSecReturnData as String]=true
+        var value: CFTypeRef?
+        let result=SecItemCopyMatching(query as CFDictionary,&value)
+        if result==errSecSuccess,let data=value as? Data{return String(decoding:data,as:UTF8.self)}
+        guard result==errSecItemNotFound else {throw Failure("Unlock this device to read the license.")}
+        guard FileManager.default.fileExists(atPath:license.path) else{return "{}"}
+        let prior=try Data(contentsOf:license)
+        try saveState(prior)
+        return String(decoding:prior,as:UTF8.self)
+    }
+
     private func mediaFile(_ name: String) throws -> URL {
         let file = files.appendingPathComponent(name).resolvingSymlinksInPath()
         guard name == file.lastPathComponent, !name.hasPrefix("."), file.pathExtension.lowercased() != "txt",
@@ -106,10 +135,10 @@ final class Downloader: UIViewController, WKNavigationDelegate, WKScriptMessageH
         do {
             switch action {
             case "read":
-                reply((try? String(contentsOf: license, encoding: .utf8)) ?? "{}")
+                reply(try readState())
             case "store":
                 try FileManager.default.createDirectory(at: license.deletingLastPathComponent(), withIntermediateDirectories:true)
-                try Data(string("state").utf8).write(to: license, options: [.atomic,.completeFileProtection])
+                try saveState(Data(string("state").utf8))
                 reply(true)
             case "latest":
                 let url = URL(string:"https://ogd.lenlu.me/api/dlp/updates/ios")!
@@ -165,7 +194,7 @@ final class Downloader: UIViewController, WKNavigationDelegate, WKScriptMessageH
                     reply($0 == nil,error:$0?.localizedDescription)
                 }
             case "contact","instagram","reinstall":
-                let links = ["contact":"mailto:ogd@lenlu.me","instagram":"https://instagram.com/lenlugroups","reinstall":"https://ogd.lenlu.me/dlp"]
+                let links = ["contact":"mailto:lenlugroups@gmail.com","instagram":"https://www.instagram.com/lenlugroups/","reinstall":"https://ogd.lenlu.me/dlp"]
                 UIApplication.shared.open(URL(string:links[action]!)!)
                 reply(true)
             case "exportLog": share(string("text")); reply(true)
@@ -234,7 +263,7 @@ extension Downloader {
         let stage = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try fm.createDirectory(at:stage,withIntermediateDirectories:true)
         defer { try? fm.removeItem(at:stage) }
-        var base = args + ["--newline","--progress","--no-colors","--fixup","never","--hls-prefer-native","--no-simulate",
+        var base = args + ["--newline","--progress","--progress-delta","0.25","--progress-template","download:[download] %(progress._percent_str)s of %(progress._total_bytes_str)s at %(progress._speed_str)s ETA %(progress._eta_str)s LENLU|%(info.format_id)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(progress.elapsed)s","--no-colors","--fixup","never","--hls-prefer-native","--no-simulate",
                            "--print","after_move:LENLU_FILE:%(filepath)s","-P",stage.path]
         for limit in [job["ratelimit"],settings["ratelimit"]] {
             if let s = limit as? String, s.range(of:"^[0-9.]+[MK]?$",options:.regularExpression) != nil {
@@ -255,9 +284,10 @@ extension Downloader {
             if !audio && settings["writethumbnail"] as? Bool == true { parameters.append("--write-thumbnail") }
             if !audio && subs { parameters += ["--write-subs","--write-auto-subs","--sub-format","vtt/best"] }
             let result = try YTDLP.shared.run(parameters + ["--",url],id:"media") { line,_ in
-                guard line.hasPrefix("[download]"), let end = line.firstIndex(of:"%"),
-                      let number = Double(line[..<end].dropFirst(10).trimmingCharacters(in:.whitespaces)),number.isFinite else { return }
-                DispatchQueue.main.async { self.web.evaluateJavaScript("progress(\(number))") }
+                guard line.contains("LENLU|") else { return }
+                DispatchQueue.main.async {
+                    self.web.callAsyncJavaScript("progress(value)", arguments:["value":line],in:nil,in:.page,completionHandler:nil)
+                }
             }
             guard result.code == 0 else { throw Failure(result.errorMessage ?? "Download cancelled or unavailable.") }
             if !audio && skipSponsors { edits = SponsorCuts.instructions(result.stdout) }

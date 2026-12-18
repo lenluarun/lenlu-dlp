@@ -11,7 +11,7 @@ const browser=await chromium.launch({executablePath:process.env.TEST_CHROME||chr
 const files=[{name:'Example.mp4',size:20520,modified:1723950554}];
 const tests=['download','matrix','batch','queue','console','library','stats','settings'];
 try{
-for (const width of [360,390,768,1366]){
+for (const width of [320,360,375,390,412,430,768,844,1024,1366]){
   const page=await browser.newPage({viewport:{width,height:812}});
   const errors=[];
   page.setDefaultTimeout(35000);
@@ -45,7 +45,7 @@ for (const width of [360,390,768,1366]){
   });
   await page.goto('https://device.invalid/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>frames.length===1);
   const f=page.frames()[1];
-  await f.waitForFunction(()=>document.querySelector('#status-conn')?.textContent==='ONLINE'&&document.querySelector('.license-control'));
+  await f.waitForFunction(()=>document.querySelector('#status-conn')?.textContent==='ONLINE'&&document.querySelector('#manage-license')&&!document.querySelector('.license-control'));
   if(width<768){
     await f.click('#header-logo-slider-btn');
     await f.click('.drawer-nav-item[data-tab="tab-queue"]');

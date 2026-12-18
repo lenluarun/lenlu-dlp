@@ -1,16 +1,8 @@
-LENLU DLP · Developed by Arunesh for Lenlu Groups
+LENLU DLP · Developed by LENLU GROUPS
 
-The Rust host uses tiny_http, ureq, ed25519-dalek and other dependencies
-listed in Cargo.lock. The packaged media executables and renderer run as
-separate programs and retain their own licenses.
-
-The desktop review package uses Chrome for Testing through Playwright's
-build tools. The renderer and included third-party components retain their
-respective terms. See chrome://credits and https://www.google.com/chrome/terms/
-Check distribution rights before public release.
-
-DM Sans and JetBrains Mono are included under the SIL Open Font License.
-See web/terminal/*-LICENSE.txt.
+The native UI uses eframe and egui (MIT OR Apache-2.0) with their bundled
+fonts. See the desktop dependency lockfile for exact versions.
+The packaged media executables run as separate programs.
 
 yt-dlp 2026.12.12 and yt-dlp-ejs (Unlicense). The standalone distributions also
 contain Python and other components under their respective licenses.

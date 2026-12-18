@@ -28,14 +28,14 @@ export function manager({platform, terms, read, write, post, random, hash, verif
       envelope = await post('license',{nonce,installation:state.installation},state.token);
     } catch (error) {
       if (/OGD (401|403)/.test(error.message)) {
-        throw Error('License unavailable. Sign in again or contact ogd@lenlu.me.');
+        throw Error('License unavailable. Sign in again or contact lenlugroups@gmail.com.');
       }
       throw error;
     }
     const r = proof(JSON.parse(envelope),state,nonce);
     const remaining = r.expiresAt-r.checkedAt;
     if (r.status !== 'active' || remaining <= 0) {
-      throw Error('License ' + r.status + '. Renew or contact ogd@lenlu.me.');
+      throw Error('License ' + r.status + '. Renew or contact lenlugroups@gmail.com.');
     }
     await write(state);
     validUntil = performance.now() + Math.min(remaining,6*60000);
@@ -58,15 +58,32 @@ export function manager({platform, terms, read, write, post, random, hash, verif
       if (!hex.test(value)) throw Error('OGD returned an invalid credential.');
       return value;
     };
+    if (action==='logout') {
+      challenge=grant=undefined;
+      validUntil=0;
+      delete state.token;
+      await write(state);
+      return status={accepted:true,usable:false};
+    }
+    if (action==='password') {
+      grant=challenge=undefined;
+      grant=token(await post('request',{action:'password',username:data.username,password:data.password,license:'1'}));
+      return {step:'key'};
+    }
+    if (action==='reset') {
+      grant=challenge=undefined;
+      challenge=token(await post('request',{action:'reset',username:data.username,license:'1'}));
+      return {step:'code'};
+    }
     if (action === 'request') {
       grant = challenge = undefined;
       challenge = token(await post('request',{action:data.name ? 'register':'login', username:data.username,
-        email:data.email, name:data.name || '',license:'1'}));
+        email:data.email, name:data.name || '',...(data.name&&{password:data.password||''}),license:'1'}));
       return {step:'code'};
     }
     if (action === 'activate') {
       if (!challenge || !/^\d{6}$/.test(data.code)) throw Error('Request a six-digit sign-in code.');
-      grant = token(await post('verify',{id:challenge,code:data.code,license:'1'}));
+      grant = token(await post('verify',{id:challenge,code:data.code,...(data.password&&{password:data.password}),license:'1'}));
       challenge = undefined;
       return {step:'key'};
     }

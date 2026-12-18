@@ -13,6 +13,7 @@ const device = (() => {
   addEventListener('message',event=>{
     if(event.source!==parent)return;
     const {kind,id,value,error,version,message}=event.data;
+    if(kind==='exportWarning')showMessageModal('EXPORT','Saved to the app library. Check free space or choose the folder again to restore access.','warning');
     if(kind==='progress')progress(value);
     if(kind==='update')offer(version);
     if(kind==='reminder')notify('license',message);
@@ -81,11 +82,6 @@ const device = (() => {
     };
     el('manage-license').onclick=()=>call('account');
     document.querySelectorAll('.rail-btn').forEach((b,i)=>{b.dataset.short=['Home','Formats','Batch','Library','Settings'][i]});
-    const account=document.createElement('button');
-    account.className='terminal-btn-compact license-control';
-    account.textContent='License';
-    account.onclick=()=>call('account');
-    document.querySelector('.bell').before(account);
     const prefs=['lenlu_dlp_theme','lenlu_custom_wallpaper','lenlu_wallpaper_blur'];
     for(const k of prefs)if(saved[k])localStorage.setItem(k,saved[k]);
     if(saved.lenlu_dlp_theme){
@@ -164,9 +160,19 @@ const device = (() => {
       command.onclick=()=>{toggleMobileDrawer(false);setCommandDrawerOpen(true)};
       document.querySelector('.drawer-nav-list').append(command);
 
-      btnSelectFolder.textContent='Export files';
+      btnSelectFolder.textContent=ios?'Export files':'Choose folder';
       settingsDir.closest('.form-group').querySelector('small').textContent='Downloads stay on this device. Use Share in the Library to export.';
-      el('btn-use-site-folder').hidden=true;
+      const resetFolder=el('btn-use-site-folder');
+      resetFolder.hidden=ios;
+      if(!ios){
+        resetFolder.textContent='Use app storage';
+        resetFolder.addEventListener('click',async e=>{
+          e.preventDefault();e.stopImmediatePropagation();
+          try {await call('clearFolder');settingsDir.value='App storage'}catch(err){showToast(err.message,'error')}
+        },true);
+        settingsDir.closest('.form-group').querySelector('small').textContent='A copy of each new download is saved in the chosen folder. The Library manages the app copy.';
+        call('folderState').then(s=>{settingsDir.value=s||'App storage'}).catch(()=>{});
+      }
       const camera=el('wallpaper-file-input');
       if(camera)camera.setAttribute('accept','image/*');
     }
@@ -226,6 +232,29 @@ const device = (() => {
   function progress(raw){
     if(!task.running)return;
     const line=String(raw);
+    if(line.includes('LENLU|')){
+      const [id,n,t,estimate,speed,eta,elapsed]=line.split('LENLU|').at(-1).split('|');
+      if(!/^\d+$/.test(n))return;
+      const parts=task.parts??=Object.create(null);
+      parts[id]={bytes:Number(n),total:Number(t)||Number(estimate)||null,estimated:!Number(t)&&!!Number(estimate)};
+      const streams=Object.values(parts);
+      const got=streams.reduce((a,b)=>a+b.bytes,0);
+      const total=streams.every(p=>p.total)?streams.reduce((a,b)=>a+b.total,0):null;
+      const approx=streams.some(p=>p.estimated);
+      const size=total?(approx?'~':'')+formatBytes(total):'Unknown';
+      Object.assign(task,{downloaded_bytes:got,total_bytes:total,estimated:approx,
+        percent:total?Math.min(100,got*100/total):null,
+        speed_str:Number(speed)>0?formatBytes(Number(speed))+'/s':'—',
+        eta_str:/^\d+$/.test(eta)?eta+' s':'—',
+        _size:formatBytes(got)+' / '+size});
+      handleProgressUpdate(task);
+      if(!total)progressPercent.textContent='—';
+      if(queueRunning){const item=downloadQueue.find(x=>x.status==='running');if(item){item.progress=task.percent||0;renderQueue()}}
+      const details=el('live-bytes');
+      if(details)details.textContent=task._size+(total?' · '+formatBytes(Math.max(0,total-got))+' left':'')+
+        (Number.isFinite(Number(elapsed))?' · '+Math.floor(Number(elapsed))+' s elapsed':'');
+      return;
+    }
     const value=typeof raw==='number'?raw:parseFloat((line.match(/([.\d]+)%/)||[])[1]);
     if(!Number.isFinite(value))return;
     const pct=Math.max(0,Math.min(value,100));
@@ -260,11 +289,15 @@ const device = (() => {
     const task_id=String(++serial);
     task={running:true,task_id,status:'downloading',title:body.url,percent:0};
     handleProgressUpdate(task);
+    let details=el('live-bytes');
+    if(!details){details=document.createElement('div');details.id='live-bytes';progressSize.closest('.progress-container')?.append(details);if(!details.isConnected)progressSize.parentElement.after(details)}
+    details.textContent='Preparing transfer…';
     const poll=mobile?null:setInterval(()=>call('progress').then(progress).catch(()=>{}),420);
     try{
       const name=await call('download',{...body,settings:options,url,format});
       const files=await call('library');
       const size=files.find(f=>f.name===name)?.size||0;
+      details.textContent=size?'Saved · '+formatBytes(size):'Saved';
       record(name,format,true,size);
       task={...task,status:'success',running:false,title:name,size_bytes:size,percent:100};
       handleProgressUpdate(task);
@@ -272,7 +305,7 @@ const device = (() => {
       if(body.direct_browser)await share(name);
       else if(options.open_browser)call('share',{name}).catch(e=>showToast(e.message,'warn'));
     }catch(error){
-      const cancelled=task.cancelled;
+      const cancelled=task.cancelled;details.textContent=cancelled?'Cancelled':'Transfer failed';
       if(!cancelled)record(body.url,format,false);
       task={...task,running:false,status:cancelled?'cancelled':'error',message:error.message};
       handleProgressUpdate(task);
@@ -314,6 +347,8 @@ const device = (() => {
         }
         case '/api/library':value={folder:settingsDir.value,files:await call('library')};break;
         case '/api/library/clear_all':
+          if(task.running)throw Error('Finish the current download first.');
+          closePlayer();closeInlineLocalPlayer();
           for(const f of await call('library'))await call('remove',{name:f.name});
           break;
         case '/api/settings':
@@ -339,7 +374,11 @@ const device = (() => {
     const a=document.createElement('a');a.href=apiBaseUrl+'/api/play/'+encodeURIComponent(name);a.download=name;a.click();
   }
   return {api,start,call,mobile,ios,alerts:showAlerts,checkUpdate,install,share,
-    folder:()=>switchTab('tab-library'),
+    folder:async()=>{
+      if(ios)return switchTab('tab-library');
+      try{const path=await call('folder');if(path)settingsDir.value=path}
+      catch(e){showToast(e.message,'error')}
+    },
     play:name=>call('play',{name}).catch(e=>showToast(e.message,'error')),
     thumbnail:()=>{
       if(task.running)return showToast('Finish the current job first.','warn');

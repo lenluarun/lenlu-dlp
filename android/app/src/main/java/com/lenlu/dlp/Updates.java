@@ -1,6 +1,9 @@
 package com.lenlu.dlp;
 
 import android.app.Activity;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import java.util.Arrays;
 import android.content.Intent;
 import androidx.core.content.FileProvider;
 import org.json.JSONObject;
@@ -43,7 +46,7 @@ final class Updates {
         return hex.toString().equals(expected);
     }
 
-    static File packageFile(Activity host, JSONObject release) throws Exception {
+    static synchronized File packageFile(Activity host, JSONObject release) throws Exception {
         String version = release.getString("version");
         long expected = release.getLong("size");
         if (!version.matches("[0-9]+[.][0-9]+[.][0-9]+") || expected<=0 || expected>Integer.MAX_VALUE)
@@ -72,9 +75,25 @@ final class Updates {
                 partial.delete();
             }
         }
-        var pkg = host.getPackageManager().getPackageArchiveInfo(file.getPath(),0);
+        var manager=host.getPackageManager();
+        int flags=Build.VERSION.SDK_INT>=28?PackageManager.GET_SIGNING_CERTIFICATES:PackageManager.GET_SIGNATURES;
+        var installed=manager.getPackageInfo(host.getPackageName(),flags);
+        var pkg = manager.getPackageArchiveInfo(file.getPath(),flags);
         if (pkg==null || !host.getPackageName().equals(pkg.packageName) || !version.equals(pkg.versionName))
             throw new IOException("Invalid update package.");
+        boolean valid;
+        if (Build.VERSION.SDK_INT>=28) {
+            if (pkg.signingInfo==null || installed.signingInfo==null || pkg.getLongVersionCode()<=installed.getLongVersionCode()
+                    || pkg.signingInfo.hasMultipleSigners() || installed.signingInfo.hasMultipleSigners())
+                throw new IOException("Unsupported upgrade identity.");
+            var signers=installed.signingInfo.getApkContentsSigners();
+            var lineage=pkg.signingInfo.getSigningCertificateHistory();
+            valid=signers!=null&&signers.length==1&&lineage!=null&&Arrays.asList(lineage).contains(signers[0]);
+        } else {
+            valid=pkg.versionCode>installed.versionCode&&installed.signatures!=null&&installed.signatures.length==1
+                &&Arrays.equals(installed.signatures,pkg.signatures);
+        }
+        if (!valid) throw new IOException("Update signer does not match this installation.");
         return file;
     }
 

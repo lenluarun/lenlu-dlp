@@ -82,12 +82,12 @@ fn post(route: &str, body: &[(&str, &str)], token: &str) -> Result<String> {
     }
     Ok(response.into_string()?)
 }
-#[derive(Debug, Clone)]
 pub enum Action {
     Check,
     Accept,
-    Request(String, String),
-    Verify(String, String),
+    Login(String, String),
+    Request(String, String, String, String),
+    Verify(String, String, String),
     Renew(String),
 }
 #[derive(Debug, Clone)]
@@ -179,25 +179,45 @@ pub fn run(action: Action) -> Result<Status> {
     let old = state["token"].as_str().unwrap_or_default().to_owned();
     let mut imported = false;
     let token = match action {
-        Action::Request(user, email) => {
+        Action::Login(identity, password) => {
+            let grant = validate(post(
+                "request",
+                &[
+                    ("action", "password"),
+                    ("username", identity.trim()),
+                    ("password", &password),
+                    ("license", "1"),
+                ],
+                "",
+            )?)?;
+            post("enroll", &[("license", "1"), ("updates", "0")], &grant)?
+        }
+        Action::Request(user, email, name, password) => {
+            let mode = if email.is_empty() {
+                "reset"
+            } else {
+                "register"
+            };
             let id = post(
                 "request",
                 &[
                     ("username", user.trim()),
                     ("email", email.trim()),
-                    ("action", "login"),
+                    ("name", name.trim()),
+                    ("password", &password),
+                    ("action", mode),
                     ("license", "1"),
                 ],
                 "",
             )?;
             return Ok(Status::Code(validate(id)?));
         }
-        Action::Verify(id, code) => {
-            let grant = validate(post(
-                "verify",
-                &[("id", &id), ("code", code.trim()), ("license", "1")],
-                "",
-            )?)?;
+        Action::Verify(id, code, password) => {
+            let mut form = vec![("id", id.as_str()), ("code", code.trim()), ("license", "1")];
+            if !password.is_empty() {
+                form.push(("password", &password));
+            }
+            let grant = validate(post("verify", &form, "")?)?;
             post("enroll", &[("license", "1"), ("updates", "0")], &grant)?
         }
         Action::Renew(code) => post(
