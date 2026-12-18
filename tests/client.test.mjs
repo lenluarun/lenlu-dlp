@@ -25,7 +25,13 @@ for (const platform of ['android','ios']) test(platform+' requires consent, logi
     read:async()=>structuredClone(state), write:async s=>{state=structuredClone(s)},
     verify:(p,s)=>verify(null,Buffer.from(p),publicKey,Buffer.from(s,'base64url')),
     post:async(route,body,token)=>{
-      if(route==='request') return random();
+      if(route==='request') {
+        if(body.action==='password') {
+          assert.equal(body.password,'local-test-only');
+          return grant;
+        }
+        return random();
+      }
       if(route==='verify') return grant;
       if(route==='renew'){assert.equal(token,grant);assert.equal(body.code,key);return device}
       assert.equal(route,'license');
@@ -46,6 +52,17 @@ for (const platform of ['android','ios']) test(platform+' requires consent, logi
   assert.equal((await client.run('request',{username:'test',email:'test@example.invalid'})).step,'code');
   assert.equal((await client.run('activate',{code:'123456'})).step,'key');
   assert.equal(client.status().usable,false);
+  assert.equal((await client.run('renew',{key})).usable,true);
+  await client.run('logout');
+  assert.equal(state.token,undefined);
+  assert.equal(client.status().usable,false);
+  assert.equal((await client.run('password',{username:'test',password:'local-test-only'})).step,'key');
+  assert.equal((await client.run('renew',{key})).usable,true);
+  assert.ok(!JSON.stringify(state).includes('local-test-only'));
+  await client.run('logout');
+  assert.equal((await client.run('reset',{username:'test'})).step,'code');
+  await assert.rejects(client.run('activate',{code:'12',password:'local-test-only'}),/six-digit/);
+  assert.equal((await client.run('activate',{code:'123456',password:'local-test-only'})).step,'key');
   assert.equal((await client.run('renew',{key})).usable,true);
   for(mode of ['offline','replayed','tampered','revoked']){
     await assert.rejects(client.run());

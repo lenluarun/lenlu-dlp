@@ -36,10 +36,17 @@ for (const width of [320,360,375,390,412,430,768,844,1024,1366]){
       case 'info':return {title:'A test track',uploader:'Local test',duration:2,formats:[
         {format_id:'18',acodec:'aac',vcodec:'avc1',height:360,ext:'mp4',resolution:'640x360',fps:30},
         {format_id:'140',acodec:'aac',vcodec:'none',abr:128,ext:'m4a',resolution:'audio only'}]};
-      case 'download':return files[0].name;
+      case 'download': {
+        const send=value=>page.evaluate(value=>frames[0].postMessage({kind:'progress',value},'*'),value);
+        await send('LENLU|video|1024|NA|NA|NA|NA|1');
+        await f.waitForFunction(()=>document.querySelector('#live-bytes')?.textContent.includes('Unknown')&&document.querySelector('#progress-percent').textContent==='—');
+        await send('LENLU|video|2048|2048|NA|NA|0|2');
+        await send('LENLU|audio|1024|NA|2048|1200|1|3');
+        await f.waitForFunction(()=>document.querySelector('#live-bytes')?.textContent.includes('~')&&document.querySelector('#progress-percent').textContent==='75.0%');
+        return files[0].name;
+      }
       case 'permission':return true;
       case 'notify':notified++;return true;
-      case 'permission':return true;
       default:return null;
     }
   });

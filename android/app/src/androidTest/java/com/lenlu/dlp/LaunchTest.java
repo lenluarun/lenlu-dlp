@@ -27,6 +27,24 @@ public class LaunchTest {
         return null;
     }
 
+    @Test public void migrateAndAuthenticateDeviceState() throws Exception {
+        var context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        var prefs = context.getSharedPreferences("test-vault",0);
+        String fixture = "{\"installation\":\"temporary-test-only\"}";
+        try {
+            assertTrue(prefs.edit().clear().putString("state",fixture).commit());
+            assertEquals(fixture,Vault.read(prefs));
+            assertFalse(prefs.contains("state"));
+            assertFalse(prefs.getString("sealed","").contains("temporary-test-only"));
+            assertEquals(fixture,Vault.read(prefs));
+            var sealed=android.util.Base64.decode(prefs.getString("sealed",""),0);
+            sealed[0]^=1;
+            assertTrue(prefs.edit().putString("sealed",android.util.Base64.encodeToString(sealed,2)).commit());
+            try { Vault.read(prefs); fail("Modified license was accepted"); }
+            catch(java.security.GeneralSecurityException expected) { }
+        } finally { prefs.edit().clear().commit(); }
+    }
+
     @Test public void cleanLaunchLoadsLocalInterfaceAndRequiresConsent() throws Exception {
         Instrumentation runner = InstrumentationRegistry.getInstrumentation();
         var context = runner.getTargetContext();
@@ -41,7 +59,15 @@ public class LaunchTest {
             for (int attempt=0; attempt<60; attempt++) {
                 var result = new ArrayBlockingQueue<String>(1);
                 runner.runOnMainSync(()->find(activity.getWindow().getDecorView()).evaluateJavascript(js,result::offer));
-                if ("true".equals(result.poll(1,TimeUnit.SECONDS))) return;
+                if ("true".equals(result.poll(1,TimeUnit.SECONDS))) {
+                    runner.waitForIdleSync();
+                    var screenshot=runner.getUiAutomation().takeScreenshot();
+                    assertNotNull(screenshot);
+                    try(var sink=context.openFileOutput("consent-test.png",0)){
+                        assertTrue(screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG,100,sink));
+                    } finally {screenshot.recycle();}
+                    return;
+                }
                 Thread.sleep(250);
             }
             fail("Local app did not reach the consent screen");

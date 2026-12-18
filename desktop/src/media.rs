@@ -249,8 +249,25 @@ pub fn process(
         .spawn()?;
     let mut stdout = child.stdout.take().unwrap();
     let stderr = child.stderr.take().unwrap();
+    let progress = Arc::new(std::sync::Mutex::new(progress));
+    let events = progress.clone();
+    let download = format.is_some();
     let out = thread::spawn(move || {
         let mut text = String::new();
+        if download {
+            // --print routes progress to stdout on current yt-dlp versions.
+            for line in BufReader::new(stdout).lines() {
+                let line = line?;
+                if line.starts_with("LENLU|") || line.starts_with("STAGE|") {
+                    if let Ok(report) = events.lock() {
+                        report(line)
+                    }
+                } else if !line.trim().is_empty() {
+                    text = line;
+                }
+            }
+            return Ok(text);
+        }
         stdout.read_to_string(&mut text).map(|_| text)
     });
     let err = thread::spawn(move || {
@@ -265,7 +282,9 @@ pub fn process(
                 || line.starts_with("[ExtractAudio]")
                 || line.starts_with("[Merger]")
             {
-                progress(line)
+                if let Ok(report) = progress.lock() {
+                    report(line)
+                }
             } else if line.contains("ERROR:") {
                 error = if line.contains("Unsupported URL") {
                     "Unsupported media link."
@@ -347,14 +366,35 @@ fn packaged_runtime() {
     let url = std::env::var("LENLU_TEST_URL").unwrap();
     let dst = tempfile::tempdir().unwrap();
     let run_one = |format| {
-        run(
+        let measured = Arc::new(std::sync::Mutex::new(crate::queue::Progress::default()));
+        let worker = measured.clone();
+        let started = std::time::Instant::now();
+        let output = run(
             &url,
             format,
             dst.path(),
             Arc::new(AtomicBool::new(false)),
-            |_| {},
+            move |line| worker.lock().unwrap().apply(&line),
         )
-        .unwrap()
+        .unwrap();
+        let progress = measured.lock().unwrap();
+        let (got, total, estimate) = progress.totals();
+        println!(
+            "{format:?} elapsed {:?} bytes {got} total {total:?} estimated {estimate}",
+            started.elapsed()
+        );
+        if format == Some("best") {
+            assert_eq!(
+                got,
+                Path::new(output.as_str().unwrap())
+                    .metadata()
+                    .unwrap()
+                    .len()
+            );
+            assert_eq!(total, Some(got));
+            assert!(!estimate);
+        }
+        output
     };
     assert!(run_one(None)["title"]
         .as_str()
@@ -384,5 +424,16 @@ fn packaged_runtime() {
             .parse::<f32>()
             .unwrap();
         assert!((secs - 2.).abs() < 0.2);
+        if ext == "mp4" {
+            crate::player::verify_decoding(path);
+            let job = crate::queue::Job::new(
+                path.to_string_lossy().into(),
+                "wav".into(),
+                dst.path().into(),
+                true,
+            );
+            let wav = job.run(&Value::Null, |_| {}).unwrap();
+            assert!(wav.metadata().unwrap().len() > 64000);
+        }
     }
 }
