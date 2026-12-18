@@ -54,3 +54,11 @@ The device build verifies compilation and framework embedding. It includes a pin
 4. Check the device-specific update channel after publishing. Preserve the previous package for recovery.
 
 The optional browser preview runs with `npm start` at `http://127.0.0.1:3000/app`. Development needs yt-dlp on PATH or in `YTDLP_PATH`, plus FFmpeg. The desktop and mobile packages are independent of this preview.
+
+### Release checks
+
+Use Node 24. Run `node scripts/release.mjs next minor` to compare the proposed feature release with the latest published stable version. Use `patch` or `major` for other release types. This is a read-only check. `node scripts/release.mjs check` also runs offline and fails on inconsistent app versions, build numbers or tags.
+
+Run `node scripts/measure.mjs` after desktop packaging to check two simultaneous local transfers and real-time decoding. The temporary media is generated locally and discarded after the check.
+
+After verifying publisher signatures, notarization and device tests, put the ten desktop and Android distributions in a clean directory. Run `node scripts/release.mjs checksums DIRECTORY`. This writes a new SHA256SUMS.txt and fails on missing files, empty packages, symlinks and existing output. Keep Apple mobile builds in the approved Apple channel. After publication, run `node scripts/release.mjs feeds DIRECTORY` to verify all six signed channel responses and compare their contents with the local distribution. A digest match alone cannot establish release approval.

@@ -42,9 +42,26 @@ public class EngineTest {
             });
             assertTrue("The receiver must see the final byte count",counts.get());
             assertArrayEquals(wave,java.nio.file.Files.readAllBytes(new File(engine.directory,name).toPath()));
-            String mp3 = engine.download(url,"mp3",p->{});
-            assertTrue(mp3.endsWith(".mp3"));
-            assertTrue(new File(engine.directory,mp3).length()>0);
+            var runner=InstrumentationRegistry.getInstrumentation();
+            var intent=new android.content.Intent(context, PlayerActivity.class).putExtra("name",name)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            var player=runner.startActivitySync(intent);
+            try {
+                var displayed=new java.util.concurrent.atomic.AtomicBoolean();
+                for(int i=0;i<60&&!displayed.get();i++){
+                    runner.runOnMainSync(()->{
+                        var labels=new java.util.ArrayList<android.view.View>();
+                        player.getWindow().getDecorView().findViewsWithText(labels,"00:00:01",android.view.View.FIND_VIEWS_WITH_TEXT);
+                        if(!labels.isEmpty())displayed.set(true);
+                    });
+                    Thread.sleep(100);
+                }
+                assertTrue("Native player did not read the WAV duration",displayed.get());
+                String mp3 = TransferService.execute(context,engine,
+                    ()->engine.download(url,"mp3",TransferService::report));
+                assertTrue(mp3.endsWith(".mp3"));
+                assertTrue(new File(engine.directory,mp3).length()>0);
+            } finally {runner.runOnMainSync(player::finish);}
         }
     }
 }

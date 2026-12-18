@@ -251,11 +251,13 @@ public final class MainActivity extends Activity {
                 case "info": return engine.info(data.getString("url"),data.optJSONObject("settings")==null?new JSONObject():data.getJSONObject("settings"));
                 case "folderState": return ExportTree.title(MainActivity.this);
                 case "clearFolder": ExportTree.set(MainActivity.this,null);return true;
-                case "download": String saved=engine.download(data.getString("url"), data.getString("format"),data,
-                    p -> MainActivity.this.send("progress(" + JSONObject.quote(p) + ")"));
+                case "download": return TransferService.execute(MainActivity.this,engine,()->{
+                    String saved=engine.download(data.getString("url"), data.getString("format"),data,
+                    p -> { TransferService.report(p); MainActivity.this.send("progress(" + JSONObject.quote(p) + ")"); });
                     try{ExportTree.copy(MainActivity.this,checkedFile(saved));}
                     catch(Exception e){MainActivity.this.send("window.exportWarning()");}
                     return saved;
+                });
                 case "cancel": engine.cancel(); return true;
                 case "library":
                     JSONArray files = new JSONArray();
@@ -265,6 +267,10 @@ public final class MainActivity extends Activity {
                             files.put(new JSONObject().put("name", f.getName()).put("size", f.length()).put("modified",f.lastModified()/1000));
                     }
                     return files;
+                case "play":
+                    var item=checkedFile(data.getString("name"));
+                    startActivity(new Intent(MainActivity.this, PlayerActivity.class).putExtra("name",item.getName()));
+                    return true;
                 case "share":
                     File file = checkedFile(data.getString("name"));
                     if (!engine.directory.getCanonicalFile().equals(file.getParentFile()) || !file.isFile())
