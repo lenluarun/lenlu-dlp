@@ -158,7 +158,6 @@ const device = (() => {
           await saveCookies(text);
         }catch(e){showToast(e.message,'error')}
       };
-      if(ios)settingsSponsorblock.closest('label').hidden=true;
       const command=document.createElement('button');
       command.className='terminal-btn secondary';
       command.textContent='Command console';

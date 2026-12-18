@@ -244,8 +244,14 @@ extension Downloader {
         }
         let embed = job["embedsubtitles"] as? Bool == true
         let subs = embed || job["writesubtitles"] as? Bool == true
+        let skipSponsors = (settings["sponsorblock_remove"] as? [String])?.contains("sponsor") == true
+        var edits: String?
         func fetch(_ selector: String, audio: Bool = false) throws -> URL {
             var parameters = base + ["-f",selector,"-o",audio ? "sound.%(ext)s" : "%(title).104B [%(id).32B] [%(format_id).24B].%(ext)s"]
+            if !audio && skipSponsors && format != "thumbnail" {
+                parameters += ["--use-postprocessor","SponsorBlock:when=after_filter",
+                               "--print","after_move:" + SponsorCuts.marker + "%(.{duration,sponsorblock_chapters})j"]
+            }
             if !audio && settings["writethumbnail"] as? Bool == true { parameters.append("--write-thumbnail") }
             if !audio && subs { parameters += ["--write-subs","--write-auto-subs","--sub-format","vtt/best"] }
             let result = try YTDLP.shared.run(parameters + ["--",url],id:"media") { line,_ in
@@ -254,6 +260,7 @@ extension Downloader {
                 DispatchQueue.main.async { self.web.evaluateJavaScript("progress(\(number))") }
             }
             guard result.code == 0 else { throw Failure(result.errorMessage ?? "Download cancelled or unavailable.") }
+            if !audio && skipSponsors { edits = SponsorCuts.instructions(result.stdout) }
             guard let line = result.stdout.components(separatedBy:"\n").last(where:{$0.hasPrefix("LENLU_FILE:")}) else { throw Failure("No output file.") }
             let file = URL(fileURLWithPath:String(line.dropFirst(11))).resolvingSymlinksInPath()
             guard file.deletingLastPathComponent().path == stage.resolvingSymlinksInPath().path, fm.fileExists(atPath:file.path) else {
@@ -298,6 +305,16 @@ extension Downloader {
             if embed && !sidecars.isEmpty { flags += ["-map",merge ? "2:s:0" : "1:s:0","-c:s",ext == "mp4" ? "mov_text" : "srt"] }
             if settings["embedmetadata"] as? Bool == true { flags += ["-metadata","title="+input.deletingPathExtension().lastPathComponent] }
             output = try convert(flags,ext:ext)
+        }
+        if let edits {
+            let script = stage.appendingPathComponent("cuts.ffconcat")
+            let trimmed = stage.appendingPathComponent("trimmed."+output.pathExtension)
+            try fm.linkItem(at:output,to:stage.appendingPathComponent("source"))
+            try edits.write(to:script,atomically:true,encoding:.utf8)
+            let session = FFmpegKit.execute(withArguments:["-nostdin","-y","-protocol_whitelist","file",
+                "-f","concat","-safe","1","-i",script.path,"-map","0","-c","copy",trimmed.path])
+            guard session?.getReturnCode()?.getValue() == 0 else { throw Failure("Could not trim this stream. Disable SponsorBlock to keep the full file.") }
+            output = trimmed
         }
         guard (try output.resourceValues(forKeys:[.fileSizeKey])).fileSize ?? 0 > 0 else { throw Failure("Empty output file.") }
         let stem = input.deletingPathExtension().lastPathComponent

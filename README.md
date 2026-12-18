@@ -43,7 +43,7 @@ The phone navigation bar opens Home, Formats, Batch, Library and Settings. Tap t
 
 Open the bell or go to **Settings → Notifications**. Choose alerts for completed downloads, errors, updates and license reminders separately. For alerts outside the app, turn on **System notifications**, allow the system request, then use **Test notification**. Licensing requirements still apply when reminders are disabled. Keep the app open for media jobs and update checks.
 
-To access permitted media that needs a sign-in, you can import your own Netscape-format cookies.txt in mobile Settings. Keep the file private and use **Remove** when finished. Browser cookie extraction is desktop-only. SponsorBlock removal is available on Android and desktop. The phone library uses app storage and the platform share sheet instead of a desktop directory picker.
+To access permitted media that needs a sign-in, you can import your own Netscape-format cookies.txt in mobile Settings. Keep the file private and use **Remove** when finished. Browser cookie extraction is desktop-only. SponsorBlock is optional on all platforms. When enabled, yt-dlp checks the SponsorBlock service for matching YouTube segments. Stream-copy cuts may align to nearby keyframes. The phone library uses app storage and the platform share sheet instead of a desktop directory picker.
 
 ## Activation and updates
 
