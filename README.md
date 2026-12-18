@@ -4,7 +4,7 @@
 
 Fetch media information, choose a format and save a file on your own device. Use the app only for copyright-free material when its source permits downloading.
 
-The Windows, macOS and Linux apps use a native Rust interface and ship with their media tools. Android starts its bundled runtime automatically. iOS runs its extractor in the app. The packages work without a separately configured server, Termux or a terminal session.
+The Windows, macOS and Linux apps use a Rust host and ship with a browser renderer, the classic terminal interface and their media tools. Android starts its bundled runtime automatically. iOS runs its extractor in the app. The packages work without a separately configured server, Termux or a terminal session.
 
 ## Desktop installation
 
@@ -27,13 +27,23 @@ curl -fsSL https://ogd.lenlu.me/dlp.sh | bash
 3. Open LENLU DLP online for the first time. Accept the app terms and let the app check your license.
 4. Paste a link or enter a search phrase and choose **Fetch info**. Choose a format, confirm the save folder and download. For a batch, enter one link per line.
 
+Select **License** or press **Ctrl+Shift+L** (**⌘+Shift+L** on a Mac) for the Stageworks and DeckStudio license screen. You can check the current expiry, review the terms, paste an OGD renewal key or recheck the license. On a fresh installation, use **Activate with my OGD account** if the installer did not already link this computer.
+
 The desktop app supports separate video and audio streams, MP3, WAV, FLAC and subtitles. Saved files default to the LENLU DLP folder under Downloads. Updates are checked automatically and verified before you select **Install and restart**. Keep the installed folder name intact so in-place updates can recognize it.
 
 ## Android and iOS
 
 Install the signed Android APK or use the approved Apple distribution link. Open the app, read the terms, then sign in or register. Verify the six-digit email code. Enter the separate OGD license key sent to an active account, or an owner-issued renewal key. Mobile license checks require an internet connection.
 
-Tap **Fetch info**, select a format and tap **Download**. Use **Save or share** to export the file. On Android, export files you want to keep before uninstalling. Android supports MP3 conversion and stream merging. iOS downloads one available stream at a time and supports exporting to Files.
+Tap **Fetch info**, select a format and tap **Download**. In **Library**, tap **Share** to save or export a copy. Export files you want to keep before uninstalling. Android uses the bundled FFmpeg tools. iOS uses FFmpegKit in the app for merging and audio conversion. The iOS player accepts formats supported by Apple. Select MP4 or export a file to a compatible player if necessary.
+
+## Using the classic terminal
+
+The phone navigation bar opens Home, Formats, Batch, Library and Settings. Tap the logo menu for Queue, Stats, the process log and the command console. The desktop toolbar includes all eight tabs. Use Settings to select a theme or wallpaper. A file with a specific stream ID is downloaded in its original format. Choose an audio preset to convert it.
+
+Open the bell or go to **Settings → Notifications**. Choose alerts for completed downloads, errors, updates and license reminders separately. For alerts outside the app, turn on **System notifications**, allow the system request, then use **Test notification**. Licensing requirements still apply when reminders are disabled. Keep the app open for media jobs and update checks.
+
+To access permitted media that needs a sign-in, you can import your own Netscape-format cookies.txt in mobile Settings. Keep the file private and use **Remove** when finished. Browser cookie extraction is desktop-only. SponsorBlock removal is available on Android and desktop. The phone library uses app storage and the platform share sheet instead of a desktop directory picker.
 
 ## Activation and updates
 
