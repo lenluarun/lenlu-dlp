@@ -31,10 +31,18 @@ public final class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> chooser;
     private int permissionId;
+    private int folderId;
     private final java.util.concurrent.atomic.AtomicInteger notificationId=new java.util.concurrent.atomic.AtomicInteger(40);
 
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
+        if(request==705){
+            try{
+                if(result==RESULT_OK&&data!=null&&data.getData()!=null)ExportTree.set(this,data.getData());
+                send("receive("+folderId+",null,"+JSONObject.quote(ExportTree.title(this))+")");
+            }catch(Exception unavailable){send("receive("+folderId+",'Folder permission unavailable. Choose another folder.')");}
+            return;
+        }
         if(request==703 && chooser!=null){
             chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data));
             chooser=null;
@@ -45,7 +53,10 @@ public final class MainActivity extends Activity {
         if(request==704)send("receive("+permissionId+",null,"+(grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED)+")");
     }
     private File checkedFile(String name)throws Exception{
-        var f=new File(engine.directory,name).getCanonicalFile();
+        if(!name.equals(new File(name).getName()) || name.contains("/") || name.contains("\\"))throw new Exception("Invalid file name.");
+        File original=new File(engine.directory,name);
+        if(java.nio.file.Files.isSymbolicLink(original.toPath()))throw new Exception("Invalid file.");
+        var f=original.getCanonicalFile();
         if(!engine.directory.getCanonicalFile().equals(f.getParentFile()) || !f.isFile() ||
            name.startsWith(".") || name.endsWith(".txt") || name.endsWith(".part"))throw new Exception("File unavailable.");
         return f;
@@ -165,6 +176,15 @@ public final class MainActivity extends Activity {
                     runOnUiThread(()->requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},704));
                     return;
                 }
+                if(action.equals("folder")){
+                    folderId=id;
+                    runOnUiThread(()->{
+                        try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                            .addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION|Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION),705);}
+                        catch(Exception e){ MainActivity.this.send("receive("+id+",'Folder picker unavailable.')"); }
+                    });
+                    return;
+                }
                 boolean working = action.equals("download") || action.equals("info") || action.equals("init");
                 (working ? media : (action.equals("latest") || action.equals("update")) ? updates : auth).execute(() -> {
                     try {
@@ -181,9 +201,9 @@ public final class MainActivity extends Activity {
         private Object run(String action, JSONObject data) throws Exception {
             var prefs = getSharedPreferences("license", MODE_PRIVATE);
             switch (action) {
-                case "read": return prefs.getString("state", "{}");
+                case "read": return Vault.read(prefs);
                 case "store":
-                    if (!prefs.edit().putString("state", data.getString("state")).commit()) throw new Exception("License storage failed.");
+                    Vault.save(prefs,data.getString("state"));
                     return true;
                 case "post": return post(data);
                 case "latest": return Updates.latest();
@@ -200,7 +220,7 @@ public final class MainActivity extends Activity {
                     var tap=PendingIntent.getActivity(MainActivity.this,0,new Intent(MainActivity.this,MainActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP),PendingIntent.FLAG_IMMUTABLE);
                     mgr.notify(notificationId.incrementAndGet(),new Notification.Builder(MainActivity.this,"events")
-                        .setSmallIcon(android.R.drawable.stat_sys_download_done).setContentTitle("LENLU DLP")
+                        .setSmallIcon(R.drawable.ic_notification).setLargeIcon(android.graphics.BitmapFactory.decodeResource(getResources(),R.drawable.ic_logo)).setContentTitle("LENLU DLP")
                         .setContentText(data.getString("message")).setContentIntent(tap).setAutoCancel(true).build());
                     return true;
                 case "cookies":
@@ -218,7 +238,7 @@ public final class MainActivity extends Activity {
                     if(clip==null||clip.getItemCount()==0)return "";
                     return clip.getItemAt(0).coerceToText(MainActivity.this).toString();
                 case "instagram": case "reinstall": case "contact":
-                    String link=action.equals("instagram")?"https://instagram.com/lenlugroups":action.equals("contact")?"mailto:ogd@lenlu.me":"https://ogd.lenlu.me/dlp";
+                    String link=action.equals("instagram")?"https://www.instagram.com/lenlugroups/":action.equals("contact")?"mailto:lenlugroups@gmail.com":"https://ogd.lenlu.me/dlp";
                     startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(link)));
                     return true;
                 case "remove":
@@ -229,8 +249,13 @@ public final class MainActivity extends Activity {
                         .putExtra(Intent.EXTRA_TEXT,data.getString("text")),"Export terminal log"));
                     return true;
                 case "info": return engine.info(data.getString("url"),data.optJSONObject("settings")==null?new JSONObject():data.getJSONObject("settings"));
-                case "download": return engine.download(data.getString("url"), data.getString("format"),data,
-                    p -> MainActivity.this.send("progress(" + p + ")"));
+                case "folderState": return ExportTree.title(MainActivity.this);
+                case "clearFolder": ExportTree.set(MainActivity.this,null);return true;
+                case "download": String saved=engine.download(data.getString("url"), data.getString("format"),data,
+                    p -> MainActivity.this.send("progress(" + JSONObject.quote(p) + ")"));
+                    try{ExportTree.copy(MainActivity.this,checkedFile(saved));}
+                    catch(Exception e){MainActivity.this.send("window.exportWarning()");}
+                    return saved;
                 case "cancel": engine.cancel(); return true;
                 case "library":
                     JSONArray files = new JSONArray();

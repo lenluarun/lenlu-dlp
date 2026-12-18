@@ -4,7 +4,7 @@
 
 Fetch media information, choose a format and save a file on your own device. Use the app only for copyright-free material when its source permits downloading.
 
-The Windows, macOS and Linux apps use a Rust host and ship with a browser renderer, the classic terminal interface and their media tools. Android starts its bundled runtime automatically. iOS runs its extractor in the app. The packages work without a separately configured server, Termux or a terminal session.
+The Windows, macOS and Linux apps use a native Rust interface and ship with their media tools. Android starts its bundled runtime automatically. iOS runs its extractor in the app. The packages work without a separately configured server, Termux or a terminal session.
 
 ## Desktop installation
 
@@ -27,7 +27,7 @@ curl -fsSL https://ogd.lenlu.me/dlp.sh | bash
 3. Open LENLU DLP online for the first time. Accept the app terms and let the app check your license.
 4. Paste a link or enter a search phrase and choose **Fetch info**. Choose a format, confirm the save folder and download. For a batch, enter one link per line.
 
-Select **License** or press **Ctrl+Shift+L** (**⌘+Shift+L** on a Mac) for the Stageworks and DeckStudio license screen. You can check the current expiry, review the terms, paste an OGD renewal key or recheck the license. On a fresh installation, use **Activate with my OGD account** if the installer did not already link this computer.
+Open the account screen or press **Ctrl+Shift+L** (**⌘+Shift+L** on a Mac) to review your DLP license. You can check the current expiry, review the terms, paste an OGD renewal key or recheck the license. On a fresh installation, use **Activate with my OGD account** if the installer did not already link this computer.
 
 The desktop app supports separate video and audio streams, MP3, WAV, FLAC and subtitles. Saved files default to the LENLU DLP folder under Downloads. Updates are checked automatically and verified before you select **Install and restart**. Keep the installed folder name intact so in-place updates can recognize it.
 
@@ -39,15 +39,15 @@ Tap **Fetch info**, select a format and tap **Download**. In **Library**, tap **
 
 ## Using the classic terminal
 
-The phone navigation bar opens Home, Formats, Batch, Library and Settings. Tap the logo menu for Queue, Stats, the process log and the command console. The desktop toolbar includes all eight tabs. Use Settings to select a theme or wallpaper. A file with a specific stream ID is downloaded in its original format. Choose an audio preset to convert it.
+The phone navigation bar opens Home, Formats, Batch, Library and Settings. Tap the logo menu for Queue, Stats, the process log and the command console. On desktop, select a workspace from the navigation bar. Use Settings to select a theme or wallpaper. A file with a specific stream ID is downloaded in its original format. Choose an audio preset to convert it.
 
 Open the bell or go to **Settings → Notifications**. Choose alerts for completed downloads, errors, updates and license reminders separately. For alerts outside the app, turn on **System notifications**, allow the system request, then use **Test notification**. Licensing requirements still apply when reminders are disabled. Keep the app open for media jobs and update checks.
 
-To access permitted media that needs a sign-in, you can import your own Netscape-format cookies.txt in mobile Settings. Keep the file private and use **Remove** when finished. Browser cookie extraction is desktop-only. SponsorBlock is optional on all platforms. When enabled, yt-dlp checks the SponsorBlock service for matching YouTube segments. Stream-copy cuts may align to nearby keyframes. The phone library uses app storage and the platform share sheet instead of a desktop directory picker.
+To access permitted media that needs a sign-in, you can import your own Netscape-format cookies.txt in mobile Settings. Keep the file private and use **Remove** when finished. Browser cookie extraction is desktop-only. SponsorBlock is optional on all platforms. When enabled, yt-dlp checks the SponsorBlock service for matching YouTube segments. Stream-copy cuts may align to nearby keyframes. Android also supports exporting copies to a folder you select using the system picker.
 
 ## Activation and updates
 
-LENLU DLP uses its own 10-day OGD license. Changing devices or reinstalling keeps the account expiry. A previously activated desktop can use a signed receipt offline through the 30-hour grace period after expiry. Contact [OGD support](mailto:ogd@lenlu.me) for renewal.
+LENLU DLP uses its own 10-day OGD license. Changing devices or reinstalling keeps the account expiry. A previously activated desktop can use a signed receipt offline through the 30-hour grace period after expiry. Contact [OGD support](mailto:lenlugroups@gmail.com) for renewal.
 
 The apps check Cloudflare for signed updates on launch and every six hours while running. Android prefetches updates on unmetered networks and requires system confirmation. Apple controls installation through the App Store or TestFlight. Update checks do not send media URLs or files to OGD.
 
@@ -55,4 +55,4 @@ See [build and testing instructions](docs/DEPLOYMENT.md), [update service config
 
 <img src="landing/brand/lenlu-groups-lockup.svg" width="160" alt="Lenlu Groups">
 
-Developed by Arunesh · Lenlu Groups · [@lenlugroups](https://instagram.com/lenlugroups)
+Developed by LENLU GROUPS · [@lenlugroups](https://www.instagram.com/lenlugroups/)

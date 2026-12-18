@@ -46,13 +46,13 @@ final class MediaEngine {
                 .addOption("--extractor-retries", "1").addCommands(Collections.singletonList("--"));
     }
 
-    private String execute(YoutubeDLRequest request, Consumer<Float> progress) throws Exception {
+    private String execute(YoutubeDLRequest request, Consumer<String> progress) throws Exception {
         initialize();
         String id = UUID.randomUUID().toString();
         job = id;
         try {
             return YoutubeDL.getInstance().execute(request, id, false, (percent, eta, line) -> {
-                if (progress != null && percent >= 0) progress.accept(percent);
+                if (progress != null && line != null && line.contains("LENLU|")) progress.accept(line);
                 return Unit.INSTANCE;
             }).getOut().trim();
         } finally {
@@ -93,16 +93,17 @@ final class MediaEngine {
         return new JSONObject(raw, new String[]{"title","uploader","duration","thumbnail","webpage_url"}).put("formats", result);
     }
 
-    String download(String url, String format, Consumer<Float> progress) throws Exception {
+    String download(String url, String format, Consumer<String> progress) throws Exception {
         return download(url,format,new JSONObject(),progress);
     }
 
-    String download(String url,String format,JSONObject data,Consumer<Float> progress) throws Exception {
+    String download(String url,String format,JSONObject data,Consumer<String> progress) throws Exception {
         if (!format.matches("[a-zA-Z0-9_+./*\\[\\]=<>!?^~:$,-]{1,240}") || format.startsWith("-"))
             throw new Exception("Invalid format.");
         JSONObject settings=data.optJSONObject("settings");
         if(settings==null)settings=new JSONObject();
         var request = configure(request(url),settings).addOption("--newline").addOption("--progress")
+            .addOption("--progress-delta","0.25").addOption("--progress-template","download:[download] %(progress._percent_str)s of %(progress._total_bytes_str)s at %(progress._speed_str)s ETA %(progress._eta_str)s LENLU|%(info.format_id)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(progress.elapsed)s")
             .addOption("--no-overwrites").addOption("--no-colors")
             .addOption("-P", directory.getAbsolutePath())
             .addOption("-o", "%(title).110B [%(id).32B] [%(format_id).24B].%(ext)s")

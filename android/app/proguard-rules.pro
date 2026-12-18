@@ -1,5 +1,4 @@
-# Proguard rules for LENLU DLP Android
--keep class com.lenlu.dlp.WebAppInterface { *; }
--keepclassmembers class com.lenlu.dlp.WebAppInterface {
+-keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
+-keep class com.yausername.** { *; }

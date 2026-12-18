@@ -18,6 +18,7 @@ window.receive = (id,error,value) => {
 };
 let frame,release;
 const send=message=>frame?.contentWindow?.postMessage(message,'*');
+window.exportWarning=()=>send({kind:'exportWarning'});
 window.progress=value=>send({kind:'progress',value});
 function lock(){
   frame?.remove();frame=null;
@@ -46,8 +47,8 @@ const access = manager({
 const note = message => { $('message').textContent=message; };
 const errorText = error => ({
   'OGD 400':'Check the code, username and email. Request a new code if it expired.',
-  'OGD 401':'Check your username and email or create an account.',
-  'OGD 403':'Key invalid, expired or already used. Contact ogd@lenlu.me for renewal.',
+  'OGD 401':'Check your username and password, or set a password for an older account.',
+  'OGD 403':'Key invalid, expired or already used. Contact lenlugroups@gmail.com for renewal.',
   'OGD 404':'DLP activation is unavailable on OGD. Please try again later.',
   'OGD 409':'Account already registered. Sign in to continue.',
   'OGD 429':'Please wait a minute before requesting another code.'
@@ -63,7 +64,7 @@ function signIn(step='request') {
   view('signin');
   for (const name of ['request','code','key']) $(name).hidden=name!==step;
   $('again').hidden=step==='request';
-  $('hint').textContent=step==='key'?'Use the key emailed after verification or your OGD renewal key. If expired, contact ogd@lenlu.me.':
+  $('hint').textContent=step==='key'?'Use the key emailed after verification or your OGD renewal key. If expired, contact lenlugroups@gmail.com.':
     'Your first activation starts a 10-day term. Reinstalling keeps the original expiry.';
 
 }
@@ -106,30 +107,51 @@ $('agreed').onchange=()=>{ $('accept').disabled=!$('agreed').checked; };
 $('accept').onclick=()=>check('accept',{agreed:$('agreed').checked});
 $('retry').onclick=()=>check();
 $('again').onclick=()=>signIn();
-$('register').onclick=()=>{
-  $('new').hidden=!$('new').hidden;
-  $('name').required=!$('new').hidden;
-  $('register').textContent=$('new').hidden?'Create an OGD account':'Use an existing account';
-};
-for (const [form,action,values] of [
-  ['request','request',()=>({username:$('username').value.trim(),email:$('email').value.trim(),name:$('new').hidden?'':$('name').value.trim()})],
-  ['code','activate',()=>({code:$('otp').value.trim()})],
-  ['key','renew',()=>({key:$('license').value.trim()})]
-]) $(form).onsubmit=async event=>{
+let operation='password';
+function mode(value) {
+  operation=value;
+  const signup=value==='request',reset=value==='reset';
+  $('new').hidden=$('mail').hidden=$('confirm-row').hidden=!signup;
+  $('name').required=$('email').required=$('confirm').required=signup;
+  $('identity-title').textContent=signup?'Username':'Username or email';
+  $('password-row').hidden=reset;
+  $('password').required=!reset;
+  $('password').minLength=signup?12:1;
+  $('password').autocomplete=signup?'new-password':'current-password';
+  $('password').placeholder=signup?'At least 12 characters':'';
+  $('register').textContent=signup||reset?'Back to sign in':'Create an OGD account';
+  $('reset').hidden=signup||reset;
+  $('submit-request').textContent=signup||reset?'Send verification code':'Sign in';
+  $('setup').hidden=!reset;
+  $('replacement').required=$('repeat').required=reset;
+  for(const key of ['password','confirm','replacement','repeat','license','otp'])$(key).value='';
+  note('');
+}
+$('register').onclick=()=>mode(operation==='password'?'request':'password');
+$('reset').onclick=()=>mode('reset');
+$('again').onclick=()=>{mode('password');signIn()};
+$('logout').onclick=async()=>{lock();mode('password');await check('logout')};
+for(const form of ['request','code','key']) $(form).onsubmit=async event=>{
   event.preventDefault();
+  const action=form==='request'?operation:form==='code'?'activate':'renew';
   const button=$(form).querySelector('button');
+  const data=form==='request'?{username:$('username').value.trim(),password:$('password').value,
+    name:$('name').value.trim(),email:$('email').value.trim()}:form==='code'?
+    {code:$('otp').value.trim(),password:$('replacement').value}:{key:$('license').value.trim()};
+  if((action==='request'&&data.password!==$('confirm').value)||(action==='activate'&&operation==='reset'&&data.password!==$('repeat').value)){
+    note('Passwords must match.');return;
+  }
   button.disabled=true;
   note('Contacting OGD…');
-  await check(action,values());
-  button.disabled=false;
-  $('otp').value=$('license').value='';
+  for(const key of ['password','confirm','replacement','repeat','license','otp'])$(key).value='';
+  try {await check(action,data)} finally{button.disabled=false}
 };
 
 $('review').onclick=()=>view('agreement');
-$('renew').onclick=()=>signIn();
+$('renew').onclick=()=>{mode('password');signIn()};
 $('back').onclick=()=>check();
 
-const actions=new Set(['cookies','info','download','cancel','remove','library','share','play','notify','permission','paste','exportLog','instagram','contact','reinstall']);
+const actions=new Set(['folder','folderState','clearFolder','cookies','info','download','cancel','remove','library','share','play','notify','permission','paste','exportLog','instagram','contact','reinstall']);
 const get=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))||fallback}catch{return fallback}};
 window.addEventListener('message',async event=>{
   if(!frame||event.source!==frame.contentWindow||!enabled)return;

@@ -4,7 +4,7 @@ Run commands from the project root. The build jobs create review artifacts for e
 
 ## Rust desktops
 
-Use stable Rust, a native compiler and the platform SDK on the target machine. Windows packaging also needs Inno Setup 6. macOS packaging needs the Xcode command line tools. Linux needs a graphics session, sandboxed browser support, GTK, NSS and the normal desktop system libraries. The interface runs in a bundled renderer, connected to the Rust process on a random loopback port with a per-launch session secret. The Rust host performs license checks on media commands. Avoid disabling the browser sandbox.
+Use stable Rust, a native compiler and the platform SDK on the target machine. Windows packaging also needs Inno Setup 6. macOS packaging needs the Xcode command line tools. Linux needs an X11 or Wayland graphics session, OpenGL, system fonts and preferably an XDG desktop portal. The Rust app draws its own interface and manages media workers directly.
 
 ```sh
 npm ci
@@ -14,11 +14,11 @@ node scripts/desktop.mjs
 node scripts/test-bundle.mjs
 ```
 
-On Windows run `./rebuild.ps1 -Platform Windows` in place of the build and bundling commands. On each Mac architecture run the build natively. The builder verifies yt-dlp and the compressed FFmpeg assets against pinned SHA-256 values. Node is bundled as a JavaScript runtime for yt-dlp. No Node service is started. The renderer is downloaded by the pinned Playwright version. Check its redistribution terms and the media toolkit licenses before public distribution. The package smoke test creates a two-second clip on loopback and checks metadata, MP4, MP3 and both durations with FFprobe.
+On Windows run `./rebuild.ps1 -Platform Windows` in place of the build and bundling commands. On each Mac architecture run the build natively. The builder verifies yt-dlp and the compressed FFmpeg assets against pinned SHA-256 values. Node is bundled as a JavaScript runtime for yt-dlp. No Node service is started. Check media toolkit licenses before public distribution. The package smoke test creates a two-second clip on loopback and checks metadata, MP4, MP3 and both durations with FFprobe.
 
-Windows produces an installer under `installer/`. Linux and macOS archives are under `dist/`. For a manual Linux review extract into a dedicated folder called `Lenlu-DLP-linux-x64`, then run `./Lenlu-DLP --check-tools` and `./Lenlu-DLP` there. The macOS review app is ad hoc signed. Use a Developer ID and notarize before general distribution. Sign the Windows installer with the publisher certificate before public distribution.
+Windows produces an installer under `installer/`. On Linux, run `bash scripts/linux.sh` for Debian, AppImage and checksums after building the portable archive. Linux packages and macOS DMG and ZIP files are under `dist/`. For a manual Linux review extract into a dedicated folder called `Lenlu-DLP-linux-x64`, then run `./Lenlu-DLP --check-tools` and `./Lenlu-DLP` there. The macOS review app is ad hoc signed. Use a Developer ID and notarize before general distribution. Sign the Windows installer with the publisher certificate before public distribution.
 
-For the layout regression tests on Linux, run `TEST_CHROME="$PWD/dist/resources/app/renderer/chrome" node tests/interface.mjs` after bundling. This test uses a local simulated host and checks rendered controls, notification settings, stats, the queue and batch navigation at phone, tablet and desktop sizes. Set `SHOTS` to an existing directory to capture screenshots. It complements the native engine tests.
+For the layout regression tests on Linux, run `TEST_CHROME="$(command -v google-chrome)" node tests/interface.mjs` with a local Chrome installation used only for testing. This mobile interface test uses a local simulated host and checks rendered controls, notification settings, stats, the queue and batch navigation at phone, tablet and desktop sizes. Set `SHOTS` to an existing directory to capture screenshots. It complements the native engine tests.
 
 ## Mobile
 
@@ -33,7 +33,7 @@ cd android
 
 Android needs JDK 17, SDK 35 and Gradle 8.11.1. The connected tests need a clean supported device or emulator. They check the consent page and local transfer engine, including byte-for-byte download and MP3 conversion. Test builds use a debug certificate.
 
-For a production APK configure a secure keystore file through `ANDROID_KEYSTORE`, plus `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. The version-tag job decodes `ANDROID_KEYSTORE_B64` into a temporary file. Keep signing material outside the source tree. Treat the previously exposed key as compromised. Arrange supported key rotation or a new distribution identity before shipping. Android normally rejects an update with an unrelated signature. Users may need to export their files before reinstalling.
+For a production APK configure a secure keystore file through `ANDROID_KEYSTORE`, plus `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. The version-tag job decodes `ANDROID_KEYSTORE_B64` into a temporary file. The version-tag workflow also builds the App Bundle and checks both signatures against an independently verified replacement certificate digest in `ANDROID_SIGNER_SHA256` (64 hex digits). Keep signing material outside the source tree. Treat the previously exposed key as compromised. Arrange supported key rotation or a new distribution identity before shipping. Android normally rejects an update with an unrelated signature. Users may need to export their files before reinstalling.
 
 For iOS use Xcode and XcodeGen on a Mac. From the project root run the following after installing the npm dependencies.
 

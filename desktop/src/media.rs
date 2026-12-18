@@ -25,14 +25,14 @@ fn bin() -> Result<PathBuf> {
         "resources/app/bin"
     }))
 }
-fn tool(name: &str) -> Result<PathBuf> {
+pub fn tool(name: &str) -> Result<PathBuf> {
     let path = bin()?.join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
     if !path.is_file() {
         return Err(format!("Missing bundled tool {name}. Reinstall LENLU DLP.").into());
     }
     Ok(path)
 }
-fn command(path: &Path) -> Command {
+pub fn command(path: &Path) -> Command {
     let mut cmd = Command::new(path);
     #[cfg(windows)]
     {
@@ -60,13 +60,17 @@ pub fn verify() -> Result<()> {
     }
     Ok(())
 }
-fn target(input: &str) -> Result<String> {
+pub fn target(input: &str) -> Result<String> {
     let s = input.trim();
-    if s.is_empty() {
+    if s.is_empty() || s.len() > 8192 || s.chars().any(char::is_control) {
         return Err("Enter a link or search phrase.".into());
     }
     if s.starts_with("http://") || s.starts_with("https://") {
-        return Ok(s.into());
+        let u = url::Url::parse(s)?;
+        if !u.has_host() || !u.username().is_empty() || u.password().is_some() {
+            return Err("Use an HTTP(S) link without embedded credentials.".into());
+        }
+        return Ok(u.into());
     }
     if s.contains("://") {
         return Err("Use HTTP or HTTPS links.".into());
@@ -142,6 +146,10 @@ pub fn process(
         cmd.args([
             "--newline",
             "--progress",
+            "--progress-delta", "0.2",
+            "--progress-template", "download:LENLU|%(info.format_id)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(progress.elapsed)s|%(progress.status)s|%(info.vcodec)s|%(info.acodec)s",
+            "--progress-template", "postprocess:STAGE|%(progress.postprocessor)s",
+            "--no-simulate",
             "--no-colors",
             "--no-overwrites",
             "-P",
@@ -166,7 +174,14 @@ pub fn process(
             }
         }
         if f == "thumbnail" {
-            cmd.args(["-f", "best/bestvideo/bestaudio"]);
+            cmd.args([
+                "--skip-download",
+                "--write-thumbnail",
+                "--convert-thumbnails",
+                "jpg",
+                "--print",
+                "after_move:%(thumbnails.-1.filepath)s",
+            ]);
         } else {
             if settings["embedmetadata"] == true {
                 cmd.arg("--embed-metadata");
@@ -221,6 +236,11 @@ pub fn process(
     } else {
         cmd.args(["-J", "--extractor-retries", "1"]);
     }
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        cmd.process_group(0);
+    }
     let mut child = cmd
         .arg("--")
         .arg(target(input)?)
@@ -239,13 +259,28 @@ pub fn process(
             .lines()
             .map_while(std::result::Result::ok)
         {
-            if line.starts_with("[download]")
+            if line.starts_with("LENLU|")
+                || line.starts_with("STAGE|")
+                || line.starts_with("[download]")
                 || line.starts_with("[ExtractAudio]")
                 || line.starts_with("[Merger]")
             {
                 progress(line)
             } else if line.contains("ERROR:") {
-                error = line;
+                error = if line.contains("Unsupported URL") {
+                    "Unsupported media link."
+                } else if line.contains("HTTP Error 403") {
+                    "The source denied access. Check permissions or refresh the link."
+                } else if line.contains("HTTP Error 404") {
+                    "This media is no longer available."
+                } else if line.contains("No space") {
+                    "Storage is full."
+                } else if line.contains("Requested format") {
+                    "That format is unavailable. Refresh the format list."
+                } else {
+                    "Media unavailable. Check the connection and access permissions."
+                }
+                .into();
             }
         }
         error
@@ -253,6 +288,15 @@ pub fn process(
     let start = std::time::Instant::now();
     while child.try_wait()?.is_none() {
         if stop.load(Ordering::Relaxed) || (format.is_none() && start.elapsed().as_secs() > 75) {
+            #[cfg(unix)]
+            // The child is still un-reaped and was placed in its own process group.
+            unsafe {
+                libc::kill(-(child.id() as i32), libc::SIGKILL);
+            }
+            #[cfg(windows)]
+            let _ = command(Path::new("taskkill.exe"))
+                .args(["/T", "/F", "/PID", &child.id().to_string()])
+                .status();
             let _ = child.kill();
             let _ = child.wait();
             return Err("Operation cancelled or timed out.".into());
@@ -270,7 +314,10 @@ pub fn process(
     }
     if format.is_some() {
         let file = PathBuf::from(text.lines().last().ok_or("No output file.")?);
-        if !file.is_file() || file.metadata()?.len() == 0 {
+        if !file.symlink_metadata()?.is_file()
+            || file.metadata()?.len() == 0
+            || file.canonicalize()?.parent() != Some(dir.canonicalize()?.as_path())
+        {
             return Err("Could not verify the download.".into());
         }
         return Ok(Value::String(file.display().to_string()));

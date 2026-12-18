@@ -23,12 +23,17 @@
     <span>OGD ACCOUNT</span><h1>Activate LENLU DLP</h1>
     <form id="request">
       <label id="new" hidden>Full name<input id="name" autocomplete="name"></label>
-      <label>Username<input required id="username" autocomplete="username" autocapitalize="none"></label>
-      <label>Email<input required type="email" id="email" autocomplete="email"></label>
-      <button>Send sign-in code</button>
+      <label id="identity"><span id="identity-title">Username or email</span><input required id="username" autocomplete="username" autocapitalize="none"></label>
+      <label id="mail" hidden>Email<input type="email" id="email" autocomplete="email"></label>
+      <label id="password-row">Password<input id="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+      <label id="confirm-row" hidden>Confirm password<input id="confirm" type="password" autocomplete="new-password" maxlength="256"></label>
+      <button id="submit-request">Sign in</button>
+      <button type="button" id="reset" class="subtle">Set or reset password</button>
       <button type="button" id="register" class="subtle">Create an OGD account</button>
     </form>
-    <form id="code" hidden><label>Six-digit code from your email<input id="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label><button>Verify email</button></form>
+    <form id="code" hidden><label>Six-digit code from your email<input id="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></label><div id="setup" hidden>
+      <label>New password<input id="replacement" type="password" autocomplete="new-password" minlength="12" maxlength="256"></label>
+      <label>Confirm password<input id="repeat" type="password" autocomplete="new-password" maxlength="256"></label></div><button>Verify email</button></form>
     <form id="key" hidden><label>License key<input id="license" type="password" autocomplete="off" placeholder="OGD-…" required></label><button>Verify license</button></form>
     <button id="again" class="subtle" hidden>Back to sign-in</button>
     <button id="retry" class="subtle">Recheck saved license</button>
@@ -38,8 +43,9 @@
     <span>OGD ACCOUNT</span><h1>License</h1><p id="expiry"></p>
     <button id="back">Continue to app</button>
     <button class="subtle" id="renew">Renew or change account</button>
+    <button id="logout" class="subtle">Sign out on this device</button>
     <button class="subtle" id="review">Review terms</button>
   </section>
 </main>
-<footer><img src="groups.svg" alt="" width="22" height="25"><div>Developed by Arunesh · Lenlu Groups<br><a href="https://instagram.com/lenlugroups">@lenlugroups</a> · v4.6.0</div></footer>
+<footer><img src="groups.svg" alt="" width="22" height="25"><div>Developed by LENLU GROUPS<br><a href="https://www.instagram.com/lenlugroups/">@lenlugroups</a> · v4.6.0</div></footer>
 </body></html>
