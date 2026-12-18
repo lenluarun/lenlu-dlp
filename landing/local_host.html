@@ -2363,12 +2363,14 @@ function executeCustomShellCommand() {
 
 // ─── API CONNECTIVITY ─────────────────────────────────────────
 function autoDetectMode() {
-  const currentHost = window.location.hostname;
-  const currentPort = window.location.port;
+  const currentHost = window.location.hostname || "127.0.0.1";
+  const currentPort = window.location.port || "3000";
   const isFileSchema = window.location.protocol === "file:";
   const inferredApiBase = isFileSchema
-    ? "http://127.0.0.1:8000"
-    : (window.location.origin || `http://${currentHost}:${currentPort || 8000}`);
+    ? "http://127.0.0.1:3000"
+    : (window.location.origin && window.location.origin !== "null" && window.location.protocol.startsWith("http")
+        ? window.location.origin
+        : `http://${currentHost}:${currentPort}`);
   localServerUrlInput.value = inferredApiBase;
   activeMode = "local";
   modeSelector.value = "local";

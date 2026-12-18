@@ -14,3 +14,8 @@ main_app/
 .idea/
 .DS_Store
 Thumbs.db
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.log

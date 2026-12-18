@@ -3060,14 +3060,14 @@
 <span class="sy">import</span> <span class="sf">subprocess</span><span class="sy">,</span> <span class="sf">webbrowser</span>
 
 <span class="sy">def</span> <span class="sf">main</span>():
-    url <span class="sy">=</span> <span class="ss">"http://127.0.0.1:8000"</span>
+    url <span class="sy">=</span> <span class="ss">"http://127.0.0.1:3000"</span>
     webbrowser.<span class="sf">open</span>(url)
 
     <span class="sc"># Spin up FastAPI server</span>
     subprocess.<span class="sf">run</span>([
         <span class="ss">"uvicorn"</span><span class="sy">,</span> <span class="ss">"main:app"</span><span class="sy">,</span>
         <span class="ss">"--host"</span><span class="sy">,</span> <span class="ss">"0.0.0.0"</span><span class="sy">,</span>
-        <span class="ss">"--port"</span><span class="sy">,</span> <span class="ss">"8000"</span>
+        <span class="ss">"--port"</span><span class="sy">,</span> <span class="ss">"3000"</span>
     ])
 
 <span class="sy">if</span> __name__ <span class="sy">==</span> <span class="ss">"__main__"</span>:
@@ -3683,7 +3683,7 @@
             <div class="arch-flow">
               <div class="arch-step">
                 <div class="arch-step-n">1</div>
-                <div class="arch-step-t"><strong>Browser opens local_host.html</strong>Connects to http://127.0.0.1:8000
+                <div class="arch-step-t"><strong>Browser opens local_host.html</strong>Connects to http://127.0.0.1:3000
                 </div>
               </div>
               <div class="arch-step">

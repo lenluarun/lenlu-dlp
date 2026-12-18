@@ -39,6 +39,12 @@ Open [http://127.0.0.1:3000/app](http://127.0.0.1:3000/app), paste a supported m
 
 `npm start` runs the same server. `npm run build` checks the Node entry point. The browser interface is served directly from the repository. Set the `PORT` environment variable to change the port.
 
+```powershell
+python app/backend/run_gui.py
+```
+
+Then open `http://127.0.0.1:3000/app` in your browser, or let the app open it automatically.
+
 ## Configuration
 
 Settings include the download directory, default format, speed limit, proxy, cookies file, theme, automatic browser opening, and optional deployed frontend URL.

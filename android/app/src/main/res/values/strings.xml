@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">LENLU DLP</string>
+    <string name="server_service_name">LENLU DLP Server Service</string>
+    <string name="server_running_notification">LENLU DLP Media Downloader Server is running</string>
+    <string name="channel_name">LENLU DLP Background Service</string>
+    <string name="channel_desc">Keeps LENLU DLP server running for active downloads</string>
+</resources>

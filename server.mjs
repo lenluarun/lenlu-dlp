@@ -1,7 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFile, spawn } from 'node:child_process';
+import { execFile, spawn, spawnSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 
@@ -51,13 +51,26 @@ const YTDLP_INSTALL_HINT = 'Install a current yt-dlp on PATH or set YTDLP_PATH t
 function findTool(name) {
   const exe = process.platform === 'win32' && !name.endsWith('.exe') ? `${name}.exe` : name;
   const bundled = path.join(BIN_DIR, exe);
-  if (fs.existsSync(bundled)) return bundled;
+  if (fs.existsSync(bundled) && fs.statSync(bundled).size > 0) return bundled;
   return exe;
 }
 
-function findYtdlp() {
-  const override = process.env.YTDLP_PATH?.trim();
-  return override ? path.resolve(override) : findTool('yt-dlp');
+function getYtdlpRunner() {
+  const exe = process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp';
+  const bundled = path.join(BIN_DIR, exe);
+  if (fs.existsSync(bundled) && fs.statSync(bundled).size > 0) {
+    return { cmd: bundled, prefix: [] };
+  }
+  for (const pyCmd of ['python', 'python3', 'py']) {
+    try {
+      const check = spawnSync(pyCmd, ['-m', 'yt_dlp', '--version'], { stdio: 'ignore' });
+      if (check.status === 0) {
+        return { cmd: pyCmd, prefix: ['-m', 'yt_dlp'] };
+      }
+    } catch {}
+  }
+  return { cmd: exe, prefix: [] };
+}
 }
 
 function resolveDownloadsDir(dir) {
@@ -289,7 +302,12 @@ function mediaTarget(input) {
 }
 
 function buildYtdlpBaseArgs(settings) {
-  const args = ['--no-js-runtimes', '--js-runtimes', `node:${process.execPath}`];
+  const args = [];
+  const nodeExe = process.platform === 'win32' ? 'node.exe' : 'node';
+  const bundledNode = path.join(BIN_DIR, nodeExe);
+  if (fs.existsSync(bundledNode) && fs.statSync(bundledNode).size > 0) {
+    args.push('--js-runtimes', `node:${bundledNode}`);
+  }
   if (fs.existsSync(path.join(BIN_DIR, 'ffmpeg.exe')) || fs.existsSync(path.join(BIN_DIR, 'ffmpeg'))) {
     args.push('--ffmpeg-location', BIN_DIR);
   }
@@ -344,8 +362,10 @@ async function fetchVideoInfo(url, target) {
   }
 
   const settings = loadSettings();
-  const ytdlp = findYtdlp();
+  const runner = getYtdlpRunner();
+  const target = /^https?:\/\//i.test(url) ? url : `ytsearch1:${url}`;
   const args = [
+    ...runner.prefix,
     '--dump-single-json',
     '--no-playlist',
     '--socket-timeout', '10',
@@ -355,7 +375,7 @@ async function fetchVideoInfo(url, target) {
     '--', target,
   ];
 
-  const { stdout } = await execFileAsync(ytdlp, args, {
+  const { stdout } = await execFileAsync(runner.cmd, args, {
     timeout: 45000,
     maxBuffer: 32 * 1024 * 1024,
     windowsHide: true,
@@ -437,9 +457,12 @@ async function startDownloadJob(payload, settings, taskId) {
   broadcastLog(`[download] Destination folder: ${downloadsDir}`);
   broadcastProgress(activeTask);
 
-  const ytdlp = findYtdlp();
+  const runner = getYtdlpRunner();
+  const target = /^https?:\/\//i.test(url) ? url : `ytsearch1:${url}`;
   const args = [
+    ...runner.prefix,
     '--newline',
+    '--progress',
     '--progress',
     '--no-playlist',
     '-P', downloadsDir,
@@ -476,7 +499,7 @@ async function startDownloadJob(payload, settings, taskId) {
   let lastSpeedStr = '—';
   let lineBuffer = '';
 
-  const proc = spawn(ytdlp, args, {
+  const proc = spawn(runner.cmd, args, {
     cwd: downloadsDir,
     windowsHide: true,
   });
@@ -1010,17 +1033,20 @@ const server = http.createServer(async (req, res) => {
 
   // Library delete single (DELETE /api/library/<name> or POST /api/library/delete)
   if ((pathname.startsWith('/api/library/') && req.method === 'DELETE') || (pathname === '/api/library/delete' && req.method === 'POST')) {
-    let rawName = pathname.startsWith('/api/library/') ? pathname.slice('/api/library/'.length) : '';
-    if (!rawName && pathname === '/api/library/delete') {
+    let rawName = '';
+    if (pathname === '/api/library/delete' && req.method === 'POST') {
       const payload = await parseJsonBody(req);
       rawName = payload.name || payload.filename || '';
+    } else if (pathname.startsWith('/api/library/')) {
+      rawName = pathname.slice('/api/library/'.length);
     }
     const safeName = path.basename(decodeURIComponent(String(rawName || '')));
     if (!safeName) {
       return sendJson(res, 400, { detail: 'Missing filename' });
     }
     const settings = loadSettings();
-    const targetFile = path.join(resolveDownloadsDir(settings.downloads_dir), safeName);
+    const folder = resolveDownloadsDir(settings.downloads_dir);
+    const targetFile = path.join(folder, safeName);
     if (!fs.existsSync(targetFile) || !fs.statSync(targetFile).isFile()) {
       return sendJson(res, 404, { detail: 'File not found' });
     }
@@ -1029,6 +1055,16 @@ const server = http.createServer(async (req, res) => {
       try {
         fs.unlinkSync(targetFile);
         delete statsStore.thumbnails[safeName];
+
+        const stem = safeName.replace(/\.[^.]+$/, '');
+        const possibleThumbExts = ['.jpg', '.jpeg', '.png', '.webp'];
+        for (const ext of possibleThumbExts) {
+          const thumbFile = path.join(folder, `${stem}_thumb${ext}`);
+          if (fs.existsSync(thumbFile)) {
+            try { fs.unlinkSync(thumbFile); } catch {}
+          }
+        }
+
         saveStatsStore(statsStore);
         return sendJson(res, 200, { status: 'deleted', name: safeName });
       } catch (err) {

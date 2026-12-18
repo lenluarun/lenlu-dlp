@@ -1344,7 +1344,7 @@ textarea { resize: vertical; min-height: 130px; font-family: var(--mono); font-s
       <p class="modal-desc">Local server not connected. Enter your local server link below and click CONNECT_NOW to link the app to your running Python backend.</p>
       <div class="form-group">
         <label for="local-server-url">LOCAL_SERVER_URL</label>
-        <input type="text" id="local-server-url" placeholder="http://127.0.0.1:8000">
+        <input type="text" id="local-server-url" placeholder="http://127.0.0.1:3000">
         <small class="form-help">Should point to the FastAPI server exposing /api routes.</small>
       </div>
       <div style="margin:14px 0;border-top:1px dashed var(--border-color);padding-top:14px">
@@ -2386,12 +2386,14 @@ function executeCustomShellCommand() {
 
 // ─── API CONNECTIVITY ─────────────────────────────────────────
 function autoDetectMode() {
-  const currentHost = window.location.hostname;
-  const currentPort = window.location.port;
+  const currentHost = window.location.hostname || "127.0.0.1";
+  const currentPort = window.location.port || "3000";
   const isFileSchema = window.location.protocol === "file:";
   const inferredApiBase = isFileSchema
-    ? "http://127.0.0.1:8000"
-    : (window.location.origin || `http://${currentHost}:${currentPort || 8000}`);
+    ? "http://127.0.0.1:3000"
+    : (window.location.origin && window.location.origin !== "null" && window.location.protocol.startsWith("http")
+        ? window.location.origin
+        : `http://${currentHost}:${currentPort}`);
   localServerUrlInput.value = inferredApiBase;
   activeMode = "local";
   modeSelector.value = "local";
@@ -3354,7 +3356,14 @@ async function deleteFile(encodedName) {
     const targetName = decodeURIComponent(encodedName);
     if (currentPlayerFileName && currentPlayerFileName === targetName) closePlayer();
     if (activeInlineFileName && activeInlineFileName === targetName) closeInlineLocalPlayer();
-    const res = await apiFetch(`/api/library/${encodedName}`, { method: 'DELETE' });
+    let res = await apiFetch(`/api/library/${encodedName}`, { method: 'DELETE' });
+    if (!res.ok) {
+      res = await apiFetch('/api/library/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: targetName })
+      });
+    }
     if (!res.ok) throw new Error(await getResponseError(res, "Delete failed."));
     showToast("File deleted.", "ok");
     fetchLibrary();
@@ -3540,6 +3549,10 @@ document.getElementById("btn-use-site-folder").addEventListener("click", () => {
   btnSaveSettings.click();
 });
 async function selectDownloadFolderFromBrowser() {
+  if (window.AndroidNative && typeof window.AndroidNative.selectDownloadFolder === "function") {
+    window.AndroidNative.selectDownloadFolder();
+    return;
+  }
   if (apiBaseUrl) {
     try {
       showToast("Opening folder picker...", "info");
@@ -3547,32 +3560,27 @@ async function selectDownloadFolderFromBrowser() {
       if (!res.ok) throw new Error(await getResponseError(res, "Folder selection failed."));
       const data = await res.json();
       const selectedPath = data && data.path ? String(data.path) : "";
-      if (!selectedPath) throw new Error("No folder path returned from picker.");
-
-      settingsDir.value = selectedPath;
-      currentSettings = currentSettings || {};
-      currentSettings.downloads_dir = selectedPath;
-      currentSettings.default_options = currentSettings.default_options || {};
-      currentSettings.default_options.outtmpl = `${selectedPath.replace(/[\\/]$/, "")}/%(title)s.%(ext)s`;
-      showToast("Download folder updated: " + selectedPath, "ok");
-      logToTerminal(`[system] Download folder updated: ${selectedPath}`, "info");
-      fetchLibrary();
-      return;
+      if (selectedPath) {
+        settingsDir.value = selectedPath;
+        currentSettings = currentSettings || {};
+        currentSettings.downloads_dir = selectedPath;
+        currentSettings.default_options = currentSettings.default_options || {};
+        currentSettings.default_options.outtmpl = `${selectedPath.replace(/[\\/]$/, "")}/%(title)s.%(ext)s`;
+        if (btnSaveSettings) btnSaveSettings.click();
+        showToast("Download folder updated: " + selectedPath, "ok");
+        logToTerminal(`[system] Download folder updated: ${selectedPath}`, "info");
+        fetchLibrary();
+        return;
+      }
     } catch (err) {
       logToTerminal(`[system] Folder picker notice: ${err.message || err}`, "warning");
-      const manual = prompt("Enter or paste download folder path:", settingsDir.value || "");
-      if (manual && manual.trim()) {
-        settingsDir.value = manual.trim();
-        btnSaveSettings.click();
-      }
-      return;
     }
   }
 
   const manual = prompt("Enter or paste download folder path:", settingsDir.value || "");
   if (manual && manual.trim()) {
     settingsDir.value = manual.trim();
-    btnSaveSettings.click();
+    if (btnSaveSettings) btnSaveSettings.click();
   }
 }
 

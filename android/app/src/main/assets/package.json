@@ -1,0 +1,12 @@
+{
+  "name": "lenlu-dlp",
+  "version": "4.0.0",
+  "description": "LENLU DLP - Terminal GUI Media Downloader",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "build": "node --check server.mjs",
+    "lint": "node --check server.mjs"
+  }
+}

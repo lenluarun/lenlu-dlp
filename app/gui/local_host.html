@@ -1483,8 +1483,12 @@ async function getResponseError(response, defaultMsg) {
   let errorMsg = defaultMsg;
   try {
     const text = await response.text();
-    try { const data = JSON.parse(text); errorMsg = data.detail || errorMsg; }
-    catch (e) { if (text) errorMsg = text; }
+    try {
+      const data = JSON.parse(text);
+      errorMsg = data.error || data.detail || data.message || errorMsg;
+    } catch (e) {
+      if (text) errorMsg = text;
+    }
   } catch (e) {}
   return errorMsg;
 }
@@ -2386,9 +2390,18 @@ function executeCustomShellCommand() {
 
 // ─── API CONNECTIVITY ─────────────────────────────────────────
 function autoDetectMode() {
-  localServerUrlInput.value = window.location.protocol === "file:"
+  const currentHost = window.location.hostname || "127.0.0.1";
+  const currentPort = window.location.port || "3000";
+  const isFileSchema = window.location.protocol === "file:";
+  const inferredApiBase = isFileSchema
     ? "http://127.0.0.1:3000"
-    : window.location.origin;
+    : (window.location.origin || `http://${currentHost}:${currentPort}`);
+  localServerUrlInput.value = inferredApiBase;
+  activeMode = "local";
+  modeSelector.value = "local";
+  setAppMode("local");
+  connectLocalServer();
+}
   activeMode = "local";
   modeSelector.value = "local";
   setAppMode("local");
@@ -2500,8 +2513,9 @@ function openConnectionModal() {
   connectionStatusText.className = "connection-status perm-msg";
 }
 function closeConnectionModal() { connectionModal.classList.add("hidden"); }
+let localRetryCount = 0;
 function connectLocalServer(forceShowModal = false) {
-  if (localConnectInProgress) return;
+  if (localConnectInProgress) return localConnectPromise;
   localConnectInProgress = true;
   apiBaseUrl = localServerUrlInput.value.trim().replace(/\/$/, "");
 
@@ -2530,21 +2544,32 @@ function connectLocalServer(forceShowModal = false) {
       fetchRealStats();
       closeConnectionModal();
       showToast("Local Server Connected.", "ok");
+      localRetryCount = 0;
       return true;
     })
     .catch((error) => {
       console.warn("Connection probe failed:", error);
       setConnectionStatus("OFFLINE", "error");
-      logToTerminal(`[system] Failed to connect: ${error.message}`, "error");
-      if (forceShowModal) {
-        connectionStatusText.textContent = `CONNECTION FAILED: ${error.message}`;
-        connectionStatusText.className = "connection-status perm-msg text-glow";
-        connectionStatusText.style.color = "var(--alert-color)";
+
+      if (localRetryCount < 10) {
+        localRetryCount++;
+        logToTerminal(`[system] Local server warming up... Retry ${localRetryCount}/10 in 1s`, "warn");
+        setTimeout(() => {
+          localConnectInProgress = false;
+          connectLocalServer(false);
+        }, 1000);
       } else {
-        openConnectionModal();
-        connectionStatusText.textContent = `AUTO-CONNECT FAILED. Run node server.mjs and open ${apiBaseUrl}/app.`;
-        connectionStatusText.className = "connection-status perm-msg text-glow";
-        connectionStatusText.style.color = "var(--alert-color)";
+        logToTerminal(`[system] Connection failed: ${error.message}`, "error");
+        if (forceShowModal) {
+          connectionStatusText.textContent = `CONNECTION FAILED: ${error.message}`;
+          connectionStatusText.className = "connection-status perm-msg text-glow";
+          connectionStatusText.style.color = "var(--alert-color)";
+        } else {
+          openConnectionModal();
+          connectionStatusText.textContent = `AUTO-CONNECT FAILED. Verify local server on ${apiBaseUrl}`;
+          connectionStatusText.className = "connection-status perm-msg text-glow";
+          connectionStatusText.style.color = "var(--alert-color)";
+        }
       }
       return false;
     })
@@ -2675,6 +2700,12 @@ async function fetchVideoMetadata() {
   btnFetch.textContent = "FETCHING...";
 
   try {
+    if (connStatus && connStatus.textContent !== "CONNECTED") {
+      logToTerminal(`[system] Local server offline, reconnecting to ${apiBaseUrl || 'http://127.0.0.1:3000'}...`, "info");
+      const ok = await connectLocalServer(false);
+      if (!ok) throw new Error(`Could not connect to local server at ${apiBaseUrl || 'http://127.0.0.1:3000'}. Ensure local server is active.`);
+    }
+
     const response = await apiFetch("/api/info", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: url }) });
     if (!response.headers.get("content-type")?.includes("application/json")) {
       throw new Error("Open the app from the URL printed by node server.mjs.");
@@ -2703,8 +2734,12 @@ async function fetchVideoMetadata() {
     logToTerminal(`[system] Fetched metadata for: ${data.title}`, "debug");
     showToast("Metadata fetched.", "ok");
   } catch (error) {
-    showMessageModal("METADATA_FETCH_FAILED", error.message, "error");
-    logToTerminal(`[system] Fetch error: ${error.message}`, "error");
+    let rawErr = String(error.message || error || "Unknown Error");
+    if (rawErr.toLowerCase().includes("failed to fetch")) {
+      rawErr = `Connection Error: Failed to connect to local server at ${apiBaseUrl || "http://127.0.0.1:3000"}. Please verify local server connectivity.`;
+    }
+    showMessageModal("METADATA_FETCH_FAILED", rawErr, "error");
+    logToTerminal(`[system] Fetch error: ${rawErr}`, "error");
   } finally {
     btnFetch.disabled = false;
     btnFetch.textContent = "FETCH_INFO";
@@ -3376,7 +3411,14 @@ async function deleteFile(encodedName) {
     const targetName = decodeURIComponent(encodedName);
     if (currentPlayerFileName && currentPlayerFileName === targetName) closePlayer();
     if (activeInlineFileName && activeInlineFileName === targetName) closeInlineLocalPlayer();
-    const res = await apiFetch(`/api/library/${encodedName}`, { method: 'DELETE' });
+    let res = await apiFetch(`/api/library/${encodedName}`, { method: 'DELETE' });
+    if (!res.ok) {
+      res = await apiFetch('/api/library/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: targetName })
+      });
+    }
     if (!res.ok) throw new Error(await getResponseError(res, "Delete failed."));
     showToast("File deleted.", "ok");
     fetchLibrary();
@@ -3562,6 +3604,10 @@ document.getElementById("btn-use-site-folder").addEventListener("click", () => {
   btnSaveSettings.click();
 });
 async function selectDownloadFolderFromBrowser() {
+  if (window.AndroidNative && typeof window.AndroidNative.selectDownloadFolder === "function") {
+    window.AndroidNative.selectDownloadFolder();
+    return;
+  }
   if (apiBaseUrl) {
     try {
       showToast("Opening folder picker...", "info");
@@ -3569,32 +3615,27 @@ async function selectDownloadFolderFromBrowser() {
       if (!res.ok) throw new Error(await getResponseError(res, "Folder selection failed."));
       const data = await res.json();
       const selectedPath = data && data.path ? String(data.path) : "";
-      if (!selectedPath) throw new Error("No folder path returned from picker.");
-
-      settingsDir.value = selectedPath;
-      currentSettings = currentSettings || {};
-      currentSettings.downloads_dir = selectedPath;
-      currentSettings.default_options = currentSettings.default_options || {};
-      currentSettings.default_options.outtmpl = `${selectedPath.replace(/[\\/]$/, "")}/%(title)s.%(ext)s`;
-      showToast("Download folder updated: " + selectedPath, "ok");
-      logToTerminal(`[system] Download folder updated: ${selectedPath}`, "info");
-      fetchLibrary();
-      return;
+      if (selectedPath) {
+        settingsDir.value = selectedPath;
+        currentSettings = currentSettings || {};
+        currentSettings.downloads_dir = selectedPath;
+        currentSettings.default_options = currentSettings.default_options || {};
+        currentSettings.default_options.outtmpl = `${selectedPath.replace(/[\\/]$/, "")}/%(title)s.%(ext)s`;
+        if (btnSaveSettings) btnSaveSettings.click();
+        showToast("Download folder updated: " + selectedPath, "ok");
+        logToTerminal(`[system] Download folder updated: ${selectedPath}`, "info");
+        fetchLibrary();
+        return;
+      }
     } catch (err) {
       logToTerminal(`[system] Folder picker notice: ${err.message || err}`, "warning");
-      const manual = prompt("Enter or paste download folder path:", settingsDir.value || "");
-      if (manual && manual.trim()) {
-        settingsDir.value = manual.trim();
-        btnSaveSettings.click();
-      }
-      return;
     }
   }
 
   const manual = prompt("Enter or paste download folder path:", settingsDir.value || "");
   if (manual && manual.trim()) {
     settingsDir.value = manual.trim();
-    btnSaveSettings.click();
+    if (btnSaveSettings) btnSaveSettings.click();
   }
 }
 
