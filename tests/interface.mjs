@@ -15,12 +15,13 @@ for (const width of [320,360,375,390,412,430,768,844,1024,1366]){
   const page=await browser.newPage({viewport:{width,height:812}});
   const errors=[];
   page.setDefaultTimeout(35000);
-  const env=width>900?'desktop':width===390?'ios':'android';
+  const env=width===1366?'desktop':width===390?'ios':'android';
+  const shell=env==='desktop'?'':fs.readFileSync('mobile/web/style.css','utf8');
   page.on('pageerror',e=>{console.error(e);errors.push(e.message)});
   page.on('console',msg=>{if(msg.type()==='error')console.log(msg.text().slice(0,140))});
   await page.route('**/*',async route=>{
     const file=new URL(route.request().url()).pathname;
-    if(file==='/')return route.fulfill({contentType:'text/html',body:`<body style="margin:0"><iframe style="border:0;width:100%;height:100%" src="terminal.html#${env}"></iframe>
+    if(file==='/')return route.fulfill({contentType:'text/html',body:`<!doctype html><style>body{margin:0}iframe{border:0;width:100%;height:100vh}${shell}</style><body class="running"><iframe id="terminal" src="terminal.html#${env}"></iframe>
       <script>onmessage=async e=>{const {action,id,data}=e.data;try{const value=await host(action,data);e.source.postMessage({id,value,kind:'response'},'*')}catch(error){e.source.postMessage({id,error:error.message,kind:'response'},'*')}}</script>`});
     if(file.includes('/api/play/'))return route.fulfill({status:204});
     return route.fulfill({path:path.join(base,file)});
@@ -53,6 +54,16 @@ for (const width of [320,360,375,390,412,430,768,844,1024,1366]){
   await page.goto('https://device.invalid/',{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>frames.length===1);
   const f=page.frames()[1];
   await f.waitForFunction(()=>document.querySelector('#status-conn')?.textContent==='ONLINE'&&document.querySelector('#manage-license')&&!document.querySelector('.license-control'));
+  if(env!=='desktop'){
+    const frame=await page.locator('#terminal').boundingBox();
+    assert.equal(frame.y,0,'native safe area must not be added again inside the frame');
+    assert.equal(frame.y+frame.height,812,'bottom controls stay inside phone');
+    const header=await f.locator('.terminal-header').boundingBox();
+    assert.ok(header.y>=0);
+    const logo=await f.locator('#header-logo-slider-btn').boundingBox();
+    assert.ok(logo.y>=10,'header should preserve its own inner padding');
+  }
+  if(process.env.SHOTS){await page.waitForTimeout(550);await page.screenshot({path:path.join(process.env.SHOTS,'home-'+width+'.png')});}
   if(width<768){
     await f.click('#header-logo-slider-btn');
     await f.click('.drawer-nav-item[data-tab="tab-queue"]');

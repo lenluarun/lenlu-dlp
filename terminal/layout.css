@@ -94,4 +94,4 @@
 
 #live-bytes{font:12px/1.6 'JetBrains Mono',monospace;color:var(--accent-hi);overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-@media(max-width:900px){.terminal-content input,.terminal-content textarea{scroll-margin:16px 0 120px}.terminal-header{padding-top:calc(10px + env(safe-area-inset-top))}}
+@media(max-width:900px){.terminal-content input,.terminal-content textarea{scroll-margin:16px 0 120px}}

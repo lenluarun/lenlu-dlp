@@ -81,16 +81,32 @@ public final class MainActivity extends Activity {
     }
 
 
+    // Insets arrive in physical pixels. Keep the entire safe area and a small
+    // proportional gutter, recalculated every time the display changes.
+    static int headerGap(int top, float density) {
+        return Math.round(Math.min(top/3f,16f*density));
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         engine = new MediaEngine(this);
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        var safe = new android.widget.FrameLayout(this);
+        safe.setBackgroundColor(0xff0c0d15);
         web = new WebView(this);
-        web.setOnApplyWindowInsetsListener((v, insets) -> {
-            v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-            return insets;
+        safe.addView(web,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(safe, (view, insets) -> {
+            var edges = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                | androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+                | androidx.core.view.WindowInsetsCompat.Type.ime());
+            int top = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()
+                | androidx.core.view.WindowInsetsCompat.Type.displayCutout()).top;
+            int gap = headerGap(top, view.getResources().getDisplayMetrics().density);
+            view.setPadding(edges.left,edges.top + gap,edges.right,edges.bottom);
+            return androidx.core.view.WindowInsetsCompat.CONSUMED;
         });
-        setContentView(web);
+        setContentView(safe);
+        androidx.core.view.ViewCompat.requestApplyInsets(safe);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.setWebChromeClient(new WebChromeClient(){
