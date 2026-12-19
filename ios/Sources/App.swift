@@ -31,6 +31,12 @@ private final class NoRedirect: NSObject, URLSessionTaskDelegate {
 
 final class Downloader: UIViewController, WKNavigationDelegate, WKScriptMessageHandler, UNUserNotificationCenterDelegate, WKUIDelegate {
     private var web: WKWebView!
+    private var webTop: NSLayoutConstraint?
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        // The top anchor already excludes the status bar and sensor housing.
+        webTop?.constant = HeaderSpacing.gap(above: view.safeAreaInsets.top)
+    }
     private let worker = DispatchQueue(label: "com.lenlu.dlp.media")
     private let files = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     private let start = Bundle.main.bundleURL.appendingPathComponent("web/index.html")
@@ -55,9 +61,12 @@ final class Downloader: UIViewController, WKNavigationDelegate, WKScriptMessageH
         web.isOpaque = false
         view.addSubview(web)
         let guide = view.safeAreaLayoutGuide
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        let top = web.topAnchor.constraint(equalTo: guide.topAnchor, constant: HeaderSpacing.gap(above: view.safeAreaInsets.top))
+        webTop = top
         NSLayoutConstraint.activate([web.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
             web.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
-            web.topAnchor.constraint(equalTo: guide.topAnchor), web.bottomAnchor.constraint(equalTo: guide.bottomAnchor)])
+            top, web.bottomAnchor.constraint(equalTo: guide.bottomAnchor)])
         web.loadFileURL(start, allowingReadAccessTo: start.deletingLastPathComponent())
     }
 

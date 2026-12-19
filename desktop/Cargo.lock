@@ -1896,6 +1896,7 @@ dependencies = [
  "trash",
  "ureq",
  "url",
+ "winit",
 ]
 
 [[package]]

@@ -45,6 +45,13 @@ public class LaunchTest {
         } finally { prefs.edit().clear().commit(); }
     }
 
+    @Test public void headerFollowsDeviceInsets() {
+        assertEquals(0,MainActivity.headerGap(0,3f));
+        assertEquals(8,MainActivity.headerGap(24,1f));
+        assertEquals(16,MainActivity.headerGap(48,2f));
+        assertEquals(32,MainActivity.headerGap(120,2f));
+    }
+
     @Test public void cleanLaunchLoadsLocalInterfaceAndRequiresConsent() throws Exception {
         Instrumentation runner = InstrumentationRegistry.getInstrumentation();
         var context = runner.getTargetContext();
@@ -59,7 +66,19 @@ public class LaunchTest {
             for (int attempt=0; attempt<60; attempt++) {
                 var result = new ArrayBlockingQueue<String>(1);
                 runner.runOnMainSync(()->find(activity.getWindow().getDecorView()).evaluateJavascript(js,result::offer));
-                if ("true".equals(result.poll(1,TimeUnit.SECONDS))) return;
+                if ("true".equals(result.poll(1,TimeUnit.SECONDS))) {
+                    runner.runOnMainSync(()->{
+                        var web=find(activity.getWindow().getDecorView());
+                        int[] location=new int[2];
+                        web.getLocationInWindow(location);
+                        var insets=androidx.core.view.ViewCompat.getRootWindowInsets(web);
+                        assertNotNull(insets);
+                        int top=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()
+                            | androidx.core.view.WindowInsetsCompat.Type.displayCutout()).top;
+                        assertEquals(top+MainActivity.headerGap(top,web.getResources().getDisplayMetrics().density),location[1]);
+                    });
+                    return;
+                }
                 Thread.sleep(250);
             }
             fail("Local app did not reach the consent screen");

@@ -20,7 +20,21 @@ Windows produces an installer under `installer/`. On Linux, run `bash scripts/li
 
 For the layout regression tests on Linux, run `TEST_CHROME="$(command -v google-chrome)" node tests/interface.mjs` with a local Chrome installation used only for testing. This mobile interface test uses a local simulated host and checks rendered controls, notification settings, stats, the queue and batch navigation at phone, tablet and desktop sizes. Set `SHOTS` to an existing directory to capture screenshots. It complements the native engine tests.
 
+### Classic desktop layout
+
+[Full desktop](validation/desktop-home.png) · [Compact desktop](validation/desktop-compact.png)
+
+These are native egui renders of the workspace in a disposable, empty profile. The application still checks consent and the signed license before showing the workspace. To repeat the render check on Linux with X11 and OpenGL, use the following command.
+
+```sh
+LENLU_SHOTS="$PWD/dist/screens" LENLU_WIDTH=1366 cargo test --locked --release --manifest-path desktop/Cargo.toml native_terminal_screens -- --ignored
+```
+
+Check widths of 720, 960, 1024, 1280 and 1366. The LENLU GROUPS mark is 48 logical pixels wide, centered beneath the outer panel. It stays visible when scrolling content or opening the command drawer.
+
 ## Mobile
+
+Android uses the current system bar, keyboard and cutout insets. iOS anchors the web view to the safe area. Both add a third of the safe top inset as clearance, capped at 16 dp on Android or 16 points on iOS. A zero top inset produces no extra space. Rotate with the keyboard open and verify that the header remains clear of the camera and the bottom controls remain reachable. The HTML layer should never apply the top inset again.
 
 ```sh
 npm ci

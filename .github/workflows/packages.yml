@@ -170,7 +170,7 @@ jobs:
       - run: |
           npm ci
           node scripts/mobile.mjs --ios
-          swiftc ios/Sources/SponsorCuts.swift ios/Tests/main.swift -o "$RUNNER_TEMP/chapters"
+          swiftc ios/Sources/SponsorCuts.swift ios/Sources/HeaderSpacing.swift ios/Tests/main.swift -o "$RUNNER_TEMP/chapters"
           "$RUNNER_TEMP/chapters"
           brew install xcodegen
           cd ios
