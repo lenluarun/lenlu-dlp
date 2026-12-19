@@ -13,6 +13,9 @@ targets:
   LenluDLP:
     type: application
     platform: iOS
+    scheme:
+      testTargets:
+        - LenluDLPTests
     sources:
       - Sources
       - Assets.xcassets
@@ -49,3 +52,15 @@ targets:
           fi
           bash "${BUILD_DIR%/Build/*}/SourcePackages/checkouts/ytdlp-apple/scripts/install-python.sh"
         basedOnDependencyAnalysis: false
+  LenluDLPTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - SimulatorTests
+    dependencies:
+      - target: LenluDLP
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.lenlu.dlp.tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: '5.0'
