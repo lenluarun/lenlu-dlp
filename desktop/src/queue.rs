@@ -17,7 +17,7 @@ use std::{
 };
 
 pub fn now() -> i64 {
-    chrono::Utc::now().timestamp()
+    jiff::Timestamp::now().as_second()
 }
 pub fn bytes(n: u64) -> String {
     let (scale, unit) = if n >= 1 << 30 {
@@ -124,7 +124,15 @@ impl Progress {
             .ok()
             .filter(|x| x.is_finite() && *x > 0.);
         self.eta = p[6].parse().ok();
-        self.seconds = p[7].parse::<f64>().unwrap_or_default();
+        self.seconds = p[7]
+            .parse::<f64>()
+            .ok()
+            .filter(|s| s.is_finite() && *s > 0.)
+            .unwrap_or_default();
+        if p[8] == "finished" {
+            self.rate = None;
+            self.eta = None;
+        }
     }
     pub fn totals(&self) -> (u64, Option<u64>, bool) {
         let got = self
@@ -185,6 +193,7 @@ impl Job {
     }
     pub fn retry(&mut self) {
         self.phase = Phase::Waiting;
+        self.progress = Progress::default();
         self.tries = 0;
         self.error.clear();
         self.after = 0;
@@ -340,10 +349,10 @@ pub fn restore(path: &Path) -> Result<Vec<Job>> {
     let mut jobs: Vec<Job> = serde_json::from_slice(&fs::read(path)?)?;
     for j in &mut jobs {
         if j.phase.active() {
-            j.phase = if j.phase == Phase::Running {
-                Phase::Waiting
-            } else {
-                Phase::Paused
+            j.phase = match j.phase {
+                Phase::Running => Phase::Waiting,
+                Phase::Cancelling => Phase::Cancelled,
+                _ => Phase::Paused,
             };
         }
     }
@@ -379,6 +388,9 @@ mod tests {
         assert!(j.after > now());
         j.finish(Err("offline".into()), 1);
         assert_eq!(j.phase, Phase::Failed);
+        j.phase = Phase::Cancelling;
+        persist(&p, &[j.clone()]).unwrap();
+        assert_eq!(restore(&p).unwrap()[0].phase, Phase::Cancelled);
         j.phase = Phase::Pausing;
         j.finish(Err("stopped".into()), 1);
         assert_eq!(j.phase, Phase::Paused);

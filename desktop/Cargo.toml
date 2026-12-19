@@ -8,7 +8,7 @@ publish = false
 eframe = { version = "=0.31.1", default-features = false, features = ["glow","default_fonts","x11","wayland"] }
 image = { version="0.25", default-features=false, features=["png","jpeg","webp"] }
 url = "2"
-chrono = "0.4"
+jiff = "1.1"
 serde = {version="1", features=["derive"]}
 libc = "0.2"
 notify-rust = "4"
@@ -21,10 +21,11 @@ serde_json = "1"
 sha2 = "0.10"
 rand = "0.8"
 base64 = "0.22"
-ed25519-dalek = "2"
+ed25519-dalek = { version = "3", features = ["alloc"] }
 ureq = { version = "2.12", default-features = false, features = ["tls"] }
 dirs = "6"
 tempfile = "3"
+keyring = { version = "=3.6.3", default-features = false, features = ["apple-native", "windows-native", "async-secret-service", "crypto-rust", "async-io"] }
 
 [profile.release]
 strip = true

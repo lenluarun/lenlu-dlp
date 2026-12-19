@@ -52,6 +52,34 @@ public class LaunchTest {
         assertEquals(32,MainActivity.headerGap(120,2f));
     }
 
+    private static void checkOrientation(Instrumentation runner, android.app.Activity activity,
+                                         int requested, int expected) throws Exception {
+        runner.runOnMainSync(()->activity.setRequestedOrientation(requested));
+        for (int i=0; i<80; i++) {
+            var ready=new java.util.concurrent.atomic.AtomicBoolean();
+            runner.runOnMainSync(()->{
+                var web=find(activity.getWindow().getDecorView());
+                if (web==null || web.getResources().getConfiguration().orientation!=expected) return;
+                var safe=(View)web.getParent();
+                var insets=androidx.core.view.ViewCompat.getRootWindowInsets(web);
+                if(insets==null || web.getWidth()==0 || web.getHeight()==0) return;
+                var bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()
+                    | androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+                    | androidx.core.view.WindowInsetsCompat.Type.ime());
+                int top=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()
+                    | androidx.core.view.WindowInsetsCompat.Type.displayCutout()).top;
+                int gap=MainActivity.headerGap(top,web.getResources().getDisplayMetrics().density);
+                ready.set(web.getLeft()==bars.left && web.getTop()==bars.top+gap
+                    && safe.getWidth()-web.getRight()==bars.right && safe.getHeight()-web.getBottom()==bars.bottom
+                    && (expected==android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                        ? safe.getWidth()>safe.getHeight() : safe.getWidth()<safe.getHeight()));
+            });
+            if(ready.get()) return;
+            Thread.sleep(100);
+        }
+        fail("WebView did not fit the rotated safe area");
+    }
+
     @Test public void cleanLaunchLoadsLocalInterfaceAndRequiresConsent() throws Exception {
         Instrumentation runner = InstrumentationRegistry.getInstrumentation();
         var context = runner.getTargetContext();
@@ -77,6 +105,10 @@ public class LaunchTest {
                             | androidx.core.view.WindowInsetsCompat.Type.displayCutout()).top;
                         assertEquals(top+MainActivity.headerGap(top,web.getResources().getDisplayMetrics().density),location[1]);
                     });
+                    checkOrientation(runner,activity,android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE,
+                        android.content.res.Configuration.ORIENTATION_LANDSCAPE);
+                    checkOrientation(runner,activity,android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+                        android.content.res.Configuration.ORIENTATION_PORTRAIT);
                     return;
                 }
                 Thread.sleep(250);

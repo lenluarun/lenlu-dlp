@@ -85,6 +85,7 @@ fn post(route: &str, body: &[(&str, &str)], token: &str) -> Result<String> {
 pub enum Action {
     Check,
     Accept,
+    Logout,
     Login(String, String),
     Request(String, String, String, String),
     Verify(String, String, String),
@@ -144,6 +145,47 @@ fn receipt(r: &Value, id: &str, token: &str, nonce: Option<&str>, clock: u64) ->
     })
 }
 
+// Do not unlink an installer credential that is also used by the OGD CLI.
+// Remember its fingerprint so restarting or pressing Recheck cannot sign us
+// back in. A newly linked CLI credential can still be imported.
+fn forget(state: &mut Value, cli: &str) {
+    for key in ["token", "receipt", "high", "vault"] {
+        state.as_object_mut().unwrap().remove(key);
+    }
+    if !cli.is_empty() {
+        state["imported"] = json!(hash(cli));
+    }
+}
+
+const UNLOCK: &str = "Unlock your system credential store and try again.";
+
+fn vault(id: &str) -> Result<keyring::Entry> {
+    keyring::Entry::new("com.lenlu.dlp", id).map_err(|_| UNLOCK.into())
+}
+fn remove_credential(entry: &keyring::Entry) -> Result<()> {
+    match entry.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(_) => Err(UNLOCK.into()),
+    }
+}
+fn read_credential(state: &Value, id: &str) -> Result<String> {
+    if state["vault"] != true {
+        // Existing profiles migrate after a successful receipt check.
+        return Ok(state["token"].as_str().unwrap_or_default().to_owned());
+    }
+    match vault(id)?.get_password() {
+        Ok(t) => validate(t),
+        Err(keyring::Error::NoEntry) => Ok(String::new()),
+        Err(_) => Err(UNLOCK.into()),
+    }
+}
+fn store_credential(state: &mut Value, entry: &keyring::Entry, token: &str) -> Result<()> {
+    entry.set_password(token).map_err(|_| UNLOCK)?;
+    state["vault"] = json!(true);
+    state.as_object_mut().unwrap().remove("token");
+    Ok(())
+}
+
 pub fn run(action: Action) -> Result<Status> {
     let file = state_dir()?.join("license.json");
     let mut state: Value = if file.exists() {
@@ -167,7 +209,9 @@ pub fn run(action: Action) -> Result<Status> {
     let source = cli_file()?;
     let cli = fs::read_to_string(&source)
         .or_else(|err| {
-            if state["token"].is_null() {
+            if state["token"].is_null() && state["vault"] != true
+                || matches!(action, Action::Logout)
+            {
                 fs::read_to_string(source.with_extension("key"))
             } else {
                 Err(err)
@@ -176,8 +220,16 @@ pub fn run(action: Action) -> Result<Status> {
         .unwrap_or_default()
         .trim()
         .to_owned();
-    let old = state["token"].as_str().unwrap_or_default().to_owned();
-    let mut imported = false;
+    if matches!(action, Action::Logout) {
+        if state["vault"] == true {
+            remove_credential(&vault(&id)?)?;
+        }
+        forget(&mut state, &cli);
+        save(&file, &state)?;
+        return Ok(Status::Login);
+    }
+    let old = read_credential(&state, &id)?;
+
     let token = match action {
         Action::Login(identity, password) => {
             let grant = validate(post(
@@ -225,10 +277,7 @@ pub fn run(action: Action) -> Result<Status> {
             &[("code", &code.trim().to_uppercase()), ("installation", &id)],
             "",
         )?,
-        _ if !cli.is_empty() && state["imported"] != hash(&cli) => {
-            imported = true;
-            cli.clone()
-        }
+        _ if !cli.is_empty() && state["imported"] != hash(&cli) => cli.clone(),
         _ if old.is_empty() => return Ok(Status::Login),
         _ => old.clone(),
     };
@@ -279,10 +328,12 @@ pub fn run(action: Action) -> Result<Status> {
         save(&file, &state)?;
     }
     let result = status?;
-    if imported {
+    if !cli.is_empty() {
         state["imported"] = json!(hash(&cli));
     }
-    state["token"] = json!(token);
+    if token != old || state["vault"] != true {
+        store_credential(&mut state, &vault(&id)?, &token)?;
+    }
     state["receipt"] = proof;
     state["high"] = if online {
         r["checkedAt"].clone()
@@ -296,6 +347,32 @@ pub fn run(action: Action) -> Result<Status> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn vault_migrates_plaintext_and_erases_on_logout() {
+        let entry =
+            keyring::Entry::new_with_credential(Box::new(keyring::mock::MockCredential::default()));
+        let token = random();
+        let mut state = json!({"token":token});
+        assert_eq!(read_credential(&state, "device").unwrap(), token);
+        store_credential(&mut state, &entry, &token).unwrap();
+        assert!(!state.to_string().contains(&token));
+        assert_eq!(entry.get_password().unwrap(), token);
+        remove_credential(&entry).unwrap();
+        assert!(matches!(entry.get_password(), Err(keyring::Error::NoEntry)));
+        remove_credential(&entry).unwrap();
+    }
+
+    #[test]
+    fn logout_preserves_device_and_disables_stale_cli_reactivation() {
+        let mut state =
+            json!({"id":"device","terms":"accepted","receipt":{},"token":"token","high":999});
+        forget(&mut state, "installer");
+        assert_eq!(
+            state,
+            json!({"id":"device","terms":"accepted","imported":hash("installer")})
+        );
+        assert_ne!(state["imported"], hash("relinked"));
+    }
     #[test]
     fn receipts_are_scoped_and_grace_is_bounded() {
         let mut r = json!({"app":"dlp","v":1,"platform":platform(),"credential":hash("secret"),"installation":"id",

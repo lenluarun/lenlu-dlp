@@ -141,8 +141,18 @@ pub fn process(
             cmd.args([flag, v]);
         }
     }
+    // --skip-download writes sidecars without firing yt-dlp's after_move
+    // hook. Keep each thumbnail separate from concurrent and previous jobs.
+    let mut thumbnail = None;
     if let Some(f) = format {
         std::fs::create_dir_all(dir)?;
+        if f == "thumbnail" {
+            thumbnail = Some(
+                tempfile::Builder::new()
+                    .prefix(".lenlu-cover-")
+                    .tempdir_in(dir)?,
+            );
+        }
         cmd.args([
             "--newline",
             "--progress",
@@ -154,7 +164,7 @@ pub fn process(
             "--no-overwrites",
             "-P",
         ])
-        .arg(dir)
+        .arg(thumbnail.as_ref().map_or(dir, |d| d.path()))
         .args([
             "-o",
             "%(title).110B [%(id).32B] [%(format_id).24B].%(ext)s",
@@ -179,8 +189,6 @@ pub fn process(
                 "--write-thumbnail",
                 "--convert-thumbnails",
                 "jpg",
-                "--print",
-                "after_move:%(thumbnails.-1.filepath)s",
             ]);
         } else {
             if settings["embedmetadata"] == true {
@@ -331,6 +339,28 @@ pub fn process(
             error.into()
         });
     }
+    if let Some(stage) = thumbnail {
+        let mut pictures = std::fs::read_dir(stage.path())?
+            .filter_map(|entry| entry.ok())
+            .filter(|entry| entry.path().extension().is_some_and(|ext| ext == "jpg"));
+        let photo = pictures.next().ok_or("No thumbnail available.")?;
+        if pictures.next().is_some()
+            || !photo.file_type()?.is_file()
+            || photo.metadata()?.len() == 0
+        {
+            return Err("Could not verify the thumbnail.".into());
+        }
+        let mut output = dir.join(photo.file_name());
+        if output.try_exists()? {
+            output = dir.join(format!(
+                "{} - {}.jpg",
+                photo.path().file_stem().unwrap().to_string_lossy(),
+                rand::random::<u32>()
+            ));
+        }
+        tempfile::TempPath::try_from_path(photo.path())?.persist_noclobber(&output)?;
+        return Ok(Value::String(output.display().to_string()));
+    }
     if format.is_some() {
         let file = PathBuf::from(text.lines().last().ok_or("No output file.")?);
         if !file.symlink_metadata()?.is_file()
@@ -400,6 +430,31 @@ fn packaged_runtime() {
         .as_str()
         .unwrap()
         .contains("LENLU-test"));
+    if let Ok(page) = std::env::var("LENLU_TEST_PAGE") {
+        for mode in ["thumbnail", "best"] {
+            let result = process(
+                &page,
+                Some(mode),
+                dst.path(),
+                Arc::default(),
+                |_| {},
+                &serde_json::json!({"writesubtitles":true}),
+                &Value::Null,
+            )
+            .unwrap();
+            let file = Path::new(result.as_str().unwrap());
+            assert!(file.starts_with(dst.path()));
+            if mode == "thumbnail" {
+                assert_eq!(file.extension().unwrap(), "jpg");
+                assert_eq!(image::image_dimensions(file).unwrap(), (320, 180));
+            } else {
+                assert_eq!(
+                    std::fs::read_to_string(file.with_extension("en.vtt")).unwrap(),
+                    "WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nLENLU\n"
+                );
+            }
+        }
+    }
     for (format, ext) in [("best", "mp4"), ("mp3", "mp3")] {
         let result = run_one(Some(format));
         let path = Path::new(result.as_str().unwrap());

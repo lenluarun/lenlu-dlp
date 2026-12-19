@@ -57,6 +57,18 @@ jobs:
         run: TEST_CHROME="$(command -v google-chrome)" node tests/interface.mjs
       - name: Check metadata, MP4 download and MP3 conversion
         run: node scripts/test-bundle.mjs
+      - name: Verify Windows installation, reinstallation and removal in a disposable profile
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/test-windows.ps1
+      - name: Check macOS archive extraction and installed tools
+        if: runner.os == 'macOS'
+        run: |
+          ditto -x -k dist/*-macOS-*.zip "$RUNNER_TEMP/installed"
+          app="$RUNNER_TEMP/installed/Lenlu-DLP.app"
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/MacOS/Lenlu-DLP" --check-tools
+          test "$("$app/Contents/MacOS/Lenlu-DLP" --version)" = "LENLU DLP $(node -p "require('./package.json').version")"
       - name: Build and check Linux installation packages
         if: runner.os == 'Linux'
         run: bash scripts/linux.sh
@@ -183,3 +195,5 @@ jobs:
           path: ios/Lenlu-DLP-iOS-unsigned.zip
           if-no-files-found: error
           compression-level: 0
+      - name: Verify native agreement, rotation and safe area on iPhone and iPad
+        run: bash scripts/test-ios.sh

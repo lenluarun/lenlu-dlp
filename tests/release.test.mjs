@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {generateKeyPairSync,sign} from 'node:crypto';
-import {nextVersion,manifest,checkVersions} from '../scripts/release.mjs';
+import {nextVersion,manifest,checkVersions,names,verifyRelease} from '../scripts/release.mjs';
 
 test('version planning is numeric and build metadata agrees',()=>{
   assert.equal(nextVersion('v4.5.2'),'4.6.0');
@@ -23,4 +23,19 @@ test('release verifier requires an exact current, signed, platform-specific resp
   assert.throws(()=>manifest(envelope(),'linux',trusted));
   for(const changes of [{size:0},{sha256:'abc'},{version:'1.0.0'},{kind:'wrong'}])assert.throws(()=>manifest(envelope(changes),'win',trusted));
   assert.throws(()=>manifest(envelope({platform:'ios',url:'https://apps.apple.com.other.invalid/'}),'ios',trusted));
+});
+
+test('stable title, tag, ten exact artifact names and local hashes must agree',()=>{
+  const version=checkVersions();
+  const assets=names.map(name=>({name,state:'uploaded',size:10,digest:'sha256:'+'a'.repeat(64)}));
+  const release={draft:false,prerelease:false,name:'LENLU DLP v'+version,tag_name:'v'+version,assets};
+  const local=names.map(name=>({name,size:10,sha256:'a'.repeat(64)}));
+  assert.equal(names.length,10);
+  verifyRelease(release,local);
+  for(const invalid of [{draft:true},{name:'LENLU DLP v4.1.3'},{tag_name:'v4.5.2'},
+    {assets:assets.slice(1)},{assets:[...assets,assets[0]]},{assets:[...assets,{name:'debug.apk'}]}]){
+    assert.throws(()=>verifyRelease({...release,...invalid},local));
+  }
+  local[0].sha256='b'.repeat(64);
+  assert.throws(()=>verifyRelease(release,local));
 });

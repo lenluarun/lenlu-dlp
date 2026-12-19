@@ -1,3 +1,4 @@
+import { validateUpdate } from './updates.js';
 import { ed25519 } from '@noble/curves/ed25519';
 import { sha256 } from '@noble/hashes/sha2';
 import { bytesToHex, randomBytes } from '@noble/hashes/utils';
@@ -191,15 +192,19 @@ check();
 
 // Only a signed manifest for this platform can offer an update. Android's
 // package installer also checks the signing identity against the installed app.
+window.updateProgress=(version,percent)=>{
+  if(version===release?.version) $('update').textContent=percent===100?'Verifying update…':'Downloading update '+percent+'%';
+};
 async function checkUpdate(manual=false) {
   try {
     const {payload,signature}=JSON.parse(await native('latest'));
-    if (!ed25519.verify(bytes(signature),encode(payload),bytes(publicKey).slice(-32))) return;
+    if (typeof payload!=='string'||payload.length>8192||!ed25519.verify(bytes(signature),encode(payload),bytes(publicKey).slice(-32))) throw Error('Invalid signature.');
     const candidate=JSON.parse(new TextDecoder().decode(bytes(payload)));
-    if (candidate.kind!=='lenlu-dlp-update-v1' || candidate.platform!==(android?'android':'ios')) return;
-    if (!/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(candidate.version)) return;
-    const rank=v=>v.split('.').reduce((n,x)=>n*100000+Number(x),0);
-    if (rank(candidate.version)<=rank('4.6.0')) return;
+    if (!validateUpdate(candidate,android?'android':'ios',await native('installedVersion'))) {
+      release=undefined;
+      $('update').hidden=true;
+      return;
+    }
     release=candidate;
     if(!manual)send({kind:'update',version:release.version});
     const update=$('update');
@@ -207,8 +212,8 @@ async function checkUpdate(manual=false) {
     update.textContent='Update to '+release.version;
     if (android) {
       native('stage',release).then(ready=>{
-        if (ready) update.textContent='Install verified update '+release.version;
-      }).catch(()=>{}); // Allow foreground retry even when prefetch is unavailable.
+        if (ready && candidate===release) update.textContent='Install verified update '+release.version;
+      }).catch(()=>{if(candidate===release)update.textContent='Retry update '+candidate.version;});
     }
     update.onclick=async()=>{
       if (busy) return note('Finish the current download before updating.');
@@ -217,7 +222,7 @@ async function checkUpdate(manual=false) {
       note('Downloading and verifying the update…');
       try { await native('update',release); note('Confirm the installation in Android.'); }
       catch(e){note(errorText(e));}
-      finally{update.disabled=false;}
+      finally{update.disabled=false;if(candidate===release)update.textContent='Update to '+candidate.version;}
     };
     return release.version;
   } catch { if(manual)throw Error("Update service unavailable."); }
