@@ -135,6 +135,7 @@ fn verify_windows(file: &Path) -> Result<()> {
             $current = Get-AuthenticodeSignature -LiteralPath $env:LENLU_CURRENT_EXE
             $next = Get-AuthenticodeSignature -LiteralPath $env:LENLU_NEXT_EXE
             if ($current.Status -ne 'Valid' -or $next.Status -ne 'Valid' -or
+                -not $current.TimeStamperCertificate -or -not $next.TimeStamperCertificate -or
                 $current.SignerCertificate.Thumbprint -ne $next.SignerCertificate.Thumbprint) { exit 1 }
         "#]).status()?;
     if !status.success() {
@@ -181,6 +182,12 @@ fn verify_mac(current: &Path, payload: &Path) -> Result<()> {
         return Err("macOS did not approve the update.".into());
     }
     Ok(())
+}
+
+fn staged_version(binary: &Path, expected: &str) -> Result<bool> {
+    let output = crate::media::command(binary).arg("--version").output()?;
+    Ok(output.status.success()
+        && std::str::from_utf8(&output.stdout)?.trim() == format!("LENLU DLP {expected}"))
 }
 
 impl Update {
@@ -260,7 +267,7 @@ impl Update {
         let meta: serde_json::Value = serde_json::from_slice(&fs::read(payload.join(marker))?)?;
         if meta["name"] != "lenlu-dlp"
             || meta["version"] != self.version
-            || !binary.symlink_metadata()?.is_file()
+            || !staged_version(&binary, &self.version)?
             || !crate::media::command(&binary)
                 .arg("--check-tools")
                 .status()?
@@ -348,4 +355,22 @@ fn streamed_update_requires_exact_bytes_before_completion() {
             .is_err()
         );
     }
+}
+
+#[cfg(all(test, unix))]
+#[test]
+fn staged_executable_must_report_the_signed_version() -> Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir()?;
+    let app = dir.path().join("Lenlu-DLP");
+    fs::write(
+        &app,
+        "#!/bin/sh\n[ \"$1\" = --version ] || exit 1\necho 'LENLU DLP 4.6.1'\n",
+    )?;
+    fs::set_permissions(&app, fs::Permissions::from_mode(0o700))?;
+    assert!(staged_version(&app, "4.6.1")?);
+    assert!(!staged_version(&app, "4.6.2")?);
+    fs::write(&app, "#!/bin/sh\necho 'LENLU DLP 4.6.1'\nexit 1\n")?;
+    assert!(!staged_version(&app, "4.6.1")?);
+    Ok(())
 }

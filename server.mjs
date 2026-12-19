@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {desktopChannel,verifiedUpdate} from './scripts/update-metadata.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFile, spawn, spawnSync } from 'node:child_process';
@@ -12,8 +13,8 @@ const __dirname = path.dirname(__filename);
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const HOST = '127.0.0.1';
-const APP_VERSION = '4.6.0';
-const UPDATE_URL = 'https://github.com/lenluarun/lenlu-dlp/releases/latest';
+const APP_VERSION = '4.6.1';
+const UPDATE_URL = 'https://ogd.lenlu.me/dlp';
 
 const GUI_DIR = path.join(__dirname, 'app', 'gui');
 const LANDING_DIR = path.join(__dirname, 'landing');
@@ -115,7 +116,7 @@ function loadSettings() {
       const data = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf-8'));
       const merged = { ...defaults, ...data };
       merged.downloads_dir = process.env.LENLU_DOWNLOADS ? DOWNLOADS_DIR : resolveDownloadsDir(merged.downloads_dir);
-      if (!merged.installed_version) merged.installed_version = APP_VERSION;
+      merged.installed_version = APP_VERSION;
       return merged;
     }
   } catch (err) {
@@ -777,8 +778,7 @@ const server = http.createServer(async (req, res) => {
 
   // 3. Version endpoint
   if (pathname === '/api/version') {
-    const settings = loadSettings();
-    const installedVersion = settings.installed_version || APP_VERSION;
+    const installedVersion = APP_VERSION;
     const latestVersion = latestCheckedRelease?.latest_version && compareSemver(latestCheckedRelease.latest_version, installedVersion) > 0
       ? latestCheckedRelease.latest_version
       : installedVersion;
@@ -1241,60 +1241,28 @@ const server = http.createServer(async (req, res) => {
 
   // App updates
   if (pathname === '/api/app-update/check') {
-    const settings = loadSettings();
-    const currentVersion = settings.installed_version || APP_VERSION;
+    // The optional browser preview must never offer an arbitrary repository's
+    // first asset, or treat an unavailable channel as proof of being current.
+    latestCheckedRelease = null;
     try {
-      const repoParam = parsedUrl.searchParams.get('repo') || 'lenluarun/lenlu-dlp';
-      const safeRepo = /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(repoParam) ? repoParam : 'lenluarun/lenlu-dlp';
-      const ghRes = await fetch(`https://api.github.com/repos/${safeRepo}/releases/latest`, {
-        headers: { 'User-Agent': 'LENLU-DLP-Update-Checker/3.1' },
-        signal: AbortSignal.timeout(5000),
+      const channel = desktopChannel(process.platform,process.arch);
+      const response = await fetch('https://ogd.lenlu.me/api/dlp/updates/'+channel,{
+        redirect:'error',signal:AbortSignal.timeout(10000)
       });
-      if (ghRes.ok) {
-        const data = await ghRes.json();
-        const latestTag = (data.tag_name || '').replace(/^v/i, '').trim();
-        const hasUpdate = Boolean(latestTag && compareSemver(latestTag, currentVersion) > 0);
-        const effectiveLatest = hasUpdate ? latestTag : currentVersion;
-        latestCheckedRelease = {
-          latest_version: effectiveLatest,
-          remote_tag: latestTag || currentVersion,
-          update_url: data.html_url || UPDATE_URL,
-          download_url: data.assets?.[0]?.browser_download_url || null,
-          release_name: data.name || `Release v${effectiveLatest}`,
-          release_notes: hasUpdate
-            ? (data.body || `Official GitHub Release v${latestTag}.`)
-            : `You are running v${currentVersion}, which is up to date${latestTag ? ` (latest GitHub release: v${latestTag})` : ''}.`,
-          published_at: data.published_at,
-        };
-        return sendJson(res, 200, {
-          current_version: currentVersion,
-          installed_version: currentVersion,
-          latest_version: effectiveLatest,
-          remote_latest_version: latestTag || currentVersion,
-          has_update: hasUpdate,
-          update_url: latestCheckedRelease.update_url,
-          download_url: latestCheckedRelease.download_url,
-          release_name: latestCheckedRelease.release_name,
-          release_notes: latestCheckedRelease.release_notes,
-          published_at: data.published_at,
-          assets: (data.assets || []).map((a) => ({
-            name: a.name,
-            url: a.browser_download_url,
-            size_mb: Math.round(a.size / (1024 * 1024)),
-          })),
-        });
-      }
-    } catch {}
-    return sendJson(res, 200, {
-      current_version: currentVersion,
-      installed_version: currentVersion,
-      latest_version: currentVersion,
-      has_update: false,
-      update_url: UPDATE_URL,
-      release_name: `Release v${currentVersion}`,
-      release_notes: 'You are currently running the latest version.',
-      assets: [],
-    });
+      if (!response.ok) throw Error('Unavailable');
+      const update=verifiedUpdate(await response.json(),channel);
+      const newer=compareSemver(update.version,APP_VERSION)>0;
+      latestCheckedRelease={
+        current_version:APP_VERSION, installed_version:APP_VERSION,
+        latest_version:newer ? update.version : APP_VERSION, remote_latest_version:update.version,
+        has_update:newer, update_url:UPDATE_URL, download_url:null, assets:[],
+        release_name:'LENLU DLP v'+update.version,
+        release_notes:newer ? 'Use the verified desktop installer to upgrade.' : 'No newer update is available.'
+      };
+      return sendJson(res,200,latestCheckedRelease);
+    } catch {
+      return sendJson(res,503,{detail:'A verified update is unavailable. Try again later.'});
+    }
   }
 
   if (pathname === '/api/app-update/download' || pathname === '/api/app-update/install') {

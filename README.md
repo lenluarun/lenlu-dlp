@@ -1,6 +1,8 @@
 <img src="mobile/web/logo.png" width="80" alt="LENLU DLP">
 
-# LENLU DLP 4.6.0
+# LENLU DLP 4.6.1
+
+This is a development candidate. Version 4.6.0 has no installers. Wait for a verified release before installing or upgrading.
 
 Fetch media information, choose a format and save a file on your own device. Use the app only for copyright-free material when its source permits downloading.
 
