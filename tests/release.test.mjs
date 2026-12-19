@@ -91,3 +91,23 @@ test('missing Android inputs fail before signing and never print supplied values
   assert.match(run.stderr,/Missing signing inputs: ANDROID_KEYSTORE_B64 ANDROID_STORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_SIGNER_SHA256/);
   assert.ok(!(run.stdout+run.stderr).includes(env.ANDROID_KEY_PASSWORD));
 });
+
+import {desktopChannel,verifiedUpdate} from '../scripts/update-metadata.mjs';
+test('preview chooses a supported architecture and rejects noncanonical envelopes',()=>{
+  assert.equal(desktopChannel('win32','x64'),'win');
+  assert.equal(desktopChannel('darwin','arm64'),'macarm');
+  assert.equal(desktopChannel('darwin','x64'),'macintel');
+  assert.equal(desktopChannel('linux','x64'),'linux');
+  assert.throws(()=>desktopChannel('linux','arm64'));
+  const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+  const key=publicKey.export({type:'spki',format:'der'}).toString('base64');
+  function envelope(version){
+    const payload=Buffer.from(JSON.stringify({kind:'lenlu-dlp-update-v1',platform:'linux',version,size:7,sha256:'0'.repeat(64)})).toString('base64url');
+    return {payload,signature:sign(null,Buffer.from(payload),privateKey).toString('base64url')};
+  }
+  const next=envelope('5.0.0');
+  assert.equal(verifiedUpdate(next,'linux',key).version,'5.0.0');
+  assert.throws(()=>verifiedUpdate(envelope('5.00.0'),'linux',key));
+  assert.throws(()=>verifiedUpdate({...next,signature:next.signature+'!'},'linux',key));
+  assert.throws(()=>verifiedUpdate(next,'win',key));
+});

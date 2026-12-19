@@ -1,7 +1,7 @@
 // Read-only by default. A checksum proves integrity, not signing or QA approval.
 import {execFileSync} from 'node:child_process';
-import {appleDestination} from '../mobile/src/updates.js';
-import {createHash,createPublicKey,verify} from 'node:crypto';
+import {verifiedUpdate} from './update-metadata.mjs';
+import {createHash} from 'node:crypto';
 import {createReadStream,readFileSync,writeFileSync,lstatSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -107,14 +107,9 @@ function verifyInventory(release,entries,draft){
     summary[0].size===Buffer.byteLength(expected)&&summary[0].digest==='sha256:'+createHash('sha256').update(expected).digest('hex'),
     'Missing or inconsistent SHA256SUMS.txt, or unexpected distribution asset');
 }
-export function manifest({payload,signature},platform,key=publicKey){
-  required(typeof payload==='string'&&payload.length<8192&&typeof signature==='string','Malformed envelope');
-  const signer=createPublicKey({key:Buffer.from(key,'base64'),type:'spki',format:'der'});
-  required(signer.asymmetricKeyType==='ed25519'&&verify(null,Buffer.from(payload),signer,Buffer.from(signature,'base64url')),'Invalid signature');
-  const data=JSON.parse(Buffer.from(payload,'base64url'));
-  required(data.kind==='lenlu-dlp-update-v1'&&data.platform===platform&&data.version===version,'Incorrect product, platform or version');
-  if(platform==='ios')required(appleDestination(data.url),'Unexpected Apple host');
-  else required(Object.hasOwn(suffix,platform)&&Number.isSafeInteger(data.size)&&data.size>0&&data.size<=2147483647&&/^[0-9a-f]{64}$/.test(data.sha256),'Invalid size or hash');
+export function manifest(envelope,platform,key=publicKey){
+  const data=verifiedUpdate(envelope,platform,key);
+  required(data.version===version,'Incorrect release version');
   return data;
 }
 async function command([action='check',arg]){
