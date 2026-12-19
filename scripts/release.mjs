@@ -60,7 +60,7 @@ async function inventory(dir){
   for(const name of names){
     const path=join(dir,name);
     const stat=lstatSync(path);
-    required(stat.isFile()&&stat.size>0&&stat.size<=2**31,'Invalid distribution file '+name);
+    required(stat.isFile()&&stat.size>0&&stat.size<=2147483647,'Invalid distribution file '+name);
     const hash=createHash('sha256');
     for await(const block of createReadStream(path))hash.update(block);
     entries.push({name,size:stat.size,sha256:hash.digest('hex')});
@@ -76,7 +76,7 @@ export function verifyRelease(release,entries=[]){
   for(const name of names){
     const matches=release.assets.filter(a=>a.name===name);
     const a=matches[0];
-    required(matches.length===1&&a.state==='uploaded'&&Number.isSafeInteger(a.size)&&a.size>0&&a.size<=2**31&&
+    required(matches.length===1&&a.state==='uploaded'&&Number.isSafeInteger(a.size)&&a.size>0&&a.size<=2147483647&&
       /^sha256:[0-9a-f]{64}$/.test(a.digest),'Missing or invalid asset '+name);
     if(entries.length){
       const local=entries.find(x=>x.name===name);
@@ -92,7 +92,7 @@ export function manifest({payload,signature},platform,key=publicKey){
   const data=JSON.parse(Buffer.from(payload,'base64url'));
   required(data.kind==='lenlu-dlp-update-v1'&&data.platform===platform&&data.version===version,'Incorrect product, platform or version');
   if(platform==='ios')required(/^https:\/\/(apps|testflight)\.apple\.com\//.test(data.url),'Unexpected Apple host');
-  else required(Object.hasOwn(suffix,platform)&&Number.isSafeInteger(data.size)&&data.size>0&&data.size<=2**31&&/^[0-9a-f]{64}$/.test(data.sha256),'Invalid size or hash');
+  else required(Object.hasOwn(suffix,platform)&&Number.isSafeInteger(data.size)&&data.size>0&&data.size<=2147483647&&/^[0-9a-f]{64}$/.test(data.sha256),'Invalid size or hash');
   return data;
 }
 async function command([action='check',arg]){

@@ -393,22 +393,20 @@ impl Player {
         );
         if self.picture.is_none() {
             self.ready = self.sound.heard.load(Relaxed);
-            if self.output.is_none() {
-                self.playing = false
-            } else if !self.ready
-                && self
-                    .output
-                    .as_mut()
-                    .unwrap()
-                    .1
-                     .0
-                    .try_wait()
-                    .ok()
-                    .flatten()
-                    .is_some_and(|s| !s.success())
-            {
-                self.error = "Unable to decode audio.".into();
-                self.playing = false
+            if let Some((_, decoder)) = &mut self.output {
+                if !self.ready
+                    && decoder
+                        .0
+                        .try_wait()
+                        .ok()
+                        .flatten()
+                        .is_some_and(|s| !s.success())
+                {
+                    self.error = "Unable to decode audio.".into();
+                    self.playing = false;
+                }
+            } else {
+                self.playing = false;
             }
         }
         if self.pos >= info.duration {

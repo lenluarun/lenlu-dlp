@@ -17,7 +17,7 @@ use std::{
 };
 
 pub fn now() -> i64 {
-    chrono::Utc::now().timestamp()
+    jiff::Timestamp::now().as_second()
 }
 pub fn bytes(n: u64) -> String {
     let (scale, unit) = if n >= 1 << 30 {

@@ -66,10 +66,10 @@ fn button(ui: &mut Ui, s: &str, accent: Color32) -> bool {
     .clicked()
 }
 fn stamp(t: i64) -> String {
-    chrono::DateTime::from_timestamp(t, 0)
+    jiff::Timestamp::from_second(t)
         .map(|d| {
-            d.with_timezone(&chrono::Local)
-                .format("%d %b %Y  %H:%M")
+            d.to_zoned_datetime(jiff::tz::TimeZone::system())
+                .strftime("%d %b %Y  %H:%M")
                 .to_string()
         })
         .unwrap_or_default()
@@ -1866,6 +1866,10 @@ impl Drop for App {
         }
     }
 }
+fn rgb([r, g, b]: [u8; 3]) -> Color32 {
+    Color32::from_rgb(r, g, b)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1882,7 +1886,4 @@ mod tests {
         assert_eq!(fs::read(dir.join("new.mp4")).unwrap(), b"a");
         assert_eq!(fs::read(dir.join("b.mp4")).unwrap(), b"b")
     }
-}
-fn rgb([r, g, b]: [u8; 3]) -> Color32 {
-    Color32::from_rgb(r, g, b)
 }
