@@ -20,19 +20,8 @@ use std::{
 };
 
 const ICON: &[u8] = include_bytes!("../../mobile/web/logo.png");
-const GROUPS: &[u8] = include_bytes!("../assets/groups.png");
-const NAV: [&str; 10] = [
-    "Home",
-    "Formats",
-    "Batch",
-    "Queue",
-    "Process console",
-    "Library",
-    "History",
-    "Statistics",
-    "Converter",
-    "Settings",
-];
+const GROUPS: &[u8] = include_bytes!("../assets/groups-lockup.png");
+mod classic;
 const THEMES: [(&str, [u8; 3], [u8; 3]); 7] = [
     ("Dark", [164, 136, 255], [14, 13, 23]),
     ("Green", [112, 237, 166], [11, 21, 19]),
@@ -45,20 +34,23 @@ const THEMES: [(&str, [u8; 3], [u8; 3]); 7] = [
 const MUTED: Color32 = Color32::from_rgb(174, 172, 197);
 const GOOD: Color32 = Color32::from_rgb(100, 225, 173);
 const PINK: Color32 = Color32::from_rgb(255, 134, 158);
-const CARD: Color32 = Color32::from_rgb(29, 28, 42);
+const CARD: Color32 = Color32::from_black_alpha(48);
 const LINE: Color32 = Color32::from_rgb(59, 56, 79);
 fn panel() -> eg::Frame {
     eg::Frame::new()
         .fill(CARD)
-        .stroke(Stroke::new(1_f32, LINE))
-        .corner_radius(12)
+        .stroke(Stroke::new(
+            1_f32,
+            Color32::from_rgba_premultiplied(39, 39, 39, 39),
+        ))
+        .corner_radius(21)
         .inner_margin(18)
 }
 fn label(s: impl Into<String>) -> RichText {
     RichText::new(s).monospace().size(12.).color(MUTED)
 }
 fn title(ui: &mut Ui, s: &str) {
-    ui.label(RichText::new(s).size(26.).strong());
+    ui.label(RichText::new(s).font(classic::bold(24.)));
     ui.add_space(6.);
 }
 fn button(ui: &mut Ui, s: &str, accent: Color32) -> bool {
@@ -89,7 +81,7 @@ fn icon(ctx: &Context, bytes: &[u8], name: &str) -> TextureHandle {
     ctx.load_texture(
         name,
         ColorImage::from_rgba_unmultiplied([png.width() as usize, png.height() as usize], &png),
-        TextureOptions::LINEAR,
+        TextureOptions::LINEAR.with_mipmap_mode(Some(TextureFilter::Linear)),
     )
 }
 fn auth_error(error: Box<dyn std::error::Error + Send + Sync>) -> String {
@@ -141,6 +133,7 @@ struct App {
     rx: Receiver<Event>,
     logo: TextureHandle,
     groups: TextureHandle,
+    terminal: classic::Terminal,
     root: PathBuf,
     dir: PathBuf,
     prefs: Value,
@@ -212,7 +205,7 @@ pub fn start() -> Result<()> {
     let jobs = queue::restore(&root.join("queue.json"))?;
     let view = ViewportBuilder::default()
         .with_title("LENLU DLP")
-        .with_inner_size([1060., 720.])
+        .with_inner_size([1320., 820.])
         .with_min_inner_size([720., 510.])
         .with_icon(eframe::icon_data::from_png_bytes(ICON)?);
     let options = eframe::NativeOptions {
@@ -224,82 +217,7 @@ pub fn start() -> Result<()> {
         options,
         Box::new(move |cc| {
             let ctx = cc.egui_ctx.clone();
-            let mut fonts = FontDefinitions::default();
-            for (name, family, data) in [
-                (
-                    "DM Sans",
-                    FontFamily::Proportional,
-                    &include_bytes!("../assets/dm-sans.ttf")[..],
-                ),
-                (
-                    "JetBrains Mono",
-                    FontFamily::Monospace,
-                    &include_bytes!("../assets/jetbrains-mono.ttf")[..],
-                ),
-            ] {
-                fonts
-                    .font_data
-                    .insert(name.into(), FontData::from_static(data).into());
-                fonts
-                    .families
-                    .get_mut(&family)
-                    .unwrap()
-                    .insert(0, name.into());
-            }
-            ctx.set_fonts(fonts);
-            let (tx, rx) = mpsc::channel();
-            let mut app = App {
-                logo: icon(&ctx, ICON, "dlp"),
-                groups: icon(&ctx, GROUPS, "groups"),
-                ctx,
-                tx,
-                rx,
-                root,
-                dir,
-                format: prefs["format"].as_str().unwrap_or("best").into(),
-                limit: prefs["concurrent"].as_u64().unwrap_or(2).clamp(1, 6) as usize,
-                retries: prefs["retries"].as_u64().unwrap_or(2).min(5) as u8,
-                theme: prefs["theme_id"].as_u64().unwrap_or(0).min(6) as usize,
-                alerts: prefs["alerts"] != false,
-                prefs,
-                jobs,
-                tab: 0,
-                account: Account::default(),
-                url: String::new(),
-                batch: String::new(),
-                query: String::new(),
-                info: Value::Null,
-                source: String::new(),
-                fetching: None,
-                cache: None,
-                thumb: None,
-                workers: vec![],
-                delay: 0,
-                subtitles: false,
-                private: false,
-                player: None,
-                files: vec![],
-                delete: None,
-                logs: vec![],
-                toast: String::new(),
-                checking: false,
-                next_update: Instant::now(),
-                update: None,
-                update_note: "No update check yet".into(),
-                install: false,
-                convert: String::new(),
-                codec: "mp3".into(),
-                filter: String::new(),
-                wall: None,
-                unread: 0,
-                show_log: false,
-                auto_scroll: true,
-                console_filter: String::new(),
-            };
-            app.style();
-            if let Some(path) = app.prefs["wallpaper"].as_str() {
-                app.load_image(path.into(), false);
-            }
+            let mut app = App::create(ctx, root, dir, prefs, jobs);
             app.auth(Action::Check);
             Ok(Box::new(app))
         }),
@@ -309,6 +227,96 @@ pub fn start() -> Result<()> {
     Ok(())
 }
 impl App {
+    fn create(ctx: Context, root: PathBuf, dir: PathBuf, prefs: Value, jobs: Vec<Job>) -> Self {
+        let mut fonts = FontDefinitions::default();
+        for (name, family, data) in [
+            (
+                "DM Sans",
+                FontFamily::Proportional,
+                &include_bytes!("../assets/dm-sans.ttf")[..],
+            ),
+            (
+                "JetBrains Mono",
+                FontFamily::Monospace,
+                &include_bytes!("../assets/jetbrains-mono.ttf")[..],
+            ),
+        ] {
+            fonts
+                .font_data
+                .insert(name.into(), FontData::from_static(data).into());
+            fonts
+                .families
+                .get_mut(&family)
+                .unwrap()
+                .insert(0, name.into());
+        }
+        let bold = "DM Sans Bold";
+        fonts.font_data.insert(
+            bold.into(),
+            FontData::from_static(include_bytes!("../assets/dm-sans-bold.ttf")).into(),
+        );
+        let mut names = fonts.families[&FontFamily::Proportional].clone();
+        names.insert(0, bold.into());
+        fonts
+            .families
+            .insert(FontFamily::Name("bold".into()), names);
+        ctx.set_fonts(fonts);
+        let (tx, rx) = mpsc::channel();
+        let app = App {
+            logo: icon(&ctx, ICON, "dlp"),
+            groups: icon(&ctx, GROUPS, "groups"),
+            terminal: classic::Terminal::new(&ctx),
+            ctx,
+            tx,
+            rx,
+            root,
+            dir,
+            format: prefs["format"].as_str().unwrap_or("best").into(),
+            limit: prefs["concurrent"].as_u64().unwrap_or(2).clamp(1, 6) as usize,
+            retries: prefs["retries"].as_u64().unwrap_or(2).min(5) as u8,
+            theme: prefs["theme_id"].as_u64().unwrap_or(0).min(6) as usize,
+            alerts: prefs["alerts"] != false,
+            prefs,
+            jobs,
+            tab: 0,
+            account: Account::default(),
+            url: String::new(),
+            batch: String::new(),
+            query: String::new(),
+            info: Value::Null,
+            source: String::new(),
+            fetching: None,
+            cache: None,
+            thumb: None,
+            workers: vec![],
+            delay: 0,
+            subtitles: false,
+            private: false,
+            player: None,
+            files: vec![],
+            delete: None,
+            logs: vec![],
+            toast: String::new(),
+            checking: false,
+            next_update: Instant::now(),
+            update: None,
+            update_note: "No update check yet".into(),
+            install: false,
+            convert: String::new(),
+            codec: "mp3".into(),
+            filter: String::new(),
+            wall: None,
+            unread: 0,
+            show_log: false,
+            auto_scroll: true,
+            console_filter: String::new(),
+        };
+        app.style();
+        if let Some(path) = app.prefs["wallpaper"].as_str() {
+            app.load_image(path.into(), false);
+        }
+        app
+    }
     fn accent(&self) -> Color32 {
         rgb(THEMES[self.theme].1)
     }
@@ -326,7 +334,14 @@ impl App {
         s.visuals.selection.bg_fill = self.accent().gamma_multiply(0.36);
         s.visuals.hyperlink_color = self.accent();
         s.spacing.item_spacing = vec2(9., 10.);
-        s.spacing.button_padding = vec2(12., 8.);
+        s.spacing.button_padding = vec2(13., 8.);
+        for widget in [
+            &mut s.visuals.widgets.inactive,
+            &mut s.visuals.widgets.active,
+            &mut s.visuals.widgets.hovered,
+        ] {
+            widget.corner_radius = CornerRadius::same(18);
+        }
         s.spacing.interact_size.y = 32.;
         s.visuals.extreme_bg_color = Color32::from_rgb(15, 14, 25);
         s.text_styles
@@ -358,6 +373,7 @@ impl App {
     }
     fn log(&mut self, message: impl Into<String>) {
         self.toast = message.into();
+        self.terminal.last_notice = Instant::now();
         self.logs
             .push(format!("{}    {}", stamp(now()), self.toast));
         self.unread += 1;
@@ -490,6 +506,9 @@ impl App {
         })
     }
     fn enqueue(&mut self, src: String, mode: String, convert: bool) {
+        self.enqueue_with_phase(src, mode, convert, Phase::Waiting)
+    }
+    fn enqueue_with_phase(&mut self, src: String, mode: String, convert: bool, phase: Phase) {
         let src = src.trim().to_string();
         if !convert && media::target(&src).is_err() {
             self.log("Enter a valid URL or search phrase.");
@@ -504,6 +523,7 @@ impl App {
             return;
         }
         let mut job = Job::new(src, mode, self.dir.clone(), convert);
+        job.phase = phase;
         job.after = now() + self.delay as i64 * 60;
         job.subtitle = self.subtitles;
         job.private = self.private;
@@ -627,6 +647,12 @@ impl App {
                     if let Some(j) = self.jobs.iter_mut().find(|j| j.id == id) {
                         j.finish(res, self.retries);
                         let phase = j.phase;
+                        if phase == Phase::Saved && !j.convert {
+                            self.terminal.count += 1;
+                            self.terminal.total = self.terminal.total.saturating_add(j.size);
+                        } else if phase == Phase::Failed && !j.convert {
+                            self.terminal.failed += 1;
+                        }
                         let err = j.error.clone();
                         self.persist();
                         match phase {
@@ -677,9 +703,8 @@ impl App {
             });
         });
     }
-    fn footer(&self, ui: &mut Ui) {
-        ui.horizontal(|ui| {
-            ui.image((self.groups.id(), vec2(20., 23.)));
+    fn support_links(&self, ui: &mut Ui) {
+        ui.horizontal_wrapped(|ui| {
             ui.label(
                 RichText::new("Developed by LENLU GROUPS")
                     .color(MUTED)
@@ -938,113 +963,8 @@ impl App {
             );
         });
     }
-    fn home(&mut self, ui: &mut Ui) {
-        let accent = self.accent();
-        title(ui, "Media terminal");
-        panel().show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.label(label("01   /   SOURCE").color(accent));
-            ui.horizontal(|ui| {
-                let resp = ui.add_sized(
-                    [ui.available_width() - 125., 40.],
-                    TextEdit::singleline(&mut self.url)
-                        .hint_text("Paste a media URL or enter a search")
-                        .margin(vec2(10., 9.)),
-                );
-                if resp.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
-                    self.fetch(false)
-                }
-                if ui.button("Paste").clicked() {
-                    if let Ok(s) = arboard::Clipboard::new().and_then(|mut v| v.get_text()) {
-                        if s.lines().count() > 1 {
-                            self.batch = s;
-                            self.tab = 2
-                        } else {
-                            self.url = s.trim().into()
-                        }
-                    }
-                }
-                if ui.button("Clear").clicked() {
-                    self.url.clear();
-                    self.info = Value::Null;
-                    self.thumb = None
-                }
-            });
-            self.format_select(ui);
-            ui.horizontal_wrapped(|ui| {
-                if let Some(flag) = &self.fetching {
-                    ui.spinner();
-                    if ui.button("Cancel fetch").clicked() {
-                        flag.store(true, Ordering::Relaxed)
-                    }
-                } else if button(ui, "Fetch info", accent) {
-                    self.fetch(false)
-                }
-                if ui
-                    .button(if self.delay > 0 {
-                        "Schedule"
-                    } else {
-                        "Quick download"
-                    })
-                    .clicked()
-                {
-                    self.enqueue(self.url.clone(), self.format.clone(), false)
-                }
-                if self.info.is_object() && ui.button("Refresh").clicked() {
-                    self.fetch(true)
-                }
-            });
-        });
-        ui.add_space(5.);
-        if self.info.is_object() && self.source == self.url.trim() {
-            panel().show(ui, |ui| {
-                ui.set_width(ui.available_width());
-                ui.horizontal(|ui| {
-                    if let Some(t) = &self.thumb {
-                        ui.add(Image::new(t).max_width(180.).max_height(120.));
-                    }
-                    ui.vertical(|ui| {
-                        ui.label(label("02   /   MEDIA DETAILS").color(accent));
-                        ui.label(
-                            RichText::new(self.info["title"].as_str().unwrap_or_default())
-                                .size(19.),
-                        );
-                        let fields = [
-                            "uploader",
-                            "duration_string",
-                            "upload_date",
-                            "extractor",
-                            "live_status",
-                        ]
-                        .map(|f| self.info[f].as_str().unwrap_or(""))
-                        .into_iter()
-                        .filter(|x| !x.is_empty())
-                        .collect::<Vec<_>>()
-                        .join("    /    ");
-                        ui.label(fields);
-                        if ui
-                            .button(format!(
-                                "Browse {} streams",
-                                self.info["formats"].as_array().map_or(0, Vec::len)
-                            ))
-                            .clicked()
-                        {
-                            self.tab = 1;
-                        }
-                    });
-                });
-            });
-        } else {
-            ui.label(label("RECENT FILES"));
-            self.library(ui, true);
-        }
-        ui.add_space(8.);
-        ui.label(label(
-            "Use only copyright-free media you have permission to download.",
-        ));
-    }
     fn formats(&mut self, ui: &mut Ui) {
-        title(ui, "Format matrix");
+        self.stream_filters(ui);
         self.format_select(ui);
         ui.add(
             TextEdit::singleline(&mut self.filter)
@@ -1078,6 +998,7 @@ impl App {
                         let id = s("format_id");
                         let codec = format!("{} / {}", s("vcodec"), s("acodec"));
                         if id == "—"
+                            || !self.filter_kind(f)
                             || f["has_drm"] == true
                             || s("protocol") == "mhtml"
                             || !format!("{} {} {} {}", id, s("ext"), s("resolution"), codec)
@@ -1128,28 +1049,6 @@ impl App {
             self.save();
             if video {
                 self.log("Video only. Select Add best audio to merge.")
-            }
-        }
-    }
-    fn batch(&mut self, ui: &mut Ui) {
-        title(ui, "Batch downloads");
-        self.format_select(ui);
-        ui.add(
-            TextEdit::multiline(&mut self.batch)
-                .desired_width(f32::INFINITY)
-                .desired_rows(10)
-                .font(TextStyle::Monospace)
-                .hint_text("One URL per line"),
-        );
-        if button(ui, "Queue batch", self.accent()) {
-            for line in self
-                .batch
-                .clone()
-                .lines()
-                .map(str::trim)
-                .filter(|l| !l.is_empty())
-            {
-                self.enqueue(line.into(), self.format.clone(), false)
             }
         }
     }
@@ -1332,8 +1231,20 @@ impl App {
                 })
             });
         }
-        if count == 0 {
-            ui.label("No matching tasks.");
+        if count == 0 && self.tab != 4 {
+            let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 108.), Sense::hover());
+            ui.painter().rect_filled(r, 16, CARD);
+            ui.painter().text(
+                r.center(),
+                Align2::CENTER_CENTER,
+                if history {
+                    "No matching tasks."
+                } else {
+                    "No items in queue. Add URLs above or from the Download tab."
+                },
+                FontId::proportional(13.),
+                MUTED,
+            );
         }
         if let Some(i) = up {
             self.jobs.swap(i - 1, i);
@@ -1446,13 +1357,13 @@ impl App {
         }
     }
     fn settings(&mut self, ui: &mut Ui) {
-        title(ui, "Settings");
+        classic::heading(ui, "Settings", "System Configuration");
         let accent = self.accent();
         panel().show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(label("DOWNLOADS").color(accent));
+            ui.label(label("DOWNLOAD_DIRECTORY_PATH").color(accent));
             ui.label(self.dir.display().to_string());
-            if ui.button("Choose folder").clicked() {
+            if ui.button("SELECT_FOLDER").clicked() {
                 if let Some(dir) = rfd::FileDialog::new()
                     .set_directory(&self.dir)
                     .pick_folder()
@@ -1609,36 +1520,38 @@ impl App {
         ui.collapsing("Third-party notices", |ui| {
             ui.label(include_str!("../THIRD-PARTY.txt"));
         });
-        self.footer(ui);
+        self.support_links(ui);
     }
     fn main_view(&mut self, ui: &mut Ui) {
         let accent = self.accent();
         match self.tab {
             0 => self.home(ui),
             1 => {
-                ui.horizontal_wrapped(|ui| {
-                    if self.info.is_object() && button(ui, "Queue selected", accent) {
-                        self.enqueue(self.source.clone(), self.format.clone(), false)
-                    }
-                    if let Some(rows) = self.info["formats"].as_array() {
-                        if rows
-                            .iter()
-                            .any(|row| row["format_id"] == self.format && row["acodec"] == "none")
-                            && ui.button("Add best audio").clicked()
-                        {
-                            self.format.push_str("+ba");
+                classic::heading(ui, "Formats", "Stream Format Matrix");
+                if self.info.is_object() {
+                    ui.horizontal_wrapped(|ui| {
+                        if self.info.is_object() && button(ui, "Queue selected", accent) {
+                            self.enqueue(self.source.clone(), self.format.clone(), false)
                         }
-                    }
-                });
+                        if let Some(rows) = self.info["formats"].as_array() {
+                            if rows.iter().any(|row| {
+                                row["format_id"] == self.format && row["acodec"] == "none"
+                            }) && ui.button("Add best audio").clicked()
+                            {
+                                self.format.push_str("+ba");
+                            }
+                        }
+                    });
+                }
                 self.formats(ui)
             }
             2 => self.batch(ui),
             3 => {
-                title(ui, "Download queue");
+                self.queue_header(ui);
                 self.tasks(ui, false);
             }
             4 => {
-                title(ui, "Process console");
+                self.monitor(ui);
                 self.tasks(ui, false);
                 ui.horizontal_wrapped(|ui| {
                     ui.checkbox(&mut self.auto_scroll, "Auto-scroll");
@@ -1650,7 +1563,7 @@ impl App {
                     if ui.button("Copy log").clicked() {
                         ui.ctx().copy_text(self.logs.join("\n"))
                     }
-                    if ui.button("Export").clicked() {
+                    if ui.button("EXPORT_LOG").clicked() {
                         if let Some(p) = rfd::FileDialog::new()
                             .set_file_name("lenlu.log")
                             .save_file()
@@ -1660,36 +1573,45 @@ impl App {
                             }
                         }
                     }
-                    if ui.button("Clear").clicked() {
+                    if ui.button("CLEAR_BUFFER").clicked() {
                         self.logs.clear();
                         self.toast.clear();
                         self.unread = 0;
                     }
                 });
-                ScrollArea::vertical()
-                    .id_salt("logs")
-                    .max_height(340.)
-                    .stick_to_bottom(self.auto_scroll)
+                ui.label(label("STDOUT_STREAM  //  LENLU_DLP_LOG"));
+                eg::Frame::new()
+                    .fill(Color32::from_black_alpha(145))
+                    .corner_radius(15)
+                    .inner_margin(16)
                     .show(ui, |ui| {
-                        for l in &self.logs {
-                            if l.to_lowercase()
-                                .contains(&self.console_filter.to_lowercase())
-                            {
-                                ui.label(label(l));
-                            }
-                        }
+                        ui.set_width(ui.available_width());
+                        ui.set_min_height(180.);
+                        ScrollArea::vertical()
+                            .id_salt("logs")
+                            .max_height(340.)
+                            .stick_to_bottom(self.auto_scroll)
+                            .show(ui, |ui| {
+                                for l in &self.logs {
+                                    if l.to_lowercase()
+                                        .contains(&self.console_filter.to_lowercase())
+                                    {
+                                        ui.label(label(l));
+                                    }
+                                }
+                            });
                     });
             }
             5 => {
-                title(ui, "Media library");
+                classic::heading(ui, "Library", "Local Media Library");
                 self.library(ui, false)
             }
             6 => {
-                title(ui, "Download history");
+                classic::heading(ui, "Batch", "Download History");
                 self.tasks(ui, true)
             }
             7 => {
-                title(ui, "Statistics");
+                self.stats_header(ui);
                 panel().show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.label(label("LOCAL ACTIVITY   /   RETAINED HISTORY"));
@@ -1720,7 +1642,7 @@ impl App {
                 });
             }
             8 => {
-                title(ui, "Media converter");
+                classic::heading(ui, "Play", "Media Converter");
                 panel().show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.label(label("LOCAL FILE   /   ORIGINAL PRESERVED").color(accent));
@@ -1776,7 +1698,6 @@ impl eframe::App for App {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
         self.events();
         let time = Instant::now();
-        let accent = self.accent();
         if self.account.next.is_some_and(|v| v <= time) && !self.account.working {
             self.auth(Action::Check)
         }
@@ -1794,6 +1715,10 @@ impl eframe::App for App {
                     j.stop.store(true, Ordering::Relaxed)
                 }
             }
+            TopBottomPanel::bottom("branding")
+                .frame(eg::Frame::NONE.fill(rgb(THEMES[self.theme].2)))
+                .exact_height(classic::FOOTER_HEIGHT)
+                .show(ctx, |ui| self.groups_footer(ui, ui.max_rect()));
             CentralPanel::default().show(ctx, |ui| {
                 ScrollArea::vertical().show(ui, |ui| {
                     ui.add_space(24.);
@@ -1810,7 +1735,7 @@ impl eframe::App for App {
                                 self.account(ui);
                             }
                             ui.add_space(4.);
-                            self.footer(ui);
+                            self.support_links(ui);
                         });
                     });
                 });
@@ -1826,82 +1751,7 @@ impl eframe::App for App {
             self.convert = file.to_string_lossy().into();
             self.tab = 8;
         }
-        let running = self.jobs.iter().filter(|j| j.phase.active()).count();
-        TopBottomPanel::bottom("status").show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.colored_label(GOOD, format!("●   {running} ACTIVE"));
-                ui.separator();
-                ui.add(Label::new(label(&self.toast)).truncate());
-            });
-        });
-        SidePanel::left("rail")
-            .exact_width(178.)
-            .resizable(false)
-            .frame(
-                eg::Frame::new()
-                    .fill(Color32::from_rgb(20, 19, 31))
-                    .inner_margin(14),
-            )
-            .show(ctx, |ui| {
-                self.brand(ui);
-                ui.add_space(12.);
-                ScrollArea::vertical().show(ui, |ui| {
-                    for (n, name) in NAV.iter().enumerate() {
-                        if n == 0 || n == 5 {
-                            ui.label(label(if n == 0 { "WORKSPACE" } else { "MEDIA" }));
-                        }
-                        let selected = n == self.tab;
-                        let text = RichText::new(format!("{:02}   {name}", n + 1))
-                            .size(14.)
-                            .color(if selected { accent } else { MUTED });
-                        if ui
-                            .add_sized(
-                                [ui.available_width(), 37.],
-                                Button::new(text).fill(if selected {
-                                    accent.gamma_multiply(0.17)
-                                } else {
-                                    Color32::TRANSPARENT
-                                }),
-                            )
-                            .clicked()
-                        {
-                            self.tab = n;
-                            if n == 5 {
-                                self.refresh()
-                            }
-                        }
-                    }
-                    ui.separator();
-                    if ui.button(format!("Alerts  ·  {}", self.unread)).clicked() {
-                        self.show_log = !self.show_log;
-                        self.unread = 0;
-                    }
-                    ui.image((self.groups.id(), vec2(20., 23.)));
-                    ui.label(label("LENLU GROUPS"));
-                });
-            });
-        CentralPanel::default()
-            .frame(
-                eg::Frame::new()
-                    .fill(rgb(THEMES[self.theme].2))
-                    .inner_margin(24),
-            )
-            .show(ctx, |ui| {
-                if let Some(t) = &self.wall {
-                    ui.painter().image(
-                        t.id(),
-                        ui.max_rect(),
-                        Rect::from_min_max(Pos2::ZERO, pos2(1., 1.)),
-                        Color32::from_white_alpha(55),
-                    );
-                }
-                ScrollArea::vertical()
-                    .id_salt(self.tab)
-                    .auto_shrink([false, false])
-                    .show(ui, |ui| {
-                        self.main_view(ui);
-                    });
-            });
+        self.workspace(ctx);
         if self.player.as_mut().is_some_and(|p| !p.show(ctx)) {
             self.player = None;
         }
