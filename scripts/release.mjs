@@ -67,23 +67,36 @@ async function inventory(dir){
   }
   return entries;
 }
+export function checksums(entries){
+  return names.map(name=>{
+    const matches=entries.filter(entry=>entry.name===name);
+    required(matches.length===1&&/^[0-9a-f]{64}$/.test(matches[0].sha256),'Missing or ambiguous checksum for '+name);
+    return matches[0].sha256+'  '+name+'\n';
+  }).join('');
+}
 // Validate the tag, title and uploaded files together. Renaming a stale asset
 // cannot substitute for matching the hashes of the locally validated packages.
 export function verifyRelease(release,entries=[]){
   required(release.tag_name==='v'+version&&release.draft===false&&release.prerelease===false,'Incorrect stable release tag or status');
   required(release.name==='LENLU DLP v'+version,'Incorrect release title');
   required(Array.isArray(release.assets),'Missing assets');
+  const published=[];
   for(const name of names){
     const matches=release.assets.filter(a=>a.name===name);
     const a=matches[0];
     required(matches.length===1&&a.state==='uploaded'&&Number.isSafeInteger(a.size)&&a.size>0&&a.size<=2147483647&&
       /^sha256:[0-9a-f]{64}$/.test(a.digest),'Missing or invalid asset '+name);
+    published.push({name,sha256:a.digest.slice(7)});
     if(entries.length){
       const local=entries.find(x=>x.name===name);
       required(local?.size===a.size&&'sha256:'+local.sha256===a.digest,'Local file differs from '+name);
     }
   }
-  required(release.assets.every(a=>names.includes(a.name)||a.name==='SHA256SUMS.txt'),'Unexpected distribution asset');
+  const summary=release.assets.filter(a=>a.name==='SHA256SUMS.txt');
+  const expected=checksums(published);
+  required(release.assets.length===names.length+1&&summary.length===1&&summary[0].state==='uploaded'&&
+    summary[0].size===Buffer.byteLength(expected)&&summary[0].digest==='sha256:'+createHash('sha256').update(expected).digest('hex'),
+    'Missing or inconsistent SHA256SUMS.txt, or unexpected distribution asset');
 }
 export function manifest({payload,signature},platform,key=publicKey){
   required(typeof payload==='string'&&payload.length<8192&&typeof signature==='string','Malformed envelope');
@@ -109,13 +122,13 @@ async function command([action='check',arg]){
   if(action==='checksums'){
     required(arg,'Supply the directory containing validated distributions');
     const entries=await inventory(arg);
-    const text=entries.map(x=>x.sha256+'  '+x.name+'\n').join('');
+    const text=checksums(entries);
     writeFileSync(join(arg,'SHA256SUMS.txt'),text,{flag:'wx'});
     return;
   }
   if(action==='published'){
     verifyRelease(await get(source),arg?await inventory(arg):[]);
-    console.log('Verified stable release and all ten package records');
+    console.log('Verified stable release, ten package records and SHA256SUMS.txt');
     return;
   }
   required(action==='feeds','Use check, next, checksums, published or feeds');

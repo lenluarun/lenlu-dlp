@@ -39,7 +39,7 @@ android {
     packaging {
         // The loader executes the packaged Python, QuickJS and FFmpeg from nativeLibraryDir.
         jniLibs { useLegacyPackaging = true; keepDebugSymbols += ['**/*.so'] }
-        resources { excludes += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*'] }
+        resources { merges += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*'] }
     }
 }
 

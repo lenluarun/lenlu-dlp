@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 
 import {signApp,signDisk} from './sign-macos.mjs';
 import {createDiskImage} from './disk-image.mjs';
+import {includeNotices} from './notices.mjs';
 import { extractor } from './tools.mjs';
 
 const {version}=JSON.parse(fs.readFileSync('package.json'));
@@ -23,6 +24,8 @@ fs.copyFileSync('mobile/web/logo.png',path.join(app,'mobile/web/logo.png'));
 fs.writeFileSync(path.join(app,'package.json'),JSON.stringify({name:'lenlu-dlp',version}));
 fs.copyFileSync('desktop/terms.txt',path.join(app,'terms.txt'));
 fs.copyFileSync('desktop/THIRD-PARTY.txt',path.join(app,'THIRD-PARTY.txt'));
+fs.copyFileSync('desktop/notices/GPL-3.txt',path.join(app,'GPL-3.txt'));
+includeNotices(app);
 for(const name of ['dm-sans','jetbrains-mono'])fs.copyFileSync('desktop/assets/'+name+'-LICENSE.txt',path.join(app,name+'-LICENSE.txt'));
 fs.copyFileSync('desktop/target/release/lenlu-dlp'+(win?'.exe':''),launch);
 fs.copyFileSync(process.execPath,path.join(bin,win?'node.exe':'node'));

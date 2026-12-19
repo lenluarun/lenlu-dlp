@@ -129,6 +129,14 @@ pub fn process(
         "--ffmpeg-location",
     ])
     .arg(bin()?);
+    // Honor a system administrator's explicit CA bundle instead of replacing it
+    // with the extractor's embedded certifi list. TLS verification stays on.
+    if std::env::var_os("SSL_CERT_FILE")
+        .map(PathBuf::from)
+        .is_some_and(|file| file.is_absolute() && file.is_file())
+    {
+        cmd.args(["--compat-options", "no-certifi"]);
+    }
     for (k, flag) in [
         ("cookiefile", "--cookies"),
         ("cookiesfrombrowser", "--cookies-from-browser"),
@@ -387,6 +395,38 @@ pub fn process(
 fn safe_input() {
     assert_eq!(target("query").unwrap(), "ytsearch1:query");
     assert!(target("file:///x").is_err());
+}
+
+#[test]
+#[ignore = "requires a packaged runtime and network access to Wikimedia Commons"]
+fn public_domain_audio() {
+    // Public domain NASA recording. See commons.wikimedia.org/wiki/File:Phrase_de_Neil_Armstrong.oga
+    use sha2::{Digest, Sha256};
+    let url = "https://upload.wikimedia.org/wikipedia/commons/e/e0/Phrase_de_Neil_Armstrong.oga";
+    let dir = tempfile::tempdir().unwrap();
+    let fetch = |mode| run(url, mode, dir.path(), Arc::default(), |_| {}).unwrap();
+    assert_eq!(fetch(None)["id"], "Phrase_de_Neil_Armstrong");
+    let original = fetch(Some("best"));
+    let bytes = std::fs::read(original.as_str().unwrap()).unwrap();
+    assert_eq!(
+        format!("{:x}", Sha256::digest(bytes)),
+        "a0498edfbc8d637894257ce06289cf91d78edf19f51e621a88597804b3ebf507"
+    );
+    let converted = fetch(Some("mp3"));
+    let probe = command(&tool("ffprobe").unwrap())
+        .args([
+            "-v",
+            "error",
+            "-show_entries",
+            "stream=codec_name",
+            "-of",
+            "csv=p=0",
+        ])
+        .arg(converted.as_str().unwrap())
+        .output()
+        .unwrap();
+    assert!(probe.status.success());
+    assert_eq!(String::from_utf8(probe.stdout).unwrap().trim(), "mp3");
 }
 
 #[test]

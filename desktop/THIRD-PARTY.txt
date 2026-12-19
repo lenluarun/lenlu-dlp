@@ -1,17 +1,20 @@
 LENLU DLP · Developed by LENLU GROUPS
 
 The native UI uses eframe and egui (MIT OR Apache-2.0) with their bundled
-fonts. See the desktop dependency lockfile for exact versions.
+fonts. Rust-NOTICES.txt lists the libraries, versions and font notices for
+this platform. DM Sans and JetBrains Mono have separate license files.
 The packaged media executables run as separate programs.
 
-yt-dlp 2026.12.12 and yt-dlp-ejs (Unlicense). The standalone distributions also
-contain Python and other components under their respective licenses.
+yt-dlp 2026.12.12 and yt-dlp-ejs use the Unlicense for their own code.
+The bundled desktop yt-dlp executable combines Python and other components
+and is licensed under GPL version 3 or later. See GPL-3.txt.
 https://github.com/yt-dlp/yt-dlp/tree/2026.12.12
 
 FFmpeg and FFprobe, build b6.1.1. See bin/FFmpeg-LICENSE.txt and the build
 sources at https://github.com/eugeneware/ffmpeg-static/releases/tag/b6.1.1
 https://ffmpeg.org/legal.html
 
-Node.js 24 (MIT and third-party notices), used only by yt-dlp for JavaScript.
+Node.js (MIT and third-party notices), used only by yt-dlp for JavaScript.
+See Node-LICENSE.txt for this runtime version.
 https://nodejs.org/en/about/previous-releases
 https://github.com/nodejs/node/blob/v24.x/LICENSE
