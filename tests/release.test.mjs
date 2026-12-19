@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {generateKeyPairSync,sign} from 'node:crypto';
-import {nextVersion,manifest,checkVersions,names,verifyRelease} from '../scripts/release.mjs';
+import {createHash,generateKeyPairSync,sign} from 'node:crypto';
+import {nextVersion,manifest,checkVersions,names,verifyRelease,checksums} from '../scripts/release.mjs';
 
 test('version planning is numeric and build metadata agrees',()=>{
   assert.equal(nextVersion('v4.5.2'),'4.6.0');
@@ -31,7 +31,19 @@ test('stable title, tag, ten exact artifact names and local hashes must agree',(
   const release={draft:false,prerelease:false,name:'LENLU DLP v'+version,tag_name:'v'+version,assets};
   const local=names.map(name=>({name,size:10,sha256:'a'.repeat(64)}));
   assert.equal(names.length,10);
+  const expected=names.map(name=>'a'.repeat(64)+'  '+name+'\n').join('');
+  assert.equal(checksums([...local].reverse()),expected);
+  assert.throws(()=>checksums([...local,local[0]]));
+  assert.throws(()=>checksums(local.slice(1)));
+  const summary={name:'SHA256SUMS.txt',state:'uploaded',size:Buffer.byteLength(expected),
+    digest:'sha256:'+createHash('sha256').update(expected).digest('hex')};
+  assets.push(summary);
   verifyRelease(release,local);
+  verifyRelease(release);
+  for(const invalid of [[],[summary,summary],[{...summary,state:'pending'}],[{...summary,size:0}],
+    [{...summary,digest:'sha256:'+'a'.repeat(64)}]]){
+    assert.throws(()=>verifyRelease({...release,assets:[...assets.slice(0,-1),...invalid]}));
+  }
   for(const invalid of [{draft:true},{name:'LENLU DLP v4.1.3'},{tag_name:'v4.5.2'},
     {assets:assets.slice(1)},{assets:[...assets,assets[0]]},{assets:[...assets,{name:'debug.apk'}]}]){
     assert.throws(()=>verifyRelease({...release,...invalid},local));
