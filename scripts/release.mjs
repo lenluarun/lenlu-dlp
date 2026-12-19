@@ -1,4 +1,6 @@
 // Read-only by default. A checksum proves integrity, not signing or QA approval.
+import {execFileSync} from 'node:child_process';
+import {appleDestination} from '../mobile/src/updates.js';
 import {createHash,createPublicKey,verify} from 'node:crypto';
 import {createReadStream,readFileSync,writeFileSync,lstatSync} from 'node:fs';
 import {join,resolve} from 'node:path';
@@ -33,6 +35,7 @@ export function checkVersions(){
   const code=android.match(/versionCode (\d+)/)?.[1];
   required(code && Number(code)>0 && lock.version===version && lock.packages[''].version===version,'Package metadata disagreement');
   const rules=[
+    ['desktop/src/license.rs','const PUBLIC: &str = "'+publicKey+'"'],
     ['desktop/Cargo.toml','version = "'+version+'"'],
     ['desktop/Cargo.lock','name = "lenlu-dlp"\nversion = "'+version+'"'],
     ['android/app/build.gradle',"versionName '"+version+"'"],
@@ -77,7 +80,13 @@ export function checksums(entries){
 // Validate the tag, title and uploaded files together. Renaming a stale asset
 // cannot substitute for matching the hashes of the locally validated packages.
 export function verifyRelease(release,entries=[]){
-  required(release.tag_name==='v'+version&&release.draft===false&&release.prerelease===false,'Incorrect stable release tag or status');
+  verifyInventory(release,entries,false);
+}
+export function verifyDraft(release,entries=[]){
+  verifyInventory(release,entries,true);
+}
+function verifyInventory(release,entries,draft){
+  required(release.tag_name==='v'+version&&release.draft===draft&&release.prerelease===false,'Incorrect release tag or status');
   required(release.name==='LENLU DLP v'+version,'Incorrect release title');
   required(Array.isArray(release.assets),'Missing assets');
   const published=[];
@@ -104,7 +113,7 @@ export function manifest({payload,signature},platform,key=publicKey){
   required(signer.asymmetricKeyType==='ed25519'&&verify(null,Buffer.from(payload),signer,Buffer.from(signature,'base64url')),'Invalid signature');
   const data=JSON.parse(Buffer.from(payload,'base64url'));
   required(data.kind==='lenlu-dlp-update-v1'&&data.platform===platform&&data.version===version,'Incorrect product, platform or version');
-  if(platform==='ios')required(/^https:\/\/(apps|testflight)\.apple\.com\//.test(data.url),'Unexpected Apple host');
+  if(platform==='ios')required(appleDestination(data.url),'Unexpected Apple host');
   else required(Object.hasOwn(suffix,platform)&&Number.isSafeInteger(data.size)&&data.size>0&&data.size<=2147483647&&/^[0-9a-f]{64}$/.test(data.sha256),'Invalid size or hash');
   return data;
 }
@@ -126,12 +135,31 @@ async function command([action='check',arg]){
     writeFileSync(join(arg,'SHA256SUMS.txt'),text,{flag:'wx'});
     return;
   }
+  if(action==='draft'){
+    required(arg,'Supply the directory containing validated distributions');
+    const entries=await inventory(arg);
+    const summary=join(arg,'SHA256SUMS.txt');
+    required(lstatSync(summary).isFile() && read(summary)===checksums(entries),'Local checksum file differs');
+    const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
+    const sha=git('rev-parse','HEAD');
+    const tag='refs/tags/v'+version;
+    const refs=git('ls-remote','--tags','https://github.com/lenluarun/lenlu-dlp.git',tag,tag+'^{}');
+    const refMap=new Map(refs.split('\n').map(line=>line.split('\t').reverse()));
+    required((refMap.get(tag+'^{}')||refMap.get(tag))===sha,'Remote release tag must resolve to HEAD');
+    required(!git('status','--porcelain','--untracked-files=no'),'Tracked changes in release checkout');
+    const list=JSON.parse(execFileSync('gh',['api','repos/lenluarun/lenlu-dlp/releases?per_page=100'],{encoding:'utf8',maxBuffer:16*1024*1024}));
+    const matches=list.filter(r=>r.tag_name==='v'+version);
+    required(matches.length===1,'Expected one visible release draft for this version');
+    verifyDraft(matches[0],entries);
+    console.log('Verified draft records, local checksums and tag at',sha);
+    return;
+  }
   if(action==='published'){
     verifyRelease(await get(source),arg?await inventory(arg):[]);
     console.log('Verified stable release, ten package records and SHA256SUMS.txt');
     return;
   }
-  required(action==='feeds','Use check, next, checksums, published or feeds');
+  required(action==='feeds','Use check, next, checksums, draft, published or feeds');
   const entries=arg?await inventory(arg):[];
   const results=await Promise.allSettled([...Object.keys(suffix),'ios'].map(async platform=>{
     try {

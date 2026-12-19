@@ -206,8 +206,8 @@ const device = (() => {
     apiBaseUrl=start.base;
     await configureUI();
     options=await call('settings');
-    currentSettings={default_options:options,installed_version:'4.6.0'};
-    syncInstalledVersionUI('4.6.0');
+    currentSettings={default_options:options,installed_version:'4.6.1'};
+    syncInstalledVersionUI('4.6.1');
     populateSettingsTab();
     el('settings-open-browser').checked=!!options.open_browser;
     if(options.format && [...defaultPresetFormat.options].some(o=>o.value===options.format))defaultPresetFormat.value=options.format;

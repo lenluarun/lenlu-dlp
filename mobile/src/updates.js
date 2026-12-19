@@ -9,11 +9,22 @@ export function isNewer(candidate,installed) {
   return i>=0 && next[i]>local[i];
 }
 
+export function appleDestination(value) {
+  try {
+    if (typeof value!=='string' || !value.startsWith('https://')) return false;
+    const url=new URL(value);
+    return !url.username && !url.password && (
+      (url.host==='apps.apple.com' && /^\/(?:[a-z]{2}\/)?app\/(?:[^/]+\/)?id[1-9]\d*\/?$/.test(url.pathname)) ||
+      (url.host==='testflight.apple.com' && /^\/join\/[a-zA-Z0-9]+\/?$/.test(url.pathname))
+    );
+  } catch {return false}
+}
+
 export function validateUpdate(candidate,platform,installed) {
   if(candidate.kind!=='lenlu-dlp-update-v1' || candidate.platform!==platform)
     throw Error('Wrong update channel.');
   if(platform==='ios'){
-    if(!/^https:\/\/(?:apps|testflight)\.apple\.com\/[^/]/.test(candidate.url))throw Error('Invalid distribution link.');
+    if(!appleDestination(candidate.url))throw Error('Invalid distribution link.');
   }else if(platform!=='android'||!Number.isSafeInteger(candidate.size)||candidate.size<=0||
     candidate.size>2147483647||typeof candidate.sha256!=='string'||!/^[a-f0-9]{64}$/.test(candidate.sha256)){
     throw Error('Invalid package details.');

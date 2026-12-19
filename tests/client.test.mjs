@@ -82,5 +82,8 @@ test('installed package version, platform, digest and Apple distribution checks'
   for(const bad of [{size:-1},{size:2**31},{sha256:''},{platform:'ios'},{kind:'other'}])assert.throws(()=>check(bad));
   const apple=url=>validateUpdate({...release,platform:'ios',url},'ios','4.6.0');
   assert.ok(apple('https://testflight.apple.com/join/example'));
-  assert.throws(()=>apple('https://apps.apple.com.fake.invalid/app'));
+  assert.ok(apple('https://apps.apple.com/us/app/example/id123456?mt=8'));
+  for(const url of ['https://apps.apple.com.fake.invalid/app','https://testflight.apple.com/join/',
+    'https://apps.apple.com/','https://user@apps.apple.com/app/id1234','https://apps.apple.com:8443/app/id1234'])
+    assert.throws(()=>apple(url));
 });

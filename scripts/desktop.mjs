@@ -66,7 +66,7 @@ if (!win) {
 <key>CFBundleIconFile</key><string>Lenlu-DLP.icns</string>
 <key>CFBundleName</key><string>LENLU DLP</string>
 <key>CFBundleShortVersionString</key><string>${version}</string>
-<key>CFBundleVersion</key><string>460</string>
+<key>CFBundleVersion</key><string>461</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 </dict></plist>`);
     const production=process.argv.includes('--production');

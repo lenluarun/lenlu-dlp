@@ -12,7 +12,7 @@ const __dirname = path.dirname(__filename);
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const HOST = '127.0.0.1';
-const APP_VERSION = '4.6.0';
+const APP_VERSION = '4.6.1';
 const UPDATE_URL = 'https://github.com/lenluarun/lenlu-dlp/releases/latest';
 
 const GUI_DIR = path.join(__dirname, 'app', 'gui');

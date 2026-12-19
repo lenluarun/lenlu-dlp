@@ -1,0 +1,62 @@
+name: DLP release inventory
+on:
+  release:
+    types: [published, released]
+  workflow_dispatch:
+    inputs:
+      draft_id:
+        description: Numeric GitHub release draft ID to validate
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: release-inventory-${{ github.event.release.id || inputs.draft_id }}
+  cancel-in-progress: false
+jobs:
+  inventory:
+    if: github.event_name == 'workflow_dispatch' || !github.event.release.prerelease
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      incomplete: ${{ steps.validate.outputs.incomplete }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - name: Fetch one release by ID
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ github.event.release.id || inputs.draft_id }}
+        run: |
+          [[ "$RELEASE_ID" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" > "$RUNNER_TEMP/release.json"
+      - name: Validate all ten distribution records and the checksum file
+        id: validate
+        run: node scripts/guard-release.mjs
+  withdraw:
+    needs: inventory
+    if: >-
+      always() && github.event_name == 'release' &&
+      github.run_attempt == 1 && needs.inventory.outputs.incomplete == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - name: Remove only an unchanged, newly published incomplete release from stable
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ github.event.release.id }}
+        run: |
+          [[ "$RELEASE_ID" =~ ^[1-9][0-9]*$ ]]
+          route="repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID"
+          gh api "$route" > "$RUNNER_TEMP/current.json"
+          jq -e --slurpfile event "$GITHUB_EVENT_PATH" '
+            .id == $event[0].release.id and .tag_name == $event[0].release.tag_name and
+            .updated_at == $event[0].release.updated_at and .assets == $event[0].release.assets and
+            .prerelease == false and .draft == false' "$RUNNER_TEMP/current.json" >/dev/null
+          gh api -X PATCH "$route" -F prerelease=true --silent

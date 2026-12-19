@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash,generateKeyPairSync,sign} from 'node:crypto';
-import {nextVersion,manifest,checkVersions,names,verifyRelease,checksums} from '../scripts/release.mjs';
+import {nextVersion,manifest,checkVersions,names,verifyDraft,verifyRelease,checksums} from '../scripts/release.mjs';
 
 test('version planning is numeric and build metadata agrees',()=>{
   assert.equal(nextVersion('v4.5.2'),'4.6.0');
@@ -38,6 +38,12 @@ test('stable title, tag, ten exact artifact names and local hashes must agree',(
   const summary={name:'SHA256SUMS.txt',state:'uploaded',size:Buffer.byteLength(expected),
     digest:'sha256:'+createHash('sha256').update(expected).digest('hex')};
   assets.push(summary);
+  const draft={...release,draft:true};
+  verifyDraft(draft,local);
+  assert.throws(()=>verifyDraft(release,local));
+  assert.throws(()=>verifyDraft({...draft,assets:[]},local));
+  assert.throws(()=>verifyDraft({...draft,prerelease:true},local));
+  assert.throws(()=>verifyDraft({...draft,assets:assets.slice(1)},local));
   verifyRelease(release,local);
   verifyRelease(release);
   for(const invalid of [[],[summary,summary],[{...summary,state:'pending'}],[{...summary,size:0}],
@@ -50,4 +56,38 @@ test('stable title, tag, ten exact artifact names and local hashes must agree',(
   }
   local[0].sha256='b'.repeat(64);
   assert.throws(()=>verifyRelease(release,local));
+});
+
+import {spawnSync} from 'node:child_process';
+import {mkdtempSync,writeFileSync,readFileSync,rmSync,existsSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+
+test('release automation only flags a fresh, unchanged, current stable publication', t=>{
+  const dir=mkdtempSync(join(tmpdir(),'release-check-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const record={tag_name:'v'+checkVersions(),name:'LENLU DLP v'+checkVersions(),draft:false,prerelease:false,
+    assets:[],id:1,updated_at:'2026-01-01T00:00:00Z'};
+  const event=join(dir,'event.json');
+  writeFileSync(event,JSON.stringify({action:'published',release:record}));
+  const output=join(dir,'result');
+  function run(changes,action='release'){
+    writeFileSync(join(dir,'release.json'),JSON.stringify({...record,...changes}));
+    const child=spawnSync(process.execPath,['scripts/guard-release.mjs'],{env:{...process.env,
+      RUNNER_TEMP:dir,GITHUB_EVENT_NAME:action,GITHUB_EVENT_PATH:event,GITHUB_OUTPUT:output}});
+    assert.equal(child.status,1);
+  }
+  for(const change of [{draft:true},{prerelease:true},{tag_name:'v4.6.0'},{updated_at:'changed'},{id:9},{assets:null}])run(change);
+  run({draft:true},'workflow_dispatch');
+  assert.equal(existsSync(output),false);
+  run({});
+  assert.equal(readFileSync(output,'utf8'),'incomplete=true\n');
+});
+
+test('missing Android inputs fail before signing and never print supplied values',{skip:process.platform==='win32'},()=>{
+  const env={PATH:process.env.PATH,GITHUB_REF:'refs/tags/v'+checkVersions(),ANDROID_KEY_PASSWORD:'fixture-must-stay-private'};
+  const run=spawnSync('bash',['scripts/sign-android.sh'],{env,encoding:'utf8'});
+  assert.equal(run.status,1);
+  assert.match(run.stderr,/Missing signing inputs: ANDROID_KEYSTORE_B64 ANDROID_STORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_SIGNER_SHA256/);
+  assert.ok(!(run.stdout+run.stderr).includes(env.ANDROID_KEY_PASSWORD));
 });
