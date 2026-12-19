@@ -102,6 +102,7 @@ fn auth_error(error: Box<dyn std::error::Error + Send + Sync>) -> String {
 enum Event {
     Auth(Result<Status>),
     Update(Result<Option<update::Update>>),
+    UpdateProgress(u64, u64),
     Info(String, Result<Value>),
     Library(Result<Value>),
     Progress(u64, String),
@@ -381,9 +382,9 @@ impl App {
             self.logs.drain(..50);
         }
     }
-    fn notify(&mut self, s: &str) {
+    fn notify(&mut self, category: &str, s: &str) {
         self.log(s);
-        if self.alerts {
+        if self.alerts && self.prefs[category] != false {
             let text = s.to_owned();
             thread::spawn(move || {
                 let _ = notify_rust::Notification::new()
@@ -596,6 +597,18 @@ impl App {
                                 },
                                 stamp((expires / 1000) as i64)
                             );
+                            if remaining <= 78 * 3600000 && self.prefs["last_reminder"] != expires {
+                                self.prefs["last_reminder"] = json!(expires);
+                                self.save();
+                                self.notify(
+                                    "alert_license",
+                                    if grace {
+                                        "License in grace period. Renew to keep access."
+                                    } else {
+                                        "License expires within 48 hours."
+                                    },
+                                );
+                            }
                             self.refresh();
                         }
                         Ok(Status::Terms) => {
@@ -603,8 +616,7 @@ impl App {
                             a.valid = None
                         }
                         Ok(Status::Login) => {
-                            a.terms = false;
-                            a.valid = None
+                            *a = Account::default();
                         }
                         Ok(Status::Code(id)) => {
                             a.challenge = id;
@@ -649,7 +661,8 @@ impl App {
                         let phase = j.phase;
                         if phase == Phase::Saved && !j.convert {
                             self.terminal.count += 1;
-                            self.terminal.total = self.terminal.total.saturating_add(j.size);
+                            self.terminal.total =
+                                self.terminal.total.saturating_add(j.progress.totals().0);
                         } else if phase == Phase::Failed && !j.convert {
                             self.terminal.failed += 1;
                         }
@@ -658,9 +671,9 @@ impl App {
                         match phase {
                             Phase::Saved => {
                                 self.refresh();
-                                self.notify("Saved and verified the output file.")
+                                self.notify("alert_success", "Saved and verified the output file.")
                             }
-                            Phase::Failed => self.notify(&err),
+                            Phase::Failed => self.notify("alert_error", &err),
                             _ => self.log(format!("Task {phase:?}")),
                         }
                     }
@@ -677,13 +690,21 @@ impl App {
                         self.wall = Some(texture)
                     }
                 }
+                Event::UpdateProgress(received, total) => {
+                    self.update_note = format!(
+                        "Downloading update  {} / {}  ({}%)",
+                        bytes(received),
+                        bytes(total),
+                        received * 100 / total
+                    );
+                }
                 Event::Update(res) => {
                     self.checking = false;
                     self.update_note = match res {
                         Ok(Some(v)) => {
                             let msg = format!("Verified update {} is ready.", v.version);
                             self.update = Some(v);
-                            self.notify(&msg);
+                            self.notify("alert_update", &msg);
                             msg
                         }
                         Ok(None) => "Up to date".into(),
@@ -756,10 +777,15 @@ impl App {
                         a.terms = true;
                         a.valid = None;
                     }
-                    if ui.button("Change account").clicked() {
+                    if ui
+                        .add_enabled(!a.working, Button::new("Sign out"))
+                        .on_hover_text("Remove local activation and change account")
+                        .clicked()
+                    {
                         a.valid = None;
                         a.next = None;
-                        a.summary.clear()
+                        a.summary.clear();
+                        op = Some(Action::Logout);
                     }
                 });
             } else {
@@ -1495,13 +1521,30 @@ impl App {
             {
                 self.save()
             }
-            if ui.button("Test notification").clicked() {
-                self.notify("Notifications are working.")
+            ui.horizontal_wrapped(|ui| {
+                for (key, name) in [
+                    ("alert_success", "Completed"),
+                    ("alert_error", "Errors"),
+                    ("alert_update", "Updates"),
+                    ("alert_license", "License reminders"),
+                ] {
+                    let mut on = self.prefs[key] != false;
+                    if ui.checkbox(&mut on, name).changed() {
+                        self.prefs[key] = json!(on);
+                        self.save();
+                    }
+                }
+            });
+            if ui
+                .add_enabled(self.alerts, Button::new("Test notification"))
+                .clicked()
+            {
+                self.notify("test", "Notifications are working.")
             }
             ui.label(format!("Installed {VERSION}    /    {}", self.update_note));
             if self.checking {
                 ui.spinner();
-            } else if ui.button("Check for updates").clicked() {
+            } else if self.update.is_none() && ui.button("Check for updates").clicked() {
                 self.next_update = Instant::now()
             }
             if let Some(u) = self.update.as_ref() {
@@ -1704,7 +1747,15 @@ impl eframe::App for App {
         if self.next_update <= time && !self.checking && self.update.is_none() {
             self.checking = true;
             self.next_update = time + Duration::from_secs(21600);
-            self.spawn(|| Event::Update(update::check()));
+            self.update_note = "Checking for updates…".into();
+            let tx = self.tx.clone();
+            let ctx = self.ctx.clone();
+            self.spawn(move || {
+                Event::Update(update::check(|received, total| {
+                    let _ = tx.send(Event::UpdateProgress(received, total));
+                    ctx.request_repaint();
+                }))
+            });
         }
         ctx.request_repaint_after(Duration::from_secs(1));
         if !self.account.valid.is_some_and(|until| until > time) {

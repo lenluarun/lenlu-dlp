@@ -66,7 +66,7 @@ final class Downloader: UIViewController, WKNavigationDelegate, WKScriptMessageH
         webTop = top
         NSLayoutConstraint.activate([web.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
             web.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
-            top, web.bottomAnchor.constraint(equalTo: guide.bottomAnchor)])
+            top, web.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor)])
         web.loadFileURL(start, allowingReadAccessTo: start.deletingLastPathComponent())
     }
 
@@ -149,6 +149,8 @@ final class Downloader: UIViewController, WKNavigationDelegate, WKScriptMessageH
                 try FileManager.default.createDirectory(at: license.deletingLastPathComponent(), withIntermediateDirectories:true)
                 try saveState(Data(string("state").utf8))
                 reply(true)
+            case "installedVersion":
+                reply(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
             case "latest":
                 let url = URL(string:"https://ogd.lenlu.me/api/dlp/updates/ios")!
                 session.dataTask(with:url) { data, response, _ in

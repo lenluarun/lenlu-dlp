@@ -63,6 +63,24 @@ for (const width of [320,360,375,390,412,430,768,844,1024,1366]){
     const logo=await f.locator('#header-logo-slider-btn').boundingBox();
     assert.ok(logo.y>=10,'header should preserve its own inner padding');
   }
+  if ([320,390,768].includes(width)) {
+    // Change the same frame through rotation, reduced keyboard space and back.
+    // Native code has already subtracted the unsafe part of each screen.
+    const input=f.locator('#video-url');
+    await input.fill('draft to preserve');
+    for(const [w,h] of [[812,width],[width,418],[width,812]]){
+      await page.setViewportSize({width:w,height:h});
+      await f.waitForFunction(([w,h])=>innerHeight===h&&innerWidth===w,[w,h]);
+      const box=await page.locator('#terminal').boundingBox();
+      assert.deepEqual(box,{x:0,y:0,width:w,height:h});
+      const header=await f.locator('.terminal-header').boundingBox();
+      assert.ok(header.y>=0&&header.y+header.height<h);
+      const nav=await f.locator('.rail-btn[data-tab="tab-download"]').boundingBox();
+      assert.ok(nav.y>=0 && nav.y+nav.height<=h+1,JSON.stringify({w,h,nav}));
+      assert.equal(await input.inputValue(),'draft to preserve');
+    }
+    await input.fill('');
+  }
   if(process.env.SHOTS){await page.waitForTimeout(550);await page.screenshot({path:path.join(process.env.SHOTS,'home-'+width+'.png')});}
   if(width<768){
     await f.click('#header-logo-slider-btn');

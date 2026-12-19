@@ -202,7 +202,7 @@ public final class MainActivity extends Activity {
                     return;
                 }
                 boolean working = action.equals("download") || action.equals("info") || action.equals("init");
-                (working ? media : (action.equals("latest") || action.equals("update")) ? updates : auth).execute(() -> {
+                (working ? media : (action.equals("latest") || action.equals("update") || action.equals("stage")) ? updates : auth).execute(() -> {
                     try {
                         Object value = run(action, data);
                         MainActivity.this.send("receive(" + id + ",null," + new JSONArray().put(value).toString() + "[0]" + ")");
@@ -214,6 +214,10 @@ public final class MainActivity extends Activity {
             } catch (Exception ignored) { /* Ignore malformed messages with no request ID. */ }
         }
 
+        private void updateProgress(String version, int percent) {
+            MainActivity.this.send("updateProgress("+JSONObject.quote(version)+","+percent+")");
+        }
+
         private Object run(String action, JSONObject data) throws Exception {
             var prefs = getSharedPreferences("license", MODE_PRIVATE);
             switch (action) {
@@ -222,12 +226,13 @@ public final class MainActivity extends Activity {
                     Vault.save(prefs,data.getString("state"));
                     return true;
                 case "post": return post(data);
+                case "installedVersion": return getPackageManager().getPackageInfo(getPackageName(),0).versionName;
                 case "latest": return Updates.latest();
                 case "stage":
                     if (getSystemService(android.net.ConnectivityManager.class).isActiveNetworkMetered()) return false;
-                    Updates.packageFile(MainActivity.this,data);
+                    Updates.packageFile(MainActivity.this,data,this::updateProgress);
                     return true;
-                case "update": Updates.install(MainActivity.this,data); return true;
+                case "update": Updates.install(MainActivity.this,data,this::updateProgress); return true;
                 case "init": engine.initialize(); return true;
                 case "permission":return getSystemService(NotificationManager.class).areNotificationsEnabled();
                 case "notify":

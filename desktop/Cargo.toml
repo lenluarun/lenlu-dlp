@@ -25,6 +25,7 @@ ed25519-dalek = "2"
 ureq = { version = "2.12", default-features = false, features = ["tls"] }
 dirs = "6"
 tempfile = "3"
+keyring = { version = "=3.6.3", default-features = false, features = ["apple-native", "windows-native", "async-secret-service", "crypto-rust", "async-io"] }
 
 [profile.release]
 strip = true

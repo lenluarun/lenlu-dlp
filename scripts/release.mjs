@@ -11,7 +11,7 @@ const source='https://api.github.com/repos/lenluarun/lenlu-dlp/releases/latest';
 const updateRoot='https://ogd.lenlu.me/api/dlp/updates/';
 const suffix={win:'Windows-x64.exe',linux:'Linux-x64.tar.gz',macarm:'macOS-arm64.zip',macintel:'macOS-x64.zip',android:'Android.apk'};
 const file=end=>'Lenlu-DLP-'+version+'-'+end;
-const names=[...Object.values(suffix),'Linux-x64.AppImage','Linux-x64.deb','macOS-arm64.dmg','macOS-x64.dmg','Android.aab'].map(file).sort();
+export const names=[...Object.values(suffix),'Linux-x64.AppImage','Linux-x64.deb','macOS-arm64.dmg','macOS-x64.dmg','Android.aab'].map(file).sort();
 function required(value,message){if(!value)throw Error(message);return value}
 function parts(v){
   required(/^(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})$/.test(v),'Expected a stable X.Y.Z version');
@@ -40,7 +40,6 @@ export function checkVersions(){
     ['ios/project.yml','CURRENT_PROJECT_VERSION: '+code],
     ['scripts/desktop.mjs','<key>CFBundleVersion</key><string>'+code+'</string>'],
     ['installer/setup.iss','#define AppVersion "'+version+'"'],
-    ['mobile/src/app.js',"rank('"+version+"')"],
     ['mobile/web/index.html','v'+version],
     ['terminal/bridge.js',"installed_version:'"+version+"'"],
     ['server.mjs',"APP_VERSION = '"+version+"'"],
@@ -67,6 +66,24 @@ async function inventory(dir){
     entries.push({name,size:stat.size,sha256:hash.digest('hex')});
   }
   return entries;
+}
+// Validate the tag, title and uploaded files together. Renaming a stale asset
+// cannot substitute for matching the hashes of the locally validated packages.
+export function verifyRelease(release,entries=[]){
+  required(release.tag_name==='v'+version&&release.draft===false&&release.prerelease===false,'Incorrect stable release tag or status');
+  required(release.name==='LENLU DLP v'+version,'Incorrect release title');
+  required(Array.isArray(release.assets),'Missing assets');
+  for(const name of names){
+    const matches=release.assets.filter(a=>a.name===name);
+    const a=matches[0];
+    required(matches.length===1&&a.state==='uploaded'&&Number.isSafeInteger(a.size)&&a.size>0&&a.size<=2**31&&
+      /^sha256:[0-9a-f]{64}$/.test(a.digest),'Missing or invalid asset '+name);
+    if(entries.length){
+      const local=entries.find(x=>x.name===name);
+      required(local?.size===a.size&&'sha256:'+local.sha256===a.digest,'Local file differs from '+name);
+    }
+  }
+  required(release.assets.every(a=>names.includes(a.name)||a.name==='SHA256SUMS.txt'),'Unexpected distribution asset');
 }
 export function manifest({payload,signature},platform,key=publicKey){
   required(typeof payload==='string'&&payload.length<8192&&typeof signature==='string','Malformed envelope');
@@ -96,7 +113,12 @@ async function command([action='check',arg]){
     writeFileSync(join(arg,'SHA256SUMS.txt'),text,{flag:'wx'});
     return;
   }
-  required(action==='feeds','Use check, next, checksums or feeds');
+  if(action==='published'){
+    verifyRelease(await get(source),arg?await inventory(arg):[]);
+    console.log('Verified stable release and all ten package records');
+    return;
+  }
+  required(action==='feeds','Use check, next, checksums, published or feeds');
   const entries=arg?await inventory(arg):[];
   const results=await Promise.allSettled([...Object.keys(suffix),'ios'].map(async platform=>{
     try {
@@ -108,6 +130,8 @@ async function command([action='check',arg]){
       console.log(platform,'verified',data.version);
     }catch(e){console.error(platform,e.message);throw e}
   }));
-  required(results.every(r=>r.status==='fulfilled'),'Update channels are not ready');
+  const health=await get(updateRoot+'health').catch(()=>null);
+  required(health?.ok===true&&[...Object.keys(suffix),'ios'].every(p=>health.channels?.[p]===true)&&
+    results.every(r=>r.status==='fulfilled'),'Update channels are not ready');
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))command(process.argv.slice(2)).catch(e=>{console.error(e.message);process.exitCode=1});

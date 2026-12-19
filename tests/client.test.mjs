@@ -69,3 +69,18 @@ for (const platform of ['android','ios']) test(platform+' requires consent, logi
     assert.equal(client.status().usable,false);
   }
 });
+
+import {isNewer,validateUpdate} from '../mobile/src/updates.js';
+test('installed package version, platform, digest and Apple distribution checks',()=>{
+  assert.ok(isNewer('4.10.0','4.9.99'));
+  assert.ok(!isNewer('4.6.0','4.6.0'));
+  assert.ok(!isNewer('4.6.0','5.0.0'));
+  for(const value of ['4.06.0','v4.6.0','4.6','4.6.0-beta',null])assert.throws(()=>isNewer('4.7.0',value));
+  const release={platform:'android',kind:'lenlu-dlp-update-v1',version:'4.7.0',sha256:'a'.repeat(64),size:127};
+  const check=extra=>validateUpdate({...release,...extra},'android','4.6.0');
+  assert.ok(check({}));
+  for(const bad of [{size:-1},{size:2**31},{sha256:''},{platform:'ios'},{kind:'other'}])assert.throws(()=>check(bad));
+  const apple=url=>validateUpdate({...release,platform:'ios',url},'ios','4.6.0');
+  assert.ok(apple('https://testflight.apple.com/join/example'));
+  assert.throws(()=>apple('https://apps.apple.com.fake.invalid/app'));
+});

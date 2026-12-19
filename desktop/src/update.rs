@@ -11,6 +11,13 @@ use std::{
 const ENDPOINT: &str = "https://ogd.lenlu.me/api/dlp/updates";
 
 fn version(v: &str) -> Result<[u32; 3]> {
+    if !v.split('.').all(|p| {
+        (1..=5).contains(&p.len())
+            && (p == "0" || !p.starts_with('0'))
+            && p.bytes().all(|b| b.is_ascii_digit())
+    }) {
+        return Err("Invalid version.".into());
+    }
     let parts: Vec<u32> = v
         .split('.')
         .map(str::parse)
@@ -23,13 +30,22 @@ pub struct Update {
     file: tempfile::TempPath,
     hash: String,
 }
-pub fn check() -> Result<Option<Update>> {
+pub fn check(progress: impl FnMut(u64, u64)) -> Result<Option<Update>> {
+    if !cfg!(any(
+        target_arch = "x86_64",
+        all(target_os = "macos", target_arch = "aarch64")
+    )) {
+        return Err("Updates are unavailable for this architecture.".into());
+    }
     let endpoint = format!("{ENDPOINT}/{}", platform());
     let client = ureq::AgentBuilder::new()
         .redirects(0)
         .timeout(Duration::from_secs(15))
         .build();
     let response = client.get(&endpoint).call()?;
+    if response.status() != 200 {
+        return Err("Update unavailable.".into());
+    }
     let manifest = signed(&serde_json::from_str(&response.into_string()?)?)?;
     let v = manifest["version"].as_str().ok_or("Missing version.")?;
     if manifest["kind"] != "lenlu-dlp-update-v1"
@@ -49,35 +65,124 @@ pub fn check() -> Result<Option<Update>> {
         .as_str()
         .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
         .ok_or("Missing digest.")?;
-    let mut file = tempfile::Builder::new()
+    let file = tempfile::Builder::new()
         .prefix("lenlu-update-")
         .suffix(if cfg!(windows) { ".exe" } else { ".archive" })
         .tempfile()?;
-    let mut body = ureq::get(&format!("{endpoint}/{v}"))
+    let response = ureq::AgentBuilder::new()
+        .redirects(0)
         .timeout(Duration::from_secs(1800))
-        .call()?
-        .into_reader()
-        .take(size + 1);
-    let mut digest = Sha256::new();
-    let mut buf = [0; 65536];
-    loop {
-        let len = body.read(&mut buf)?;
-        if len == 0 {
-            break;
-        }
-        digest.update(&buf[..len]);
-        file.write_all(&buf[..len])?;
+        .build()
+        .get(&format!("{endpoint}/{v}"))
+        .call()?;
+    if response.status() != 200 {
+        return Err("Update unavailable.".into());
     }
+    receive(response.into_reader(), file.as_file(), size, hash, progress)?;
     file.as_file().sync_all()?;
-    if size != file.as_file().metadata()?.len() || format!("{:x}", digest.finalize()) != hash {
-        return Err("Invalid update checksum.".into());
-    }
     Ok(Some(Update {
         version: v.into(),
         file: file.into_temp_path(),
         hash: hash.into(),
     }))
 }
+fn receive(
+    mut body: impl Read,
+    mut file: impl Write,
+    size: u64,
+    hash: &str,
+    mut progress: impl FnMut(u64, u64),
+) -> Result<()> {
+    let mut digest = Sha256::new();
+    let mut received = 0u64;
+    let mut buf = [0; 65536];
+    let mut percent = None;
+    loop {
+        let n = body.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        received += n as u64;
+        if received > size {
+            return Err("Oversized update.".into());
+        }
+        file.write_all(&buf[..n])?;
+        digest.update(&buf[..n]);
+        let next = received * 100 / size;
+        if percent != Some(next) && received < size {
+            progress(received, size);
+            percent = Some(next);
+        }
+    }
+    if received != size || format!("{:x}", digest.finalize()) != hash {
+        return Err("Invalid update checksum.".into());
+    }
+    progress(size, size);
+    Ok(())
+}
+
+// Require a trusted OS signature and continuity with the running publisher
+// in addition to the signed manifest. Paths never enter shell source text.
+#[cfg(windows)]
+fn verify_windows(file: &Path) -> Result<()> {
+    let shell = PathBuf::from(std::env::var_os("SystemRoot").ok_or("Missing system directory.")?)
+        .join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
+    let status=crate::media::command(&shell)
+        .env("LENLU_CURRENT_EXE",std::env::current_exe()?)
+        .env("LENLU_NEXT_EXE",file)
+        .args(["-NoLogo","-NoProfile","-NonInteractive","-Command",r#"
+            $ErrorActionPreference = 'Stop'
+            $current = Get-AuthenticodeSignature -LiteralPath $env:LENLU_CURRENT_EXE
+            $next = Get-AuthenticodeSignature -LiteralPath $env:LENLU_NEXT_EXE
+            if ($current.Status -ne 'Valid' -or $next.Status -ne 'Valid' -or
+                $current.SignerCertificate.Thumbprint -ne $next.SignerCertificate.Thumbprint) { exit 1 }
+        "#]).status()?;
+    if !status.success() {
+        return Err("Could not verify the publisher of this update.".into());
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn verify_mac(current: &Path, payload: &Path) -> Result<()> {
+    let info = Command::new("/usr/bin/codesign")
+        .args(["-dv", "--verbose=4"])
+        .arg(current)
+        .output()?;
+    let details = String::from_utf8(info.stderr)?;
+    let team = details
+        .lines()
+        .find_map(|l| l.strip_prefix("TeamIdentifier="))
+        .filter(|s| {
+            s.len() == 10
+                && s.bytes()
+                    .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit())
+        })
+        .ok_or("This installation has no verified developer team.")?;
+    let requirement = format!(
+        r#"anchor apple generic and identifier "com.lenlu.dlp" and certificate leaf[subject.OU] = "{team}""#
+    );
+    for app in [current, payload] {
+        if !Command::new("/usr/bin/codesign")
+            .args(["--verify", "--deep", "--strict", "-R", &requirement])
+            .arg(app)
+            .status()?
+            .success()
+        {
+            return Err("Unexpected app signing identity.".into());
+        }
+    }
+    if !Command::new("/usr/sbin/spctl")
+        .args(["--assess", "--type", "execute"])
+        .arg(payload)
+        .status()?
+        .success()
+    {
+        return Err("macOS did not approve the update.".into());
+    }
+    Ok(())
+}
+
 impl Update {
     pub fn install(&self) -> Result<()> {
         let file: &Path = self.file.as_ref();
@@ -87,6 +192,8 @@ impl Update {
             return Err("Update changed.".into());
         }
         if cfg!(windows) {
+            #[cfg(windows)]
+            verify_windows(file)?;
             Command::new(file)
                 .args(["/VERYSILENT", "/NORESTART", "/SP-", "/LENLURESTART=1"])
                 .spawn()?;
@@ -140,7 +247,16 @@ impl Update {
         if !ok.success() || !payload.join(relative).is_file() || !payload.join(marker).is_file() {
             return Err("Incomplete upgrade.".into());
         }
+        #[cfg(target_os = "macos")]
+        verify_mac(root, &payload)?;
         let binary = payload.join(relative);
+        for path in [&binary, &payload.join(marker)] {
+            if !path.symlink_metadata()?.is_file()
+                || !path.canonicalize()?.starts_with(payload.canonicalize()?)
+            {
+                return Err("Invalid package layout.".into());
+            }
+        }
         let meta: serde_json::Value = serde_json::from_slice(&fs::read(payload.join(marker))?)?;
         if meta["name"] != "lenlu-dlp"
             || meta["version"] != self.version
@@ -207,5 +323,29 @@ fn failed_restart_rolls_back_and_preserves_data() -> Result<()> {
 #[test]
 fn ordered() {
     assert!(version("4.10.0").unwrap() > version("4.9.3").unwrap());
-    assert!(version("4.7.0/..").is_err());
+    for bad in ["4.7.0/..", "4.07.0", "4.7", "4.+7.0", "4.7.100000"] {
+        assert!(version(bad).is_err());
+    }
+}
+
+#[test]
+fn streamed_update_requires_exact_bytes_before_completion() {
+    let input = vec![42u8; 175000];
+    let hash = format!("{:x}", Sha256::digest(&input));
+    let mut output = vec![];
+    let mut history = vec![];
+    receive(&input[..], &mut output, 175000, &hash, |n, _| {
+        history.push(n)
+    })
+    .unwrap();
+    assert_eq!(output, input);
+    assert_eq!(history, [65536, 131072, 175000]);
+    for (size, digest) in [(175001, &*hash), (174999, &*hash), (175000, "bad")] {
+        assert!(
+            receive(&input[..], std::io::sink(), size, digest, |n, _| assert!(
+                n < size
+            ))
+            .is_err()
+        );
+    }
 }
