@@ -1,0 +1,76 @@
+name: Verify and attach LENLU DLP packages
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Expected latest published stable tag (vX.Y.Z)
+        required: true
+        type: string
+      source_sha:
+        description: Reviewed full commit SHA for the tag
+        required: true
+        type: string
+      package_run:
+        description: Successful tag push run ID of LENLU DLP packages
+        required: true
+        type: string
+      attach:
+        description: Approve attaching missing verified files to this existing release
+        type: boolean
+        default: false
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: dlp-existing-release-assets
+  cancel-in-progress: false
+
+env:
+  EXPECTED_TAG: ${{ inputs.tag }}
+  SOURCE_SHA: ${{ inputs.source_sha }}
+  PACKAGE_RUN: ${{ inputs.package_run }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      plan: ${{ steps.review.outputs.plan }}
+    steps:
+      - name: Require the trusted repository and main branch
+        if: github.repository != 'lenluarun/lenlu-dlp' || github.ref != 'refs/heads/main'
+        run: exit 1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify packaging run, release and complete inventory
+        id: review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/attach_release.py verify
+
+  attach:
+    needs: verify
+    if: >-
+      inputs.attach && needs.verify.result == 'success' && needs.verify.outputs.plan != '' &&
+      github.repository == 'lenluarun/lenlu-dlp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Recheck the approved plan and append missing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFIED_PLAN: ${{ needs.verify.outputs.plan }}
+        run: python3 -I scripts/attach_release.py attach

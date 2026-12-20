@@ -3,6 +3,7 @@ __pycache__/
 lenlu_dlp_gui/settings.json
 downloads/
 dist/
+/release-stage/
 installer/*.exe
 build/pyinstaller_work/
 build/tools/

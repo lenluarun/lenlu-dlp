@@ -47,6 +47,10 @@ Description: Native media downloader and converter for permitted media
 CONTROL
 dpkg-deb --root-owner-group -Zxz -z3 --build "$deb" "$out.deb"
 dpkg-deb --info "$out.deb"
+[[ $(dpkg-deb -f "$out.deb" Version) == "$version" && $(dpkg-deb -f "$out.deb" Architecture) == amd64 ]]
+[[ $("$dist/Lenlu-DLP" --version) == "LENLU DLP $version" ]]
+tar -xOf "$out.tar.gz" Lenlu-DLP | cmp - "$dist/Lenlu-DLP"
+dpkg-deb --fsys-tarfile "$out.deb" | tar -xOf - ./usr/lib/lenlu-dlp/Lenlu-DLP | cmp - "$dist/Lenlu-DLP"
 fetch() {
     local name=$1 hash=$2 url=$3
     if [ ! -f "$dist/cache/$name" ]; then curl --proto '=https' --proto-redir '=https' --retry 3 -fsSL "$url" -o "$dist/cache/$name"; fi
@@ -59,6 +63,7 @@ cd "$stage"
 "$dist/cache/appimagetool" --appimage-extract >/dev/null
 ARCH=x86_64 squashfs-root/AppRun --no-appstream --runtime-file "$dist/cache/runtime" "$app" "$out.AppImage"
 "$out.AppImage" --appimage-extract-and-run --check-tools
+[[ $("$out.AppImage" --appimage-extract-and-run --version) == "LENLU DLP $version" ]]
 cd "$dist"
 sha256sum "Lenlu-DLP-$version-Linux-x64."{deb,AppImage,tar.gz} > SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt

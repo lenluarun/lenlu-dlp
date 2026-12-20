@@ -1,0 +1,349 @@
+"""Manual Actions consumer of packages.yml. All GitHub mutations are create-only asset POSTs."""
+import hashlib
+import http.client
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import zipfile
+
+# -I ignores PYTHONPATH and the checkout. Import only the trusted sibling policy.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from release_assets import (Blocked, GROUPS, MAX_SIZE, PROOF, REPO, SUMS, WORKFLOW,
+                            file_info, filenames, record, require, version)
+
+STAGE = "Record verified release files"
+DESKTOP = ("Verify source versions", "Test native desktop", "Check metadata, MP4 download and MP3 conversion",
+           STAGE, "Upload desktop package")
+MAC = DESKTOP + ("Sign and notarize macOS release", "Check macOS archive extraction and installed tools")
+REQUIRED = {
+    "Rust / Linux-x64": DESKTOP + ("Test client and release checks", "Test release attachment policy",
+                                   "Check mobile and tablet layouts, navigation, queue, batch and alerts",
+                                   "Build and check Linux installation packages"),
+    "Rust / Windows-x64": DESKTOP + ("Build Windows installer", "Verify Windows publisher and timestamps",
+                                    "Verify Windows installation, reinstallation and removal in a disposable profile"),
+    "Rust / macOS-arm64": MAC,
+    "Rust / macOS-x64": MAC,
+    "Android / standalone": ("Test Android on emulator", "Sign only on version tags", STAGE,
+                             "Upload signed Android package"),
+    "iOS / unsigned device build": ("Build and validate unsigned iOS device archive",
+                                    "Verify native agreement, rotation and safe area on iPhone and iPad"),
+}
+NOTES = """iOS is a required test, distributed separately through Apple. No unsigned archive is attached.
+Linux is integrity-checked, without a publisher signature.
+Windows requires LENLU_SIGNING_THUMBPRINT, SignTool and the provisioned private key.
+Both Macs require LENLU_DEVELOPER_ID, LENLU_NOTARY_PROFILE and a provisioned signing keychain.
+Android requires ANDROID_KEYSTORE_B64, ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS,
+ANDROID_KEY_PASSWORD and ANDROID_SIGNER_SHA256. Debug APKs and screenshots are excluded."""
+TRUSTED_FILES = [WORKFLOW, "scripts/release_assets.py", "scripts/sign-android.sh",
+                 "scripts/VerifyAndroid.java", "scripts/sign-windows.ps1", "rebuild.ps1",
+                 "scripts/sign-macos.mjs", "scripts/desktop.mjs", "scripts/release.mjs",
+                 "scripts/linux.sh", "scripts/test-windows.ps1", "scripts/test-bundle.mjs",
+                 "scripts/test-ios.sh", "scripts/disk-image.mjs", "scripts/node-entitlements.plist"]
+
+
+def positive(value):
+    return type(value) is int and value > 0
+
+
+def valid_sha(value):
+    return isinstance(value, str) and re.fullmatch("[0-9a-f]{40}", value)
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], stderr=subprocess.DEVNULL, text=True).strip()
+
+
+def check_source(tag, sha, trusted):
+    require(valid_sha(sha) and valid_sha(trusted) and git("rev-parse", "HEAD") == trusted,
+            "Expected a full source SHA and the trusted workflow checkout")
+    require(git("merge-base", sha, trusted) == sha, "Source is not in the reviewed main history")
+    require(json.loads(git("show", sha + ":package.json"))["version"] == version(tag),
+            "Tag and source package version disagree")
+    require(not git("diff", "--name-only", sha, trusted, "--", *TRUSTED_FILES),
+            "Packaging or validation policy differs from reviewed main. A new trusted tag build is required")
+
+
+class GitHub:
+    def api(self, path, destination=None):
+        # gh only receives fixed repo-relative routes. It handles the artifact CDN
+        # redirect. Never print a response body, temporary URL or credential.
+        result = subprocess.run(["gh", "api", "--method", "GET", f"repos/{REPO}/{path}"],
+                                stdout=destination or subprocess.PIPE, stderr=subprocess.DEVNULL)
+        require(result.returncode == 0, "GitHub metadata or archive request failed")
+        if destination is None:
+            return json.loads(result.stdout)
+
+    def upload(self, release_id, path):
+        # No redirects, retries, deletion, replacement or release creation.
+        conn = http.client.HTTPSConnection("uploads.github.com", timeout=600)
+        try:
+            with path.open("rb") as body:
+                conn.request("POST", f"/repos/{REPO}/releases/{release_id}/assets?name={path.name}",
+                             body=body, headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                             "User-Agent": "lenlu-dlp-release", "Content-Type": "application/octet-stream",
+                             "Content-Length": str(path.stat().st_size)})
+                response = conn.getresponse()
+                require(response.status == 201, f"Upload refused for {path.name} (HTTP {response.status})")
+                return json.load(response)
+        finally:
+            conn.close()
+
+
+def release_state(api, tag, sha):
+    v = version(tag)
+    release = api("releases/latest")
+    require(positive(release.get("id")) and release.get("tag_name") == tag and
+            release.get("name") == "LENLU DLP " + tag and release.get("draft") is False and
+            release.get("prerelease") is False and release.get("immutable") is False and
+            isinstance(release.get("assets"), list), "Latest stable release is missing, changed, immutable or mismatched")
+    ref = api("git/ref/tags/" + tag)
+    require(ref.get("ref") == "refs/tags/" + tag, "Unexpected tag ref")
+    obj = ref["object"]
+    for _ in range(5):
+        if obj["type"] != "tag":
+            break
+        require(valid_sha(obj["sha"]), "Invalid annotated tag")
+        annotation = api("git/tags/" + obj["sha"])
+        require(annotation.get("sha") == obj["sha"], "Annotated tag object mismatch")
+        obj = annotation["object"]
+    require(obj["type"] == "commit" and obj["sha"] == sha and valid_sha(sha),
+            f"v{v} does not resolve to the approved commit")
+    return release
+
+
+def validate_run(run, workflow_id, run_id, repo_id, tag, sha):
+    require(positive(workflow_id) and run.get("id") == run_id and run.get("workflow_id") == workflow_id and
+            run.get("path") == WORKFLOW and run.get("event") == "push" and
+            run.get("head_branch") == tag and run.get("head_sha") == sha and
+            run.get("head_commit", {}).get("id") == sha and positive(run.get("run_attempt")),
+            "Run does not belong to the requested packaging workflow, tag push or source commit")
+    for field in ("repository", "head_repository"):
+        repo = run[field]
+        require(repo["id"] == repo_id and repo["full_name"] == REPO, "Foreign source repository")
+    require(run.get("status") == "completed" and run.get("conclusion") == "success",
+            "Packaging run is incomplete or unsuccessful")
+
+
+def validate_jobs(jobs, run_id, attempt, tag, sha):
+    missing = []
+    for name, steps in REQUIRED.items():
+        matches = [job for job in jobs if job["name"] == name]
+        if len(matches) != 1:
+            missing.append(name)
+            continue
+        job = matches[0]
+        if (job.get("status") != "completed" or job.get("conclusion") != "success" or
+                job.get("head_sha") != sha or job.get("head_branch") != tag or
+                job.get("run_id") != run_id or job.get("run_attempt") != attempt):
+            missing.append(name)
+            continue
+        for step in steps:
+            found = [s for s in job["steps"] if s["name"] == step]
+            if len(found) != 1 or found[0]["status"] != "completed" or found[0]["conclusion"] != "success":
+                missing.append(f"{name} / {step}")
+    require(not missing, "Missing, failed, skipped or ambiguous validation: " + ", ".join(missing))
+    require(all(job["status"] == "completed" and job["conclusion"] == "success" for job in jobs),
+            "An additional packaging job did not succeed")
+
+
+def select_artifacts(artifacts, run_id, repo_id, tag, sha):
+    selected = {}
+    absent = []
+    for group in GROUPS:
+        matches = [a for a in artifacts if a["name"] == "Lenlu-DLP-" + group]
+        if len(matches) != 1:
+            absent.append(group)
+            continue
+        item = matches[0]
+        run = item["workflow_run"]
+        require(run["id"] == run_id and run["repository_id"] == repo_id and run["head_repository_id"] == repo_id and
+                run["head_branch"] == tag and run["head_sha"] == sha, "Wrong artifact provenance for " + group)
+        require(positive(item["id"]) and item["expired"] is False and positive(item["size_in_bytes"]) and
+                item["size_in_bytes"] <= len(GROUPS[group]) * MAX_SIZE + 1024 * 1024 and
+                re.fullmatch("sha256:[a-f0-9]{64}", item.get("digest") or ""),
+                "Expired, oversized or unverifiable artifact for " + group)
+        selected[group] = {k: item[k] for k in ("id", "size_in_bytes", "digest")}
+    require(not absent, "Missing or duplicate production artifacts: " + ", ".join(absent))
+    require(len({a["id"] for a in selected.values()}) == len(GROUPS), "Reused archive ID")
+    return selected
+
+
+def inspect(api, tag, sha, run_id, repo_id):
+    release = release_state(api, tag, sha)
+    workflow = api("actions/workflows/packages.yml")
+    require(workflow["path"] == WORKFLOW, "Wrong workflow path")
+    base = f"actions/runs/{run_id}"
+    run = api(base)
+    attempt = run["run_attempt"]
+    require(positive(attempt), "Invalid run attempt")
+    jobs = api(f"{base}/attempts/{attempt}/jobs?per_page=100")
+    artifacts = api(base + "/artifacts?per_page=100")
+    require(jobs["total_count"] == len(jobs["jobs"]) and artifacts["total_count"] == len(artifacts["artifacts"]),
+            "Incomplete or paginated Actions inventory")
+    # Collect all blockers before making any archive request.
+    errors = []
+    def validate(check, *args):
+        try:
+            return check(*args)
+        except Blocked as error:
+            errors.append(str(error))
+
+    validate(validate_run, run, workflow["id"], run_id, repo_id, tag, sha)
+    validate(validate_jobs, jobs["jobs"], run_id, attempt, tag, sha)
+    selected = validate(select_artifacts, artifacts["artifacts"], run_id, repo_id, tag, sha)
+    require(not errors, "\n".join(errors))
+    return release, attempt, selected
+
+
+def unpack(archive, metadata, folder, group, tag, sha, run_id, attempt):
+    require(archive.stat().st_size == metadata["size_in_bytes"], "Archive size mismatch for " + group)
+    with archive.open("rb") as stream:
+        digest = "sha256:" + hashlib.file_digest(stream, "sha256").hexdigest()
+    require(digest == metadata["digest"], "Archive digest mismatch for " + group)
+    names = filenames(tag, group)
+    with zipfile.ZipFile(archive) as bundle:
+        require(sorted(bundle.namelist()) == sorted(names + [PROOF]), "Unexpected archive layout for " + group)
+        for entry in bundle.infolist():
+            require(entry.orig_filename == entry.filename and not entry.is_dir() and
+                    stat.S_IFMT(entry.external_attr >> 16) in (0, stat.S_IFREG) and
+                    entry.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED) and
+                    not entry.flag_bits & 1 and 0 < entry.file_size <= (16384 if entry.filename == PROOF else MAX_SIZE),
+                    "Unsafe or empty archive entry for " + group)
+        # Never extract arbitrary paths or execute a downloaded file.
+        for name in names:
+            with bundle.open(name) as src, (folder / name).open("xb") as dest:
+                shutil.copyfileobj(src, dest, 1024 * 1024)
+            require((folder / name).stat().st_size == bundle.getinfo(name).file_size, "Truncated package")
+        expected = record(group, tag, sha, run_id, attempt, folder)
+        require(bundle.read(PROOF) == json.dumps(expected, sort_keys=True).encode(),
+                "Package bytes or run-attempt record mismatch for " + group)
+    return expected["files"]
+
+
+def stage_all(api, folder, selected, tag, sha, run_id, attempt):
+    files = {}
+    for group in GROUPS:
+        item = selected[group]
+        archive = folder / "archive.zip"
+        with archive.open("xb") as stream:
+            api(f"actions/artifacts/{item['id']}/zip", stream)
+        files.update(unpack(archive, item, folder, group, tag, sha, run_id, attempt))
+        archive.unlink()
+    text = "".join(f"{files[name]['digest'][7:]}  {name}\n" for name in sorted(files))
+    with (folder / SUMS).open("xb") as out:
+        out.write(text.encode("ascii"))
+    files[SUMS] = file_info(folder / SUMS)
+    return files
+
+
+def present(release, files):
+    # OGD accepts exactly the ten distributions and the canonical checksums.
+    # Unexpected extras block attachment but are never deleted.
+    existing = {}
+    for item in release["assets"]:
+        name = item["name"]
+        require(name in files and name not in existing and positive(item["id"]) and
+                item["id"] not in existing.values(), "Unexpected or duplicate existing asset. Preserving all assets")
+        require(item["state"] == "uploaded" and positive(item["size"]) and item["size"] == files[name]["size"] and
+                item["digest"] == files[name]["digest"], "Conflicting or incomplete existing asset: " + name)
+        existing[name] = item["id"]
+    return existing
+
+
+def fingerprint(snapshot):
+    return hashlib.sha256(json.dumps(snapshot, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def process(client, folder, tag, sha, run_id, repo_id, trusted, approved=None):
+    api = client.api
+    args = (tag, sha, run_id, repo_id)
+    release, attempt, selected = inspect(api, *args)
+    check_source(tag, sha, trusted)
+    release_id = release["id"]
+    files = stage_all(api, folder, selected, tag, sha, run_id, attempt)
+    existing = present(release, files)
+    plan = fingerprint([release_id, args, attempt, selected, files, existing])
+    if approved is not None:
+        require(approved == plan, "The verified plan changed. Start a fresh verification")
+    # Bind both jobs to the same release, inventory, archive IDs, run and attempt.
+    current, latest_attempt, artifacts = inspect(api, *args)
+    require(current["id"] == release_id and present(current, files) == existing and
+            latest_attempt == attempt and artifacts == selected, "Release or packaging run changed during verification")
+    summary(f"Verified {tag} at {sha}, release {release_id}, packaging run {run_id}, attempt {attempt}. "
+            f"{len(existing)} identical files preserved, {len(files)-len(existing)} missing.")
+    if approved is None:
+        for name, info in sorted(files.items()):
+            action = "Keep" if name in existing else "Missing"
+            summary(f"{action} `{name}` ({info['size']} bytes, `{info['digest']}`)")
+        return plan
+
+    for name in sorted(set(files) - {SUMS}) + [SUMS]:
+        if name in existing:
+            continue
+        latest = release_state(api, tag, sha)
+        require(latest["id"] == release_id and present(latest, files) == existing,
+                "Release changed during attachment. Review existing assets")
+        run = api(f"actions/runs/{run_id}")
+        require(run["run_attempt"] == attempt and run["status"] == "completed" and run["conclusion"] == "success",
+                "Packaging run changed during attachment")
+        require(file_info(folder / name) == files[name], "Staged file changed: " + name)
+        added = client.upload(release_id, folder / name)
+        require(added.get("name") == name, "Unexpected upload response")
+        uploaded = present({"assets": [added]}, files)
+        require(uploaded[name] not in existing.values(), "Unexpected asset ID reuse")
+        existing.update(uploaded)
+        summary("Attached " + name)
+    final = release_state(api, tag, sha)
+    require(final["id"] == release_id and present(final, files) == existing and len(existing) == len(files),
+            "Final release inventory differs from verified plan")
+    summary("All ten distributions and SHA256SUMS.txt verified against GitHub metadata.")
+    return plan
+
+
+def summary(message):
+    print(message, flush=True)
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+            out.write(message + "\n\n")
+
+
+def main(mode):
+    env = os.environ
+    require(mode in ("verify", "attach") and env.get("GITHUB_ACTIONS") == "true" and
+            env.get("GITHUB_EVENT_NAME") == "workflow_dispatch" and env.get("GITHUB_REPOSITORY") == REPO and
+            env.get("GITHUB_REF") == "refs/heads/main" and env.get("GITHUB_WORKFLOW_SHA") == env.get("GITHUB_SHA") and
+            env.get("GITHUB_WORKFLOW_REF") == f"{REPO}/.github/workflows/attach-release.yml@refs/heads/main",
+            "Only a manual dispatch on trusted main is supported")
+    summary(NOTES)
+    tag, sha = env["EXPECTED_TAG"], env["SOURCE_SHA"]
+    version(tag)
+    require(valid_sha(sha) and re.fullmatch("[1-9][0-9]{0,18}", env["PACKAGE_RUN"]), "Invalid commit SHA or run ID")
+    run_id, repo_id = int(env["PACKAGE_RUN"]), int(env["GITHUB_REPOSITORY_ID"])
+    approved = None
+    if mode == "attach":
+        approved = env.get("VERIFIED_PLAN", "")
+        require(re.fullmatch("[a-f0-9]{64}", approved), "Missing read-only verification result")
+    client = GitHub()
+    with tempfile.TemporaryDirectory(dir=env["RUNNER_TEMP"]) as staging:
+        plan = process(client, Path(staging), tag, sha, run_id, repo_id, env["GITHUB_SHA"], approved)
+    if mode == "verify":
+        with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+            out.write(f"plan={plan}\n")
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1])
+    except Blocked as error:
+        summary("Stopped. " + str(error))
+        sys.exit(1)
+    except Exception as error:
+        # Do not leak signed redirect URLs, exception payloads or response bodies.
+        summary("Stopped on an unexpected " + type(error).__name__ + ". Inspect the inputs and existing assets.")
+        sys.exit(1)
