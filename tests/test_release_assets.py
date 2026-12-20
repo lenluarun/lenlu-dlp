@@ -106,6 +106,46 @@ class ReleaseTests(unittest.TestCase):
                                prerelease=False, assets=[])
         self.hub.release.update(draft=True, target_commitish=SHA, published_at=None)
 
+    def withhold(self, group):
+        mobile = group == "Android"
+        name = "Android / standalone" if mobile else "Rust / " + group
+        platform = "Android" if mobile else "macOS"
+        job = next(job for job in self.hub.jobs if job["name"] == name)
+        for step in job["steps"]:
+            if step["name"] == ar.STAGE or step["name"].startswith(("Sign ", "Upload ")):
+                step["conclusion"] = "skipped"
+        review = ("Compile and shrink the release variant without distributing it" if mobile
+                  else "Build Linux or review desktop")
+        for step in (f"Check {platform} signing inputs", review, f"Withhold {platform} without signing inputs"):
+            job["steps"].append(dict(name=step, status="completed", conclusion="success"))
+        self.hub.artifacts.remove(next(a for a in self.hub.artifacts if a["name"] == "Lenlu-DLP-" + group))
+        return job
+
+    def test_only_verified_desktops_and_matching_checksums_in_incomplete_draft(self):
+        self.draft()
+        for group in ("macOS-arm64", "macOS-x64", "Android"):
+            self.withhold(group)
+        self.process(self.process(draft_id=12), draft_id=12)
+        names = policy.filenames(TAG, "Linux-x64") + policy.filenames(TAG, "Windows-x64")
+        self.assertEqual(self.hub.writes, names + [policy.SUMS])
+        self.assertEqual(self.hub.reads, [1, 2, 1, 2])
+        sums = "".join(policy.file_info(self.root / name)["digest"][7:] + "  " + name + "\n" for name in names)
+        self.assertEqual(self.hub.release["assets"][-1]["digest"], digest(sums.encode()))
+        self.assertTrue(self.hub.release["draft"])
+        self.assertRaises(ar.Blocked, ar.validate_jobs, self.hub.jobs, 23, 2, TAG, SHA)
+
+    def test_withheld_requires_explicit_successful_review_and_no_release_artifact(self):
+        self.draft()
+        artifact = self.hub.artifacts[-1]
+        job = self.withhold("Android")
+        for step in job["steps"]:
+            with patch.dict(step, conclusion="failure"):
+                self.assertRaises(ar.Blocked, self.process, draft_id=12)
+        self.hub.artifacts.append(artifact)
+        self.assertRaises(ar.Blocked, self.process, draft_id=12)
+        self.assertFalse(self.hub.reads)
+        self.assertFalse(self.hub.writes)
+
     def test_draft_isolated_from_stable_and_candidates_preserved(self):
         self.draft()
         previous = copy.deepcopy(self.hub.latest)
@@ -127,6 +167,28 @@ class ReleaseTests(unittest.TestCase):
                         "import {verifyDraft} from './scripts/release.mjs';"
                         "import fs from 'node:fs';verifyDraft(JSON.parse(fs.readFileSync(0)))"],
                        input=json.dumps(self.hub.release), text=True, check=True)
+
+    def test_automatic_staging_is_bound_to_the_first_tag_run_and_specific_draft(self):
+        event = self.root / "event.json"
+        data = dict(self.hub.run, run_attempt=1)
+        env = dict(GITHUB_ACTIONS="true", GITHUB_EVENT_NAME="workflow_run", GITHUB_REPOSITORY=policy.REPO,
+                   GITHUB_REF="refs/heads/main", GITHUB_SHA=SHA, GITHUB_WORKFLOW_SHA=SHA,
+                   GITHUB_WORKFLOW_REF=f"{policy.REPO}/.github/workflows/prepare-draft.yml@refs/heads/main",
+                   GITHUB_REPOSITORY_ID="456", PACKAGE_RUN="23", SOURCE_SHA=SHA, EXPECTED_TAG=TAG,
+                   RUNNER_TEMP=str(self.root), DRAFT_ID="489702022", GITHUB_OUTPUT=str(self.root/"plan"),
+                   GITHUB_EVENT_PATH=str(event))
+        with patch.dict(os.environ, env, clear=True), patch.object(ar, "process", return_value="a"*64) as process:
+            for change in [dict(event="pull_request"), dict(head_branch="main"), dict(head_sha="f"*40),
+                           dict(id=99), dict(run_attempt=2), dict(conclusion="failure")]:
+                event.write_text(json.dumps(dict(action="completed", workflow_run={**data, **change})))
+                self.assertRaises(ar.Blocked, ar.main, "verify-draft")
+            event.write_text(json.dumps(dict(action="completed", workflow_run=data)))
+            with patch.dict(os.environ, DRAFT_ID="12"):
+                self.assertRaises(ar.Blocked, ar.main, "verify-draft")
+            self.assertRaises(ar.Blocked, ar.main, "attach")
+            process.assert_not_called()
+            ar.main("verify-draft")
+            self.assertEqual(process.call_args.kwargs["draft_id"], 489702022)
 
     def test_draft_refuses_published_mismatched_or_superseded_candidate(self):
         self.draft()

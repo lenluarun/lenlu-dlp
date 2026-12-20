@@ -1,4 +1,4 @@
-"""Manual Actions consumer of packages.yml. All GitHub mutations are create-only asset POSTs."""
+"""Actions consumer of packages.yml. All GitHub mutations are create-only asset POSTs."""
 import hashlib
 import http.client
 import json
@@ -25,7 +25,7 @@ REQUIRED = {
     "Rust / Linux-x64": DESKTOP + ("Test client and release checks", "Test release attachment policy",
                                    "Check mobile and tablet layouts, navigation, queue, batch and alerts",
                                    "Build and check Linux installation packages"),
-    "Rust / Windows-x64": DESKTOP + ("Build Windows installer", "Verify Windows publisher and timestamps",
+    "Rust / Windows-x64": DESKTOP + ("Build Windows installer", "Verify Windows signing status",
                                     "Verify Windows installation, reinstallation and removal in a disposable profile"),
     "Rust / macOS-arm64": MAC,
     "Rust / macOS-x64": MAC,
@@ -36,7 +36,7 @@ REQUIRED = {
 }
 NOTES = """iOS is a required test, distributed separately through Apple. No unsigned archive is attached.
 Linux is integrity-checked, without a publisher signature.
-Windows requires LENLU_SIGNING_THUMBPRINT, SignTool and the provisioned private key.
+Windows v4.6.1 is explicitly unsigned and manual-install only. Other tags require a timestamped publisher signature.
 Both Macs require LENLU_DEVELOPER_ID, LENLU_NOTARY_PROFILE and a provisioned signing keychain.
 Android requires ANDROID_KEYSTORE_B64, ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS,
 ANDROID_KEY_PASSWORD and ANDROID_SIGNER_SHA256. Debug APKs and screenshots are excluded."""
@@ -146,7 +146,10 @@ def validate_run(run, workflow_id, run_id, repo_id, tag, sha):
             "Packaging run is incomplete or unsuccessful")
 
 
-def validate_jobs(jobs, run_id, attempt, tag, sha):
+def validate_jobs(jobs, run_id, attempt, tag, sha, draft_id=None):
+    # Only the v4.6.1 draft may contain a subset. A failed build, failed
+    # signature, absent job or skipped test never qualifies for this path.
+    withheld = set()
     missing = []
     for name, steps in REQUIRED.items():
         matches = [job for job in jobs if job["name"] == name]
@@ -159,6 +162,23 @@ def validate_jobs(jobs, run_id, attempt, tag, sha):
                 job.get("run_id") != run_id or job.get("run_attempt") != attempt):
             missing.append(name)
             continue
+        group = "Android" if name == "Android / standalone" else name.removeprefix("Rust / ")
+        if draft_id is not None and tag == "v4.6.1" and group in ("Android", "macOS-arm64", "macOS-x64"):
+            mobile = group == "Android"
+            platform = "Android" if mobile else "macOS"
+            marker = f"Withhold {platform} without signing inputs"
+            if any(s["name"] == marker and s["conclusion"] == "success" for s in job["steps"]):
+                excluded = (STAGE, "Sign only on version tags", "Upload signed Android package") if mobile else (
+                    STAGE, "Sign and notarize macOS release", "Upload desktop package")
+                for step in excluded:
+                    found = [s for s in job["steps"] if s["name"] == step]
+                    require(len(found) == 1 and found[0]["status"] == "completed" and
+                            found[0]["conclusion"] == "skipped", "Ambiguous signing status for " + group)
+                review = ("Compile and shrink the release variant without distributing it" if mobile
+                          else "Build Linux or review desktop")
+                steps = tuple(s for s in steps if s not in excluded) + (
+                    f"Check {platform} signing inputs", review, marker)
+                withheld.add(group)
         for step in steps:
             found = [s for s in job["steps"] if s["name"] == step]
             if len(found) != 1 or found[0]["status"] != "completed" or found[0]["conclusion"] != "success":
@@ -166,13 +186,17 @@ def validate_jobs(jobs, run_id, attempt, tag, sha):
     require(not missing, "Missing, failed, skipped or ambiguous validation: " + ", ".join(missing))
     require(all(job["status"] == "completed" and job["conclusion"] == "success" for job in jobs),
             "An additional packaging job did not succeed")
+    return withheld
 
 
-def select_artifacts(artifacts, run_id, repo_id, tag, sha):
+def select_artifacts(artifacts, run_id, repo_id, tag, sha, withheld=()):
     selected = {}
     absent = []
     for group in GROUPS:
         matches = [a for a in artifacts if a["name"] == "Lenlu-DLP-" + group]
+        if group in withheld:
+            require(not matches, "Unexpected release archive for withheld platform " + group)
+            continue
         if len(matches) != 1:
             absent.append(group)
             continue
@@ -186,7 +210,7 @@ def select_artifacts(artifacts, run_id, repo_id, tag, sha):
                 "Expired, oversized or unverifiable artifact for " + group)
         selected[group] = {k: item[k] for k in ("id", "size_in_bytes", "digest")}
     require(not absent, "Missing or duplicate production artifacts: " + ", ".join(absent))
-    require(len({a["id"] for a in selected.values()}) == len(GROUPS), "Reused archive ID")
+    require(len({a["id"] for a in selected.values()}) == len(GROUPS) - len(withheld), "Reused archive ID")
     return selected
 
 
@@ -211,8 +235,8 @@ def inspect(api, tag, sha, run_id, repo_id, draft_id=None):
             errors.append(str(error))
 
     validate(validate_run, run, workflow["id"], run_id, repo_id, tag, sha)
-    validate(validate_jobs, jobs["jobs"], run_id, attempt, tag, sha)
-    selected = validate(select_artifacts, artifacts["artifacts"], run_id, repo_id, tag, sha)
+    withheld = validate(validate_jobs, jobs["jobs"], run_id, attempt, tag, sha, draft_id)
+    selected = validate(select_artifacts, artifacts["artifacts"], run_id, repo_id, tag, sha, withheld or ())
     require(not errors, "\n".join(errors))
     return release, attempt, selected
 
@@ -244,8 +268,7 @@ def unpack(archive, metadata, folder, group, tag, sha, run_id, attempt):
 
 def stage_all(api, folder, selected, tag, sha, run_id, attempt):
     files = {}
-    for group in GROUPS:
-        item = selected[group]
+    for group, item in selected.items():
         archive = folder / "archive.zip"
         with archive.open("xb") as stream:
             api(f"actions/artifacts/{item['id']}/zip", stream)
@@ -281,6 +304,11 @@ def process(client, folder, tag, sha, run_id, repo_id, trusted, approved=None, *
     args = (tag, sha, run_id, repo_id, draft_id)
     release, attempt, selected = inspect(api, *args)
     check_source(tag, sha, trusted)
+    withheld = set(GROUPS) - set(selected)
+    if withheld:
+        require(draft_id is not None and tag == "v4.6.1", "Incomplete production inventory")
+        summary("INCOMPLETE DRAFT. Do not publish. Missing signing inputs for " + ", ".join(sorted(withheld)) +
+                ". SHA256SUMS.txt covers only the staged files.")
     release_id = release["id"]
     files = stage_all(api, folder, selected, tag, sha, run_id, attempt)
     existing = present(release, files)
@@ -318,7 +346,7 @@ def process(client, folder, tag, sha, run_id, repo_id, trusted, approved=None, *
     final = release_state(api, tag, sha, draft_id)
     require(final["id"] == release_id and present(final, files) == existing and len(existing) == len(files),
             "Final release inventory differs from verified plan")
-    summary("All ten distributions and SHA256SUMS.txt verified against GitHub metadata.")
+    summary(f"Verified {len(files)-1} distributions and SHA256SUMS.txt against GitHub metadata.")
     return plan
 
 
@@ -333,11 +361,12 @@ def main(mode):
     env = os.environ
     draft = mode in ("verify-draft", "stage-draft")
     workflow = "prepare-draft.yml" if draft else "attach-release.yml"
+    automatic = env.get("GITHUB_EVENT_NAME") == "workflow_run"
     require((draft or mode in ("verify", "attach")) and env.get("GITHUB_ACTIONS") == "true" and
-            env.get("GITHUB_EVENT_NAME") == "workflow_dispatch" and env.get("GITHUB_REPOSITORY") == REPO and
+            (env.get("GITHUB_EVENT_NAME") == "workflow_dispatch" or (draft and automatic)) and env.get("GITHUB_REPOSITORY") == REPO and
             env.get("GITHUB_REF") == "refs/heads/main" and env.get("GITHUB_WORKFLOW_SHA") == env.get("GITHUB_SHA") and
             env.get("GITHUB_WORKFLOW_REF") == f"{REPO}/.github/workflows/{workflow}@refs/heads/main",
-            "Only a manual dispatch on trusted main is supported")
+            "Expected the trusted workflow on main")
     summary(NOTES)
     tag, sha = env["EXPECTED_TAG"], env["SOURCE_SHA"]
     version(tag)
@@ -352,6 +381,14 @@ def main(mode):
         require(not env.get("DRAFT_ID"), "Draft requests require the draft workflow")
     require(valid_sha(sha) and re.fullmatch("[1-9][0-9]{0,18}", env["PACKAGE_RUN"]), "Invalid commit SHA or run ID")
     run_id, repo_id = int(env["PACKAGE_RUN"]), int(env["GITHUB_REPOSITORY_ID"])
+    if automatic:
+        event = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())
+        run = event["workflow_run"]
+        require(event["action"] == "completed" and draft_id == 489702022 and tag == "v4.6.1" and
+                sha == env["GITHUB_SHA"] and run["head_sha"] == sha and run["id"] == run_id and
+                run["run_attempt"] == 1 and run["head_branch"] == tag and run["event"] == "push" and
+                run["conclusion"] == "success" and run["head_repository"]["id"] == repo_id,
+                "Unexpected package completion for the 4.6.1 draft")
     approved = None
     if mode in ("attach", "stage-draft"):
         approved = env.get("VERIFIED_PLAN", "")

@@ -25,7 +25,7 @@ jobs:
           - {target: macOS-arm64, runner: macos-15, signer: LENLU_MACOS_ARM64_SIGNING_RUNNER, file: 'dist/*-macOS-arm64.*'}
           - {target: macOS-x64, runner: macos-15-intel, signer: LENLU_MACOS_X64_SIGNING_RUNNER, file: 'dist/*-macOS-x64.*'}
     # Only version tag pushes may select a provisioned, disposable hosted runner.
-    runs-on: ${{ github.event_name == 'push' && github.ref_type == 'tag' && matrix.signer && vars[matrix.signer] || matrix.runner }}
+    runs-on: ${{ github.event_name == 'push' && github.ref_type == 'tag' && !(matrix.target == 'Windows-x64' && github.ref_name == 'v4.6.1') && matrix.signer && vars[matrix.signer] || matrix.runner }}
     timeout-minutes: 55
     steps:
       - name: Check release runner
@@ -61,12 +61,25 @@ jobs:
       - name: Test release attachment policy
         if: runner.os == 'Linux'
         run: python3 -m unittest discover -s tests -p 'test_release_assets.py'
-      - if: runner.os != 'Windows' && (runner.os != 'macOS' || github.ref_type != 'tag' || github.event_name != 'push')
+      - name: Check macOS signing inputs
+        id: mac
+        if: runner.os == 'macOS' && github.ref_type == 'tag' && github.event_name == 'push'
+        env:
+          LENLU_DEVELOPER_ID: ${{ vars.LENLU_DEVELOPER_ID }}
+          LENLU_NOTARY_PROFILE: ${{ vars.LENLU_NOTARY_PROFILE }}
+        run: |
+          if [[ -z "$LENLU_DEVELOPER_ID" || -z "$LENLU_NOTARY_PROFILE" ]]; then
+            [[ "$GITHUB_REF_NAME" == v4.6.1 ]] || exit 1
+            echo "unavailable=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Missing Developer ID or notary profile. Review build only. No release asset."
+          fi
+      - name: Build Linux or review desktop
+        if: runner.os != 'Windows' && (runner.os != 'macOS' || github.ref_type != 'tag' || github.event_name != 'push' || steps.mac.outputs.unavailable == 'true')
         run: |
           cargo build --release --locked --manifest-path desktop/Cargo.toml
           node scripts/desktop.mjs
       - name: Sign and notarize macOS release
-        if: runner.os == 'macOS' && github.ref_type == 'tag' && github.event_name == 'push'
+        if: runner.os == 'macOS' && github.ref_type == 'tag' && github.event_name == 'push' && steps.mac.outputs.unavailable != 'true'
         env:
           LENLU_DEVELOPER_ID: ${{ vars.LENLU_DEVELOPER_ID }}
           LENLU_NOTARY_PROFILE: ${{ vars.LENLU_NOTARY_PROFILE }}
@@ -82,7 +95,7 @@ jobs:
           LENLU_SIGNING_THUMBPRINT: ${{ vars.LENLU_SIGNING_THUMBPRINT }}
         run: |
           if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y }
-          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_EVENT_NAME -eq 'push') {
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_NAME -cne 'v4.6.1') {
             if (!$env:LENLU_SIGNING_THUMBPRINT) { throw 'Missing LENLU_SIGNING_THUMBPRINT for the publisher certificate' }
             ./rebuild.ps1 -Platform Windows -Production
           } else {
@@ -97,7 +110,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/test-windows.ps1
-      - name: Verify Windows publisher and timestamps
+      - name: Verify Windows signing status
         if: runner.os == 'Windows' && github.ref_type == 'tag' && github.event_name == 'push'
         shell: pwsh
         env:
@@ -106,6 +119,11 @@ jobs:
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           foreach ($file in @('dist/Lenlu-DLP.exe', "installer/Lenlu-DLP-$version-Windows-x64.exe")) {
             $signature = Get-AuthenticodeSignature -LiteralPath $file
+            if ($env:GITHUB_REF_NAME -ceq 'v4.6.1') {
+              if ($signature.Status -ne 'NotSigned') { throw 'Expected unsigned 4.6.1 binary' }
+              Write-Output "$file is unsigned. Manual installation only."
+              continue
+            }
             if ($signature.Status -ne 'Valid' -or !$signature.TimeStamperCertificate -or
                 $signature.SignerCertificate.Thumbprint -ne $env:LENLU_SIGNING_THUMBPRINT) {
               throw 'Expected a timestamped signature by the approved publisher'
@@ -115,13 +133,14 @@ jobs:
         if: runner.os == 'macOS'
         env:
           EXPECTED_ARCH: ${{ matrix.target }}
+          MAC_UNAVAILABLE: ${{ steps.mac.outputs.unavailable }}
         run: |
           ditto -x -k dist/*-macOS-*.zip "$RUNNER_TEMP/installed"
           app="$RUNNER_TEMP/installed/Lenlu-DLP.app"
           codesign --verify --deep --strict "$app"
           test "$(node -p 'process.arch')" = "${EXPECTED_ARCH#macOS-}"
           lipo "$app/Contents/MacOS/Lenlu-DLP" -verify_arch "$(uname -m)"
-          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_EVENT_NAME" == push ]]; then
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_EVENT_NAME" == push && "$MAC_UNAVAILABLE" != true ]]; then
             xcrun stapler validate "$app"
             spctl --assess --type execute "$app"
           fi
@@ -130,8 +149,11 @@ jobs:
       - name: Build and check Linux installation packages
         if: runner.os == 'Linux'
         run: bash scripts/linux.sh
+      - name: Withhold macOS without signing inputs
+        if: steps.mac.outputs.unavailable == 'true'
+        run: echo "No distribution files for this Mac. Developer ID and notarization required." >> "$GITHUB_STEP_SUMMARY"
       - name: Record verified release files
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        if: github.event_name == 'push' && github.ref_type == 'tag' && steps.mac.outputs.unavailable != 'true'
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
@@ -139,6 +161,7 @@ jobs:
           if [[ "$RUNNER_OS" == Windows ]]; then py=python; else py=python3; fi
           "$py" scripts/release_assets.py "$TARGET"
       - name: Upload desktop package
+        if: steps.mac.outputs.unavailable != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: Lenlu-DLP-${{ matrix.target }}
@@ -195,16 +218,37 @@ jobs:
           name: Android-consent-screen
           path: dist/Android-first-launch.png
           if-no-files-found: error
+      - name: Check Android signing inputs
+        id: android
+        if: github.event_name == 'push' && github.ref == 'refs/tags/v4.6.1'
+        env:
+          ANDROID_SIGNER_SHA256: ${{ secrets.ANDROID_SIGNER_SHA256 != '' }}
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD != '' }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS != '' }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD != '' }}
+        run: |
+          missing=()
+          for key in ANDROID_SIGNER_SHA256 ANDROID_KEYSTORE_B64 ANDROID_STORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            [[ "${!key}" == true ]] || missing+=("$key")
+          done
+          if (( ${#missing[@]} )); then
+            echo "unavailable=true" >> "$GITHUB_OUTPUT"
+            echo "::warning::Missing Android signing inputs: ${missing[*]}"
+          fi
       - name: Compile and shrink the release variant without distributing it
-        if: github.event_name == 'pull_request' || github.ref_name == 'verify-android-playback'
+        if: github.event_name == 'pull_request' || github.ref_name == 'verify-android-playback' || steps.android.outputs.unavailable == 'true'
         run: gradle -p android :app:assembleRelease :app:bundleRelease
+      - name: Withhold Android without signing inputs
+        if: steps.android.outputs.unavailable == 'true'
+        run: echo "Release variant compiled. APK and AAB withheld until signed." >> "$GITHUB_STEP_SUMMARY"
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: Android-test-report
           path: android/app/build/reports/androidTests/
       - name: Sign only on version tags
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && steps.android.outputs.unavailable != 'true'
         env:
           ANDROID_SIGNER_SHA256: ${{ secrets.ANDROID_SIGNER_SHA256 }}
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -213,10 +257,10 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: bash scripts/sign-android.sh
       - name: Record verified release files
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        if: github.event_name == 'push' && github.ref_type == 'tag' && steps.android.outputs.unavailable != 'true'
         run: python3 scripts/release_assets.py Android
       - name: Upload signed Android package
-        if: github.event_name == 'push' && github.ref_type == 'tag'
+        if: github.event_name == 'push' && github.ref_type == 'tag' && steps.android.outputs.unavailable != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: Lenlu-DLP-Android

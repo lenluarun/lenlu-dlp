@@ -115,6 +115,10 @@ For a metadata-only review of a published stable version from v4.6.0 onward, run
 
 ### Preparing the unpublished draft
 
+For v4.6.1 only, the approved Windows exception produces an unsigned executable and installer on the standard hosted runner. Both must report `NotSigned`, pass installation and media tests, and be identified as unsigned in the notes. Automatic updates still require matching timestamped signatures.
+
+The first successful v4.6.1 tag push at the current main commit can stage only draft 489702022. If Mac or Android signing inputs are absent, those platforms must pass their review builds and tests and explicitly report that they withheld the distribution. No ad hoc, unsigned mobile or debug files are staged. Failed jobs and failed signing still block staging. The draft checksum list covers only the staged files. A partial draft cannot pass the full ten-file inventory and must remain unpublished. Never replace a partial checksum list automatically. Resolve conflicts with the owner before completing the draft.
+
 Run `node scripts/release.mjs next patch` before tagging. It should report v4.6.0 as the previous stable version and 4.6.1 as the proposed version. Never move the old tag or use the empty v4.6.0 record as a rollback package. The v4.5.2 record lists two Windows files named for 4.1.3. Neither filename establishes the installed version, publisher or provenance. Retain a tested previous installation and backed-up media. Review the recovery plan for every platform before approval.
 
 For release tag pushes, the optional Actions variables `LENLU_WINDOWS_SIGNING_RUNNER`, `LENLU_MACOS_ARM64_SIGNING_RUNNER` and `LENLU_MACOS_X64_SIGNING_RUNNER` select isolated, disposable GitHub-hosted runners with the corresponding signing provider available. Use a single runner label per variable. Restrict access to approved code and release identities. Never bake private keys into an image. Pull requests, branch pushes and manual package builds use the standard runners. Without provisioned signing identities, tag builds fail before staging. Required signing inputs are listed below.
@@ -141,7 +145,7 @@ Only Actions runners retrieve archives. Each tag job stages the exact expected f
 | Linux x64 | Validate the portable archive, Debian package and AppImage. SHA-256 checks provide integrity only. There is no Linux publisher signature. |
 | iOS | The device build and simulator tests must pass. The unsigned archive stays out of the release. Apple distribution is separate. |
 
-Stock hosted runners lack the Windows and Apple publisher keys. The workflow does not provision them. Missing credentials or validation failures stop attachment. Debug APKs, screenshots, test reports, unsigned iOS archives and the internal records stay out of the release.
+Stock hosted runners lack the Windows and Apple publisher keys. The workflow does not provision them. Missing credentials block the affected release files. Validation failures stop attachment. Debug APKs, screenshots, test reports, unsigned iOS archives and the internal records stay out of the release.
 
 The OGD inventory requires exactly ten distributions and a sorted `SHA256SUMS.txt`. Identical uploaded files are kept. An unexpected name, duplicate, incomplete upload or conflicting digest blocks the operation. The verifier checks the inventory before each append and validates the response and final inventory. GitHub uploads are individually visible and cannot form one atomic transaction. The checksum file is appended last if missing. After interruption, review the existing files and repeat verification. Resolve conflicts separately with the owner.
 

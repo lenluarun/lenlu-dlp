@@ -1,5 +1,7 @@
 # LENLU DLP 4.6.1
 
+**The 4.6.1 Windows app and installer are unsigned.** Windows may show an unknown publisher warning. This build is for manual installation only. The signed automatic update check stays enabled and will reject it.
+
 Version 4.6.0 had no installers. If you already use LENLU DLP, keep your current installation until you have a verified 4.6.1 package for your device.
 
 ## What changed
