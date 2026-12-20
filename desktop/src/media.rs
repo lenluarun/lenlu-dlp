@@ -435,6 +435,16 @@ fn packaged_runtime() {
     verify().unwrap();
     let url = std::env::var("LENLU_TEST_URL").unwrap();
     let dst = tempfile::tempdir().unwrap();
+    // Media tools may normalize TMPDIR (including symlinks and "..").
+    // Check the actual output directory and reject links or nested paths.
+    let expected_dir = dst.path().canonicalize().unwrap();
+    let check_destination = |file: &Path| {
+        assert!(file.symlink_metadata().unwrap().is_file());
+        assert_eq!(
+            file.canonicalize().unwrap().parent(),
+            Some(expected_dir.as_path())
+        );
+    };
     let run_one = |format| {
         let measured = Arc::new(std::sync::Mutex::new(crate::queue::Progress::default()));
         let worker = measured.clone();
@@ -483,7 +493,7 @@ fn packaged_runtime() {
             )
             .unwrap();
             let file = Path::new(result.as_str().unwrap());
-            assert!(file.starts_with(dst.path()));
+            check_destination(file);
             if mode == "thumbnail" {
                 assert_eq!(file.extension().unwrap(), "jpg");
                 assert_eq!(image::image_dimensions(file).unwrap(), (320, 180));
@@ -498,7 +508,7 @@ fn packaged_runtime() {
     for (format, ext) in [("best", "mp4"), ("mp3", "mp3")] {
         let result = run_one(Some(format));
         let path = Path::new(result.as_str().unwrap());
-        assert!(path.starts_with(dst.path()));
+        check_destination(path);
         assert_eq!(path.extension().unwrap(), ext);
         let output = command(&tool("ffprobe").unwrap())
             .args([

@@ -13,7 +13,9 @@ const source='https://api.github.com/repos/lenluarun/lenlu-dlp/releases/latest';
 const updateRoot='https://ogd.lenlu.me/api/dlp/updates/';
 const suffix={win:'Windows-x64.exe',linux:'Linux-x64.tar.gz',macarm:'macOS-arm64.zip',macintel:'macOS-x64.zip',android:'Android.apk'};
 const file=end=>'Lenlu-DLP-'+version+'-'+end;
-export const names=[...Object.values(suffix),'Linux-x64.AppImage','Linux-x64.deb','macOS-arm64.dmg','macOS-x64.dmg','Android.aab'].map(file).sort();
+const distributions=[...Object.values(suffix),'Linux-x64.AppImage','Linux-x64.deb','macOS-arm64.dmg','macOS-x64.dmg','Android.aab'].sort();
+const namesFor=v=>distributions.map(end=>'Lenlu-DLP-'+v+'-'+end);
+export const names=namesFor(version);
 function required(value,message){if(!value)throw Error(message);return value}
 function parts(v){
   required(/^(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})$/.test(v),'Expected a stable X.Y.Z version');
@@ -47,6 +49,7 @@ export function checkVersions(){
     ['terminal/bridge.js',"installed_version:'"+version+"'"],
     ['server.mjs',"APP_VERSION = '"+version+"'"],
     ['app/gui/settings.json','"installed_version": "'+version+'"'],
+    ['docs/RELEASE-'+version+'.md','# LENLU DLP '+version+'\n'],
     ['README.md','# LENLU DLP '+version]
   ];
   for(const [path,needle] of rules)required(read(path).replaceAll('\r','').includes(needle),'Version mismatch in '+path);
@@ -70,13 +73,14 @@ async function inventory(dir){
   }
   return entries;
 }
-export function checksums(entries){
-  return names.map(name=>{
+function checksumText(entries,expectedNames){
+  return expectedNames.map(name=>{
     const matches=entries.filter(entry=>entry.name===name);
     required(matches.length===1&&/^[0-9a-f]{64}$/.test(matches[0].sha256),'Missing or ambiguous checksum for '+name);
     return matches[0].sha256+'  '+name+'\n';
   }).join('');
 }
+export function checksums(entries){return checksumText(entries,names)}
 // Validate the tag, title and uploaded files together. Renaming a stale asset
 // cannot substitute for matching the hashes of the locally validated packages.
 export function verifyRelease(release,entries=[]){
@@ -85,31 +89,58 @@ export function verifyRelease(release,entries=[]){
 export function verifyDraft(release,entries=[]){
   verifyInventory(release,entries,true);
 }
-function verifyInventory(release,entries,draft){
-  required(release.tag_name==='v'+version&&release.draft===draft&&release.prerelease===false,'Incorrect release tag or status');
-  required(release.name==='LENLU DLP v'+version,'Incorrect release title');
+// Only the read-only history check can select a different version. The normal
+// release, draft and feed checks remain bound to this checkout's version.
+export function reviewTag(tag,release){
+  required(typeof tag==='string'&&tag.startsWith('v'),'Expected vX.Y.Z');
+  const requested=tag.slice(1);
+  const [major,minor]=parts(requested);
+  required(major>4||(major===4&&minor>=6),'The ten-package release format starts at v4.6.0');
+  verifyInventory(release,[],false,requested);
+}
+function verifyInventory(release,entries,draft,expectedVersion=version){
+  required(release?.tag_name==='v'+expectedVersion&&release.draft===draft&&release.prerelease===false,'Incorrect release tag or status');
+  required(release.name==='LENLU DLP v'+expectedVersion,'Incorrect release title');
   required(Array.isArray(release.assets),'Missing assets');
+  const expectedNames=namesFor(expectedVersion);
+  const missing=[...expectedNames,'SHA256SUMS.txt'].filter(name=>!release.assets.some(a=>a?.name===name));
+  required(!missing.length,'Missing '+missing.length+' release files for v'+expectedVersion+': '+missing.join(', '));
+  const ids=release.assets.map(asset=>asset?.id);
+  required(ids.every(id=>Number.isSafeInteger(id)&&id>0)&&new Set(ids).size===ids.length,
+    'Missing, invalid or duplicate release asset ID');
   const published=[];
-  for(const name of names){
-    const matches=release.assets.filter(a=>a.name===name);
+  for(const name of expectedNames){
+    const matches=release.assets.filter(a=>a?.name===name);
     const a=matches[0];
     required(matches.length===1&&a.state==='uploaded'&&Number.isSafeInteger(a.size)&&a.size>0&&a.size<=2147483647&&
-      /^sha256:[0-9a-f]{64}$/.test(a.digest),'Missing or invalid asset '+name);
+      typeof a.digest==='string'&&/^sha256:[0-9a-f]{64}$/.test(a.digest),'Missing or invalid asset '+name);
     published.push({name,sha256:a.digest.slice(7)});
     if(entries.length){
       const local=entries.find(x=>x.name===name);
       required(local?.size===a.size&&'sha256:'+local.sha256===a.digest,'Local file differs from '+name);
     }
   }
-  const summary=release.assets.filter(a=>a.name==='SHA256SUMS.txt');
-  const expected=checksums(published);
-  required(release.assets.length===names.length+1&&summary.length===1&&summary[0].state==='uploaded'&&
+  const summary=release.assets.filter(a=>a?.name==='SHA256SUMS.txt');
+  const expected=checksumText(published,expectedNames);
+  required(release.assets.length===expectedNames.length+1&&summary.length===1&&summary[0].state==='uploaded'&&
     summary[0].size===Buffer.byteLength(expected)&&summary[0].digest==='sha256:'+createHash('sha256').update(expected).digest('hex'),
     'Missing or inconsistent SHA256SUMS.txt, or unexpected distribution asset');
 }
 export function manifest(envelope,platform,key=publicKey){
   const data=verifiedUpdate(envelope,platform,key);
   required(data.version===version,'Incorrect release version');
+  return data;
+}
+// Compare signed update metadata with the public release even when the
+// operator has no local copy of the distribution files.
+export function checkChannel(release,platform,envelope,key=publicKey){
+  verifyRelease(release);
+  const data=manifest(envelope,platform,key);
+  if(platform!=='ios'){
+    const asset=release.assets.find(a=>a.name===file(suffix[platform]));
+    required(asset && asset.size===data.size && asset.digest==='sha256:'+data.sha256,
+      'Signed update differs from the published package');
+  }
   return data;
 }
 async function command([action='check',arg]){
@@ -155,14 +186,11 @@ async function command([action='check',arg]){
     return;
   }
   required(action==='feeds','Use check, next, checksums, draft, published or feeds');
-  const entries=arg?await inventory(arg):[];
+  const release=await get(source);
+  verifyRelease(release,arg?await inventory(arg):[]);
   const results=await Promise.allSettled([...Object.keys(suffix),'ios'].map(async platform=>{
     try {
-      const data=manifest(await get(updateRoot+platform),platform);
-      if(arg&&platform!=='ios'){
-        const local=entries.find(x=>x.name===file(suffix[platform]));
-        required(local?.size===data.size&&local?.sha256===data.sha256,'Distribution mismatch');
-      }
+      const data=checkChannel(release,platform,await get(updateRoot+platform));
       console.log(platform,'verified',data.version);
     }catch(e){console.error(platform,e.message);throw e}
   }));

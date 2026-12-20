@@ -5,13 +5,17 @@ on:
   workflow_dispatch:
     inputs:
       draft_id:
-        description: Numeric GitHub release draft ID to validate
-        required: true
+        description: Numeric draft ID for the current candidate (leave blank for a published tag)
+        required: false
+        type: string
+      review_tag:
+        description: Published stable tag for read-only inventory review, e.g. v4.6.0 (leave draft ID blank)
+        required: false
         type: string
 permissions:
   contents: read
 concurrency:
-  group: release-inventory-${{ github.event.release.id || inputs.draft_id }}
+  group: release-inventory-${{ github.event.release.id || inputs.draft_id || inputs.review_tag }}
   cancel-in-progress: false
 jobs:
   inventory:
@@ -27,15 +31,26 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with: {node-version: 24}
-      - name: Fetch one release by ID
+      - name: Fetch one release metadata record
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ github.event.release.id || inputs.draft_id }}
+          REVIEW_TAG: ${{ inputs.review_tag }}
         run: |
-          [[ "$RELEASE_ID" =~ ^[1-9][0-9]*$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" > "$RUNNER_TEMP/release.json"
+          if [[ -n "$REVIEW_TAG" && -z "$RELEASE_ID" && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            [[ "$REVIEW_TAG" =~ ^v(0|[1-9][0-9]{0,4})(\.(0|[1-9][0-9]{0,4})){2}$ ]] || exit 1
+            record="tags/$REVIEW_TAG"
+          elif [[ -z "$REVIEW_TAG" && "$RELEASE_ID" =~ ^[1-9][0-9]*$ ]]; then
+            record="$RELEASE_ID"
+          else
+            echo 'Choose exactly one published tag or numeric draft ID.' >&2
+            exit 1
+          fi
+          gh api --method GET "repos/$GITHUB_REPOSITORY/releases/$record" > "$RUNNER_TEMP/release.json"
       - name: Validate all ten distribution records and the checksum file
         id: validate
+        env:
+          REVIEW_TAG: ${{ inputs.review_tag }}
         run: node scripts/guard-release.mjs
   withdraw:
     needs: inventory
