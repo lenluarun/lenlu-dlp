@@ -168,27 +168,35 @@ class ReleaseTests(unittest.TestCase):
                         "import fs from 'node:fs';verifyDraft(JSON.parse(fs.readFileSync(0)))"],
                        input=json.dumps(self.hub.release), text=True, check=True)
 
-    def test_automatic_staging_is_bound_to_the_first_tag_run_and_specific_draft(self):
-        event = self.root / "event.json"
-        data = dict(self.hub.run, run_attempt=1)
-        env = dict(GITHUB_ACTIONS="true", GITHUB_EVENT_NAME="workflow_run", GITHUB_REPOSITORY=policy.REPO,
-                   GITHUB_REF="refs/heads/main", GITHUB_SHA=SHA, GITHUB_WORKFLOW_SHA=SHA,
-                   GITHUB_WORKFLOW_REF=f"{policy.REPO}/.github/workflows/prepare-draft.yml@refs/heads/main",
-                   GITHUB_REPOSITORY_ID="456", PACKAGE_RUN="23", SOURCE_SHA=SHA, EXPECTED_TAG=TAG,
-                   RUNNER_TEMP=str(self.root), DRAFT_ID="489702022", GITHUB_OUTPUT=str(self.root/"plan"),
-                   GITHUB_EVENT_PATH=str(event))
-        with patch.dict(os.environ, env, clear=True), patch.object(ar, "process", return_value="a"*64) as process:
-            for change in [dict(event="pull_request"), dict(head_branch="main"), dict(head_sha="f"*40),
-                           dict(id=99), dict(run_attempt=2), dict(conclusion="failure")]:
-                event.write_text(json.dumps(dict(action="completed", workflow_run={**data, **change})))
-                self.assertRaises(ar.Blocked, ar.main, "verify-draft")
-            event.write_text(json.dumps(dict(action="completed", workflow_run=data)))
-            with patch.dict(os.environ, DRAFT_ID="12"):
-                self.assertRaises(ar.Blocked, ar.main, "verify-draft")
-            self.assertRaises(ar.Blocked, ar.main, "attach")
-            process.assert_not_called()
-            ar.main("verify-draft")
-            self.assertEqual(process.call_args.kwargs["draft_id"], 489702022)
+    def test_read_only_review_never_reads_a_private_draft_and_binds_inventory(self):
+        self.draft()
+        for group in ("Android", "macOS-x64", "macOS-arm64"):
+            self.withhold(group)
+        def readonly(path, destination=None):
+            self.assertFalse(path.startswith("releases/"))
+            return self.hub.api(path, destination)
+        def folder():
+            return Path(tempfile.mkdtemp(dir=self.root))
+        with patch.object(ar, "check_source"):
+            review = ar.verify_packages(readonly, folder(), *ARGS, SHA, 12)
+            other = ar.verify_packages(readonly, folder(), *ARGS, SHA, 88)
+            self.assertNotEqual(review, other)
+            self.assertRaisesRegex(ar.Blocked, "differ from the read-only review",
+                                   ar.process, self.hub, folder(), *ARGS, SHA, draft_id=12,
+                                   reviewed_packages=other)
+            plan = ar.process(self.hub, folder(), *ARGS, SHA, draft_id=12, reviewed_packages=review)
+            self.assertFalse(self.hub.writes)
+            with patch.dict(self.hub.release, draft=False):
+                self.assertRaises(ar.Blocked, ar.process, self.hub, folder(), *ARGS, SHA,
+                                  draft_id=12, reviewed_packages=review)
+            with patch.dict(self.hub.artifacts[0], id=45), patch.dict(self.hub.zips, {45: self.hub.zips[1]}):
+                self.assertRaisesRegex(ar.Blocked, "differ from the read-only review",
+                                       ar.process, self.hub, folder(), *ARGS, SHA,
+                                       draft_id=12, reviewed_packages=review)
+            self.assertFalse(self.hub.writes)
+            ar.process(self.hub, folder(), *ARGS, SHA, plan, draft_id=12)
+            self.assertEqual(len(self.hub.writes), 5)
+            self.assertEqual(self.hub.writes[-1], policy.SUMS)
 
     def test_draft_refuses_published_mismatched_or_superseded_candidate(self):
         self.draft()
@@ -227,12 +235,19 @@ class ReleaseTests(unittest.TestCase):
                    RUNNER_TEMP=str(self.root), DRAFT_ID="12", GITHUB_OUTPUT=str(output))
         with patch.dict(os.environ, env, clear=True), patch.object(ar, "GitHub", return_value=self.hub), \
                 patch.object(ar, "check_source"):
+            for event in ("workflow_run", "push", "pull_request"):
+                with patch.dict(os.environ, GITHUB_EVENT_NAME=event):
+                    self.assertRaises(ar.Blocked, ar.main, "verify-packages")
+            self.assertRaisesRegex(ar.Blocked, "Missing read-only", ar.main, "verify-draft")
             for job in self.hub.jobs:
                 for step in job["steps"]:
                     with patch.dict(step, conclusion="skipped"):
-                        self.assertRaises(ar.Blocked, ar.main, "verify-draft")
+                        self.assertRaises(ar.Blocked, ar.main, "verify-packages")
             self.assertFalse(output.exists())
             self.assertFalse(self.hub.reads)
+            ar.main("verify-packages")
+            os.environ["REVIEWED_PACKAGES"] = output.read_text().strip().removeprefix("plan=")
+            output.unlink()
             ar.main("verify-draft")
             self.assertRegex(output.read_text(), r"^plan=[0-9a-f]{64}\n\Z")
             self.assertFalse(self.hub.writes)

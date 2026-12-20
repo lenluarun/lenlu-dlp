@@ -75,7 +75,7 @@ class GitHub:
         # redirect. Never print a response body, temporary URL or credential.
         result = subprocess.run(["gh", "api", "--method", "GET", f"repos/{REPO}/{path}"],
                                 stdout=destination or subprocess.PIPE, stderr=subprocess.DEVNULL)
-        require(result.returncode == 0, "GitHub metadata or archive request failed")
+        require(result.returncode == 0, f"GitHub GET failed for {path}")
         if destination is None:
             return json.loads(result.stdout)
 
@@ -118,6 +118,12 @@ def release_state(api, tag, sha, draft_id=None):
             release.get("name") == "LENLU DLP " + tag and release.get("draft") is draft and
             release.get("prerelease") is False and release.get("immutable") is False and
             isinstance(release.get("assets"), list), "Release is missing, changed, immutable or mismatched")
+    check_tag(api, tag, sha)
+    return release
+
+
+def check_tag(api, tag, sha):
+    v = version(tag)
     ref = api("git/ref/tags/" + tag)
     require(ref.get("ref") == "refs/tags/" + tag, "Unexpected tag ref")
     obj = ref["object"]
@@ -130,7 +136,6 @@ def release_state(api, tag, sha, draft_id=None):
         obj = annotation["object"]
     require(obj["type"] == "commit" and obj["sha"] == sha and valid_sha(sha),
             f"v{v} does not resolve to the approved commit")
-    return release
 
 
 def validate_run(run, workflow_id, run_id, repo_id, tag, sha):
@@ -216,6 +221,10 @@ def select_artifacts(artifacts, run_id, repo_id, tag, sha, withheld=()):
 
 def inspect(api, tag, sha, run_id, repo_id, draft_id=None):
     release = release_state(api, tag, sha, draft_id)
+    return release, *inspect_build(api, tag, sha, run_id, repo_id, draft_id)
+
+
+def inspect_build(api, tag, sha, run_id, repo_id, draft_id):
     workflow = api("actions/workflows/packages.yml")
     require(workflow["path"] == WORKFLOW, "Wrong workflow path")
     base = f"actions/runs/{run_id}"
@@ -238,7 +247,7 @@ def inspect(api, tag, sha, run_id, repo_id, draft_id=None):
     withheld = validate(validate_jobs, jobs["jobs"], run_id, attempt, tag, sha, draft_id)
     selected = validate(select_artifacts, artifacts["artifacts"], run_id, repo_id, tag, sha, withheld or ())
     require(not errors, "\n".join(errors))
-    return release, attempt, selected
+    return attempt, selected
 
 
 def unpack(archive, metadata, folder, group, tag, sha, run_id, attempt):
@@ -299,7 +308,29 @@ def fingerprint(snapshot):
     return hashlib.sha256(json.dumps(snapshot, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def process(client, folder, tag, sha, run_id, repo_id, trusted, approved=None, *, draft_id=None):
+def verify_packages(api, folder, tag, sha, run_id, repo_id, trusted, draft_id):
+    # Reading a draft requires push access. Bind the read-only review to the
+    # requested ID and build, without making any claim about private inventory.
+    require(positive(draft_id), "Missing draft ID")
+    args = (tag, sha, run_id, repo_id, draft_id)
+    check_source(tag, sha, trusted)
+    check_tag(api, tag, sha)
+    attempt, selected = inspect_build(api, *args)
+    files = stage_all(api, folder, selected, tag, sha, run_id, attempt)
+    check_tag(api, tag, sha)
+    require(inspect_build(api, *args) == (attempt, selected), "Packaging run changed during review")
+    summary(f"Verified packages for {tag} at {sha}, run {run_id}, attempt {attempt}. "
+            f"Draft {draft_id} inventory will be checked only if staging is authorized.")
+    withheld = set(GROUPS) - set(selected)
+    if withheld:
+        summary("INCOMPLETE. Do not publish. Withheld " + ", ".join(sorted(withheld)))
+    for name, info in sorted(files.items()):
+        summary(f"Verified `{name}` ({info['size']} bytes, `{info['digest']}`)")
+    return fingerprint([args, attempt, selected, files])
+
+
+def process(client, folder, tag, sha, run_id, repo_id, trusted, approved=None, *, draft_id=None,
+            reviewed_packages=None):
     api = client.api
     args = (tag, sha, run_id, repo_id, draft_id)
     release, attempt, selected = inspect(api, *args)
@@ -311,6 +342,9 @@ def process(client, folder, tag, sha, run_id, repo_id, trusted, approved=None, *
                 ". SHA256SUMS.txt covers only the staged files.")
     release_id = release["id"]
     files = stage_all(api, folder, selected, tag, sha, run_id, attempt)
+    if reviewed_packages is not None:
+        require(reviewed_packages == fingerprint([args, attempt, selected, files]),
+                "Packages or draft ID differ from the read-only review")
     existing = present(release, files)
     plan = fingerprint([release_id, args, attempt, selected, files, existing])
     if approved is not None:
@@ -359,11 +393,10 @@ def summary(message):
 
 def main(mode):
     env = os.environ
-    draft = mode in ("verify-draft", "stage-draft")
+    draft = mode in ("verify-packages", "verify-draft", "stage-draft")
     workflow = "prepare-draft.yml" if draft else "attach-release.yml"
-    automatic = env.get("GITHUB_EVENT_NAME") == "workflow_run"
     require((draft or mode in ("verify", "attach")) and env.get("GITHUB_ACTIONS") == "true" and
-            (env.get("GITHUB_EVENT_NAME") == "workflow_dispatch" or (draft and automatic)) and env.get("GITHUB_REPOSITORY") == REPO and
+            env.get("GITHUB_EVENT_NAME") == "workflow_dispatch" and env.get("GITHUB_REPOSITORY") == REPO and
             env.get("GITHUB_REF") == "refs/heads/main" and env.get("GITHUB_WORKFLOW_SHA") == env.get("GITHUB_SHA") and
             env.get("GITHUB_WORKFLOW_REF") == f"{REPO}/.github/workflows/{workflow}@refs/heads/main",
             "Expected the trusted workflow on main")
@@ -381,23 +414,22 @@ def main(mode):
         require(not env.get("DRAFT_ID"), "Draft requests require the draft workflow")
     require(valid_sha(sha) and re.fullmatch("[1-9][0-9]{0,18}", env["PACKAGE_RUN"]), "Invalid commit SHA or run ID")
     run_id, repo_id = int(env["PACKAGE_RUN"]), int(env["GITHUB_REPOSITORY_ID"])
-    if automatic:
-        event = json.loads(Path(env["GITHUB_EVENT_PATH"]).read_text())
-        run = event["workflow_run"]
-        require(event["action"] == "completed" and draft_id == 489702022 and tag == "v4.6.1" and
-                sha == env["GITHUB_SHA"] and run["head_sha"] == sha and run["id"] == run_id and
-                run["run_attempt"] == 1 and run["head_branch"] == tag and run["event"] == "push" and
-                run["conclusion"] == "success" and run["head_repository"]["id"] == repo_id,
-                "Unexpected package completion for the 4.6.1 draft")
+    reviewed = None
+    if mode == "verify-draft":
+        reviewed = env.get("REVIEWED_PACKAGES", "")
+        require(re.fullmatch("[a-f0-9]{64}", reviewed), "Missing read-only package review")
     approved = None
     if mode in ("attach", "stage-draft"):
         approved = env.get("VERIFIED_PLAN", "")
         require(re.fullmatch("[a-f0-9]{64}", approved), "Missing read-only verification result")
     client = GitHub()
     with tempfile.TemporaryDirectory(dir=env["RUNNER_TEMP"]) as staging:
-        plan = process(client, Path(staging), tag, sha, run_id, repo_id, env["GITHUB_SHA"], approved,
-                       draft_id=draft_id)
-    if mode in ("verify", "verify-draft"):
+        if mode == "verify-packages":
+            plan = verify_packages(client.api, Path(staging), tag, sha, run_id, repo_id, env["GITHUB_SHA"], draft_id)
+        else:
+            plan = process(client, Path(staging), tag, sha, run_id, repo_id, env["GITHUB_SHA"], approved,
+                           draft_id=draft_id, reviewed_packages=reviewed)
+    if mode in ("verify", "verify-packages", "verify-draft"):
         with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
             out.write(f"plan={plan}\n")
 

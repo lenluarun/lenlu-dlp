@@ -1,10 +1,5 @@
 name: Prepare LENLU DLP release draft
 on:
-  # One authorised draft only. Never stage from a branch, PR or rerun.
-  workflow_run:
-    workflows: ['LENLU DLP packages']
-    types: [completed]
-    branches: ['v4.6.1']
   workflow_dispatch:
     inputs:
       draft_id:
@@ -37,19 +32,13 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  DRAFT_ID: ${{ github.event_name == 'workflow_run' && '489702022' || inputs.draft_id }}
-  EXPECTED_TAG: ${{ github.event_name == 'workflow_run' && 'v4.6.1' || inputs.tag }}
-  SOURCE_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || inputs.source_sha }}
-  PACKAGE_RUN: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.package_run }}
+  DRAFT_ID: ${{ inputs.draft_id }}
+  EXPECTED_TAG: ${{ inputs.tag }}
+  SOURCE_SHA: ${{ inputs.source_sha }}
+  PACKAGE_RUN: ${{ inputs.package_run }}
 
 jobs:
   verify:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'v4.6.1' &&
-       github.event.workflow_run.head_repository.full_name == 'lenluarun/lenlu-dlp' &&
-       github.event.workflow_run.head_sha == github.sha && github.event.workflow_run.run_attempt == 1 &&
-       github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
@@ -63,16 +52,16 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify tag build and private draft inventory
+      - name: Verify tag, build records and package bytes
         id: review
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -I scripts/attach_release.py verify-draft
+        run: python3 -I scripts/attach_release.py verify-packages
 
   stage:
     needs: verify
     if: >-
-      (inputs.stage || github.event_name == 'workflow_run') && needs.verify.result == 'success' && needs.verify.outputs.plan != '' &&
+      inputs.stage && needs.verify.result == 'success' && needs.verify.outputs.plan != '' &&
       github.repository == 'lenluarun/lenlu-dlp' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -85,8 +74,15 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      # Only this already-authorized job can see an unpublished release.
+      - name: Match the verified packages to the private draft and its existing assets
+        id: inventory
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEWED_PACKAGES: ${{ needs.verify.outputs.plan }}
+        run: python3 -I scripts/attach_release.py verify-draft
       - name: Recheck the approved plan and stage only missing draft files
         env:
           GH_TOKEN: ${{ github.token }}
-          VERIFIED_PLAN: ${{ needs.verify.outputs.plan }}
+          VERIFIED_PLAN: ${{ steps.inventory.outputs.plan }}
         run: python3 -I scripts/attach_release.py stage-draft
