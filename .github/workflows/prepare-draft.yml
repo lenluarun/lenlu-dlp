@@ -1,0 +1,81 @@
+name: Prepare LENLU DLP release draft
+on:
+  workflow_dispatch:
+    inputs:
+      draft_id:
+        description: Numeric ID of the existing unpublished GitHub release draft
+        required: true
+        type: string
+      tag:
+        description: Candidate tag matching the current version on main (vX.Y.Z)
+        required: true
+        type: string
+      source_sha:
+        description: Reviewed full commit SHA for the tag
+        required: true
+        type: string
+      package_run:
+        description: Successful tag push run ID of LENLU DLP packages
+        required: true
+        type: string
+      stage:
+        description: Approve adding missing verified files to this unpublished draft only
+        type: boolean
+        default: false
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: dlp-existing-release-assets
+  cancel-in-progress: false
+
+env:
+  DRAFT_ID: ${{ inputs.draft_id }}
+  EXPECTED_TAG: ${{ inputs.tag }}
+  SOURCE_SHA: ${{ inputs.source_sha }}
+  PACKAGE_RUN: ${{ inputs.package_run }}
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      plan: ${{ steps.review.outputs.plan }}
+    steps:
+      - name: Require the trusted repository and main branch
+        if: github.repository != 'lenluarun/lenlu-dlp' || github.ref != 'refs/heads/main'
+        run: exit 1
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify tag build and private draft inventory
+        id: review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/attach_release.py verify-draft
+
+  stage:
+    needs: verify
+    if: >-
+      inputs.stage && needs.verify.result == 'success' && needs.verify.outputs.plan != '' &&
+      github.repository == 'lenluarun/lenlu-dlp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Recheck the approved plan and stage only missing draft files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFIED_PLAN: ${{ needs.verify.outputs.plan }}
+        run: python3 -I scripts/attach_release.py stage-draft

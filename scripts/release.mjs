@@ -49,6 +49,7 @@ export function checkVersions(){
     ['terminal/bridge.js',"installed_version:'"+version+"'"],
     ['server.mjs',"APP_VERSION = '"+version+"'"],
     ['app/gui/settings.json','"installed_version": "'+version+'"'],
+    ['docs/RELEASE-'+version+'.md','# LENLU DLP '+version+'\n'],
     ['README.md','# LENLU DLP '+version]
   ];
   for(const [path,needle] of rules)required(read(path).replaceAll('\r','').includes(needle),'Version mismatch in '+path);
@@ -130,6 +131,18 @@ export function manifest(envelope,platform,key=publicKey){
   required(data.version===version,'Incorrect release version');
   return data;
 }
+// Compare signed update metadata with the public release even when the
+// operator has no local copy of the distribution files.
+export function checkChannel(release,platform,envelope,key=publicKey){
+  verifyRelease(release);
+  const data=manifest(envelope,platform,key);
+  if(platform!=='ios'){
+    const asset=release.assets.find(a=>a.name===file(suffix[platform]));
+    required(asset && asset.size===data.size && asset.digest==='sha256:'+data.sha256,
+      'Signed update differs from the published package');
+  }
+  return data;
+}
 async function command([action='check',arg]){
   console.log('Application metadata',checkVersions());
   if(action==='check')return;
@@ -173,14 +186,11 @@ async function command([action='check',arg]){
     return;
   }
   required(action==='feeds','Use check, next, checksums, draft, published or feeds');
-  const entries=arg?await inventory(arg):[];
+  const release=await get(source);
+  verifyRelease(release,arg?await inventory(arg):[]);
   const results=await Promise.allSettled([...Object.keys(suffix),'ios'].map(async platform=>{
     try {
-      const data=manifest(await get(updateRoot+platform),platform);
-      if(arg&&platform!=='ios'){
-        const local=entries.find(x=>x.name===file(suffix[platform]));
-        required(local?.size===data.size&&local?.sha256===data.sha256,'Distribution mismatch');
-      }
+      const data=checkChannel(release,platform,await get(updateRoot+platform));
       console.log(platform,'verified',data.version);
     }catch(e){console.error(platform,e.message);throw e}
   }));

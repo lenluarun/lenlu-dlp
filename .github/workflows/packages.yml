@@ -21,12 +21,24 @@ jobs:
       matrix:
         include:
           - {target: Linux-x64, runner: ubuntu-24.04, file: 'dist/*-Linux-x64.*'}
-          - {target: Windows-x64, runner: windows-2022, file: 'installer/*-Windows-x64.exe'}
-          - {target: macOS-arm64, runner: macos-15, file: 'dist/*-macOS-arm64.*'}
-          - {target: macOS-x64, runner: macos-15-intel, file: 'dist/*-macOS-x64.*'}
-    runs-on: ${{ matrix.runner }}
+          - {target: Windows-x64, runner: windows-2022, signer: LENLU_WINDOWS_SIGNING_RUNNER, file: 'installer/*-Windows-x64.exe'}
+          - {target: macOS-arm64, runner: macos-15, signer: LENLU_MACOS_ARM64_SIGNING_RUNNER, file: 'dist/*-macOS-arm64.*'}
+          - {target: macOS-x64, runner: macos-15-intel, signer: LENLU_MACOS_X64_SIGNING_RUNNER, file: 'dist/*-macOS-x64.*'}
+    # Only version tag pushes may select a provisioned, disposable hosted runner.
+    runs-on: ${{ github.event_name == 'push' && github.ref_type == 'tag' && matrix.signer && vars[matrix.signer] || matrix.runner }}
     timeout-minutes: 55
     steps:
+      - name: Check release runner
+        if: github.event_name == 'push' && github.ref_type == 'tag'
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          arch=$(printf '%s' "$RUNNER_ARCH" | tr '[:upper:]' '[:lower:]')
+          if [[ "$RUNNER_ENVIRONMENT" != github-hosted || "$RUNNER_OS-$arch" != "$TARGET" ]]; then
+            echo "A disposable GitHub-hosted runner for $TARGET is required" >&2
+            exit 1
+          fi
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - uses: actions/setup-node@v4

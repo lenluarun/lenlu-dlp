@@ -18,7 +18,7 @@ from release_assets import (Blocked, GROUPS, MAX_SIZE, PROOF, REPO, SUMS, WORKFL
                             file_info, filenames, record, require, version)
 
 STAGE = "Record verified release files"
-DESKTOP = ("Verify source versions", "Test native desktop", "Check metadata, MP4 download and MP3 conversion",
+DESKTOP = ("Check release runner", "Verify source versions", "Test native desktop", "Check metadata, MP4 download and MP3 conversion",
            STAGE, "Upload desktop package")
 MAC = DESKTOP + ("Sign and notarize macOS release", "Check macOS archive extraction and installed tools")
 REQUIRED = {
@@ -95,13 +95,29 @@ class GitHub:
             conn.close()
 
 
-def release_state(api, tag, sha):
+def release_state(api, tag, sha, draft_id=None):
     v = version(tag)
-    release = api("releases/latest")
+    latest = api("releases/latest")
+    draft = draft_id is not None
+    if draft:
+        require(positive(draft_id) and latest.get("draft") is False and latest.get("prerelease") is False
+                and positive(latest.get("id")) and latest["id"] != draft_id,
+                "A distinct, existing draft and stable release are required")
+        previous = version(latest["tag_name"])
+        require(tuple(map(int, previous.split("."))) < tuple(map(int, v.split("."))),
+                "Draft version must be newer than the latest stable release")
+        release = api(f"releases/{draft_id}")
+        # An existing tag takes precedence over GitHub's default branch placeholder.
+        # Resolve it independently below, including when target_commitish is main.
+        require(release.get("id") == draft_id and release.get("target_commitish") in (sha, "main")
+                and "published_at" in release and release["published_at"] is None,
+                "Draft ID, publication state or target differs from the reviewed candidate")
+    else:
+        release = latest
     require(positive(release.get("id")) and release.get("tag_name") == tag and
-            release.get("name") == "LENLU DLP " + tag and release.get("draft") is False and
+            release.get("name") == "LENLU DLP " + tag and release.get("draft") is draft and
             release.get("prerelease") is False and release.get("immutable") is False and
-            isinstance(release.get("assets"), list), "Latest stable release is missing, changed, immutable or mismatched")
+            isinstance(release.get("assets"), list), "Release is missing, changed, immutable or mismatched")
     ref = api("git/ref/tags/" + tag)
     require(ref.get("ref") == "refs/tags/" + tag, "Unexpected tag ref")
     obj = ref["object"]
@@ -174,8 +190,8 @@ def select_artifacts(artifacts, run_id, repo_id, tag, sha):
     return selected
 
 
-def inspect(api, tag, sha, run_id, repo_id):
-    release = release_state(api, tag, sha)
+def inspect(api, tag, sha, run_id, repo_id, draft_id=None):
+    release = release_state(api, tag, sha, draft_id)
     workflow = api("actions/workflows/packages.yml")
     require(workflow["path"] == WORKFLOW, "Wrong workflow path")
     base = f"actions/runs/{run_id}"
@@ -260,9 +276,9 @@ def fingerprint(snapshot):
     return hashlib.sha256(json.dumps(snapshot, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
-def process(client, folder, tag, sha, run_id, repo_id, trusted, approved=None):
+def process(client, folder, tag, sha, run_id, repo_id, trusted, approved=None, *, draft_id=None):
     api = client.api
-    args = (tag, sha, run_id, repo_id)
+    args = (tag, sha, run_id, repo_id, draft_id)
     release, attempt, selected = inspect(api, *args)
     check_source(tag, sha, trusted)
     release_id = release["id"]
@@ -286,20 +302,20 @@ def process(client, folder, tag, sha, run_id, repo_id, trusted, approved=None):
     for name in sorted(set(files) - {SUMS}) + [SUMS]:
         if name in existing:
             continue
-        latest = release_state(api, tag, sha)
-        require(latest["id"] == release_id and present(latest, files) == existing,
-                "Release changed during attachment. Review existing assets")
+        require(file_info(folder / name) == files[name], "Staged file changed: " + name)
         run = api(f"actions/runs/{run_id}")
         require(run["run_attempt"] == attempt and run["status"] == "completed" and run["conclusion"] == "success",
                 "Packaging run changed during attachment")
-        require(file_info(folder / name) == files[name], "Staged file changed: " + name)
+        latest = release_state(api, tag, sha, draft_id)
+        require(latest["id"] == release_id and present(latest, files) == existing,
+                "Release changed during attachment. Review existing assets")
         added = client.upload(release_id, folder / name)
         require(added.get("name") == name, "Unexpected upload response")
         uploaded = present({"assets": [added]}, files)
         require(uploaded[name] not in existing.values(), "Unexpected asset ID reuse")
         existing.update(uploaded)
         summary("Attached " + name)
-    final = release_state(api, tag, sha)
+    final = release_state(api, tag, sha, draft_id)
     require(final["id"] == release_id and present(final, files) == existing and len(existing) == len(files),
             "Final release inventory differs from verified plan")
     summary("All ten distributions and SHA256SUMS.txt verified against GitHub metadata.")
@@ -315,24 +331,36 @@ def summary(message):
 
 def main(mode):
     env = os.environ
-    require(mode in ("verify", "attach") and env.get("GITHUB_ACTIONS") == "true" and
+    draft = mode in ("verify-draft", "stage-draft")
+    workflow = "prepare-draft.yml" if draft else "attach-release.yml"
+    require((draft or mode in ("verify", "attach")) and env.get("GITHUB_ACTIONS") == "true" and
             env.get("GITHUB_EVENT_NAME") == "workflow_dispatch" and env.get("GITHUB_REPOSITORY") == REPO and
             env.get("GITHUB_REF") == "refs/heads/main" and env.get("GITHUB_WORKFLOW_SHA") == env.get("GITHUB_SHA") and
-            env.get("GITHUB_WORKFLOW_REF") == f"{REPO}/.github/workflows/attach-release.yml@refs/heads/main",
+            env.get("GITHUB_WORKFLOW_REF") == f"{REPO}/.github/workflows/{workflow}@refs/heads/main",
             "Only a manual dispatch on trusted main is supported")
     summary(NOTES)
     tag, sha = env["EXPECTED_TAG"], env["SOURCE_SHA"]
     version(tag)
+    draft_id = None
+    if draft:
+        require(re.fullmatch("[1-9][0-9]{0,18}", env.get("DRAFT_ID", "")), "Expected an existing numeric draft ID")
+        draft_id = int(env["DRAFT_ID"])
+        require(version(tag) == json.loads(Path("package.json").read_text())["version"],
+                "Draft must match the current candidate on main")
+        summary(f"Draft {draft_id} only. Publication is a separate operation.")
+    else:
+        require(not env.get("DRAFT_ID"), "Draft requests require the draft workflow")
     require(valid_sha(sha) and re.fullmatch("[1-9][0-9]{0,18}", env["PACKAGE_RUN"]), "Invalid commit SHA or run ID")
     run_id, repo_id = int(env["PACKAGE_RUN"]), int(env["GITHUB_REPOSITORY_ID"])
     approved = None
-    if mode == "attach":
+    if mode in ("attach", "stage-draft"):
         approved = env.get("VERIFIED_PLAN", "")
         require(re.fullmatch("[a-f0-9]{64}", approved), "Missing read-only verification result")
     client = GitHub()
     with tempfile.TemporaryDirectory(dir=env["RUNNER_TEMP"]) as staging:
-        plan = process(client, Path(staging), tag, sha, run_id, repo_id, env["GITHUB_SHA"], approved)
-    if mode == "verify":
+        plan = process(client, Path(staging), tag, sha, run_id, repo_id, env["GITHUB_SHA"], approved,
+                       draft_id=draft_id)
+    if mode in ("verify", "verify-draft"):
         with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
             out.write(f"plan={plan}\n")
 

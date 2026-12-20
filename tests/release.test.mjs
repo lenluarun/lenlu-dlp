@@ -1,15 +1,45 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash,generateKeyPairSync,sign} from 'node:crypto';
-import {nextVersion,manifest,checkVersions,names,verifyDraft,verifyRelease,checksums,reviewTag} from '../scripts/release.mjs';
+import {nextVersion,manifest,checkChannel,checkVersions,names,verifyDraft,verifyRelease,checksums,reviewTag} from '../scripts/release.mjs';
 
 test('version planning is numeric and build metadata agrees',()=>{
   assert.equal(nextVersion('v4.5.2'),'4.6.0');
+  assert.equal(nextVersion('v4.6.0','patch'),'4.6.1');
   assert.equal(nextVersion('v4.9.9','patch'),'4.9.10');
   assert.equal(nextVersion('v4.9.9','major'),'5.0.0');
   assert.throws(()=>nextVersion('v4.6.0-rc1'));
   assert.throws(()=>nextVersion('v4.6'));
   assert.ok(checkVersions());
+});
+
+test('signed feeds must match the exact published distribution without a local package',()=>{
+  const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+  const trusted=publicKey.export({type:'spki',format:'der'}).toString('base64');
+  const hash=text=>createHash('sha256').update(text).digest('hex');
+  const version=checkVersions();
+  const files=names.map((name,i)=>({name,sha256:hash(name),size:i+20}));
+  const sums=checksums(files);
+  const assets=[...files,{name:'SHA256SUMS.txt',size:Buffer.byteLength(sums),sha256:hash(sums)}]
+    .map(({name,size,sha256},i)=>({id:i+1,name,state:'uploaded',digest:'sha256:'+sha256,size}));
+  const release={tag_name:'v'+version,name:'LENLU DLP v'+version,draft:false,prerelease:false,assets};
+  function envelope(platform,changes){
+    const payload=Buffer.from(JSON.stringify({kind:'lenlu-dlp-update-v1',platform,version,...changes})).toString('base64url');
+    return {payload,signature:sign(null,Buffer.from(payload),privateKey).toString('base64url')};
+  }
+  const targets={linux:'Linux-x64.tar.gz',win:'Windows-x64.exe',macarm:'macOS-arm64.zip',
+    macintel:'macOS-x64.zip',android:'Android.apk'};
+  for(const [platform,suffix] of Object.entries(targets)){
+    const {size,sha256}=files.find(f=>f.name.endsWith(suffix));
+    const valid=envelope(platform,{size,sha256});
+    assert.equal(checkChannel(release,platform,valid,trusted).version,version);
+    assert.throws(()=>checkChannel({...release,draft:true},platform,valid,trusted));
+    for(const changes of [{size:size+1,sha256},{size,sha256:hash('other')}]){
+      assert.throws(()=>checkChannel(release,platform,envelope(platform,changes),trusted),/differs/);
+    }
+  }
+  const ios=envelope('ios',{url:'https://apps.apple.com/us/app/lenlu-dlp/id1234567890'});
+  assert.equal(checkChannel(release,'ios',ios,trusted).platform,'ios');
 });
 test('release verifier requires an exact current, signed, platform-specific response',()=>{
   const {publicKey,privateKey}=generateKeyPairSync('ed25519');

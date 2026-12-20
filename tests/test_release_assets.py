@@ -32,6 +32,7 @@ class FakeHub:
         self.release = dict(id=12, name="LENLU DLP " + TAG, tag_name=TAG, draft=False,
                             prerelease=False, immutable=False, assets=[])
         self.tag = dict(ref="refs/tags/" + TAG, object=dict(type="commit", sha=SHA))
+        self.latest = self.release
         self.workflow = dict(id=65, path=policy.WORKFLOW)
         repo = dict(full_name=policy.REPO, id=456)
         self.run = dict(id=23, run_attempt=2, head_branch=TAG, head_sha=SHA, head_commit=dict(id=SHA),
@@ -70,7 +71,7 @@ class FakeHub:
             destination.write(self.zips[index])
             return
         objects = {
-            "releases/latest": self.release, "git/ref/tags/" + TAG: self.tag,
+            "releases/latest": self.latest, "releases/12": self.release, "git/ref/tags/" + TAG: self.tag,
             "actions/workflows/packages.yml": self.workflow, "actions/runs/23": self.run,
             "actions/runs/23/attempts/2/jobs?per_page=100": dict(total_count=len(self.jobs), jobs=self.jobs),
             "actions/runs/23/artifacts?per_page=100": dict(total_count=len(self.artifacts), artifacts=self.artifacts)
@@ -93,12 +94,87 @@ class ReleaseTests(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}))
         self.hub = FakeHub(self.root)
 
-    def process(self, approval=None):
+    def process(self, approval=None, *, draft_id=None):
         folder = Path(tempfile.mkdtemp(dir=self.root))
         with patch.object(ar, "check_source") as check:
-            result = ar.process(self.hub, folder, *ARGS, SHA, approved=approval)
+            result = ar.process(self.hub, folder, *ARGS, SHA, approved=approval, draft_id=draft_id)
             check.assert_called_once_with(TAG, SHA, SHA)
             return result
+
+    def draft(self):
+        self.hub.latest = dict(id=9, name="LENLU DLP v4.6.0", tag_name="v4.6.0", draft=False,
+                               prerelease=False, assets=[])
+        self.hub.release.update(draft=True, target_commitish=SHA, published_at=None)
+
+    def test_draft_isolated_from_stable_and_candidates_preserved(self):
+        self.draft()
+        previous = copy.deepcopy(self.hub.latest)
+        name = policy.filenames(TAG, "Android")[0]
+        existing = dict(id=34, name=name, state="uploaded", **policy.file_info(self.root / name))
+        self.hub.release["assets"].append(existing.copy())
+        plan = self.process(draft_id=12)
+        self.assertFalse(self.hub.writes)
+        self.process(plan, draft_id=12)
+        self.assertTrue(self.hub.release["draft"])
+        self.assertEqual(self.hub.latest, previous)
+        self.assertNotIn(name, self.hub.writes)
+        self.assertEqual(self.hub.release["assets"][0], existing)
+        self.assertEqual(self.hub.writes[-1], policy.SUMS)
+        self.process(self.process(draft_id=12), draft_id=12)
+        self.assertEqual(len(self.hub.writes), 10)
+        self.assertRaises(ar.Blocked, self.process, plan)
+        subprocess.run(["node", "--input-type=module", "-e",
+                        "import {verifyDraft} from './scripts/release.mjs';"
+                        "import fs from 'node:fs';verifyDraft(JSON.parse(fs.readFileSync(0)))"],
+                       input=json.dumps(self.hub.release), text=True, check=True)
+
+    def test_draft_refuses_published_mismatched_or_superseded_candidate(self):
+        self.draft()
+        for changes in [dict(id=19), dict(draft=False), dict(prerelease=True), dict(immutable=True),
+                        dict(published_at="yesterday"), dict(target_commitish="b"*40), dict(tag_name="v4.6.0")]:
+            with patch.dict(self.hub.release, changes):
+                self.assertRaises(ar.Blocked, self.process, draft_id=12)
+        for changes in [dict(id=12), dict(tag_name=TAG), dict(tag_name="v99.0.0"), dict(draft=True)]:
+            with patch.dict(self.hub.latest, changes):
+                self.assertRaises(ar.Blocked, self.process, draft_id=12)
+        self.hub.release["target_commitish"] = "main"
+        self.hub.tag["object"]["sha"] = "0"*40
+        self.assertRaises(ar.Blocked, self.process, draft_id=12)
+        self.assertFalse(self.hub.reads)
+        self.assertFalse(self.hub.writes)
+
+    def test_publication_during_staging_halts_all_further_writes(self):
+        self.draft()
+        upload = self.hub.upload
+        def concurrent_publish(rid, path):
+            result = upload(rid, path)
+            self.hub.release.update(draft=False, published_at="now")
+            return result
+        self.hub.upload = concurrent_publish
+        self.assertRaises(ar.Blocked, self.process, self.process(draft_id=12), draft_id=12)
+        self.assertEqual(len(self.hub.writes), 1)
+        self.assertNotIn(policy.SUMS, self.hub.writes)
+
+    def test_draft_verification_returns_only_a_plan_and_requires_all_signing_checks(self):
+        self.draft()
+        output = self.root / "result"
+        env = dict(GITHUB_ACTIONS="true", GITHUB_EVENT_NAME="workflow_dispatch", GITHUB_REPOSITORY=policy.REPO,
+                   GITHUB_SHA=SHA, GITHUB_WORKFLOW_SHA=SHA, GITHUB_REF="refs/heads/main",
+                   GITHUB_WORKFLOW_REF=f"{policy.REPO}/.github/workflows/prepare-draft.yml@refs/heads/main",
+                   GITHUB_REPOSITORY_ID="456", PACKAGE_RUN="23", SOURCE_SHA=SHA, EXPECTED_TAG=TAG,
+                   RUNNER_TEMP=str(self.root), DRAFT_ID="12", GITHUB_OUTPUT=str(output))
+        with patch.dict(os.environ, env, clear=True), patch.object(ar, "GitHub", return_value=self.hub), \
+                patch.object(ar, "check_source"):
+            for job in self.hub.jobs:
+                for step in job["steps"]:
+                    with patch.dict(step, conclusion="skipped"):
+                        self.assertRaises(ar.Blocked, ar.main, "verify-draft")
+            self.assertFalse(output.exists())
+            self.assertFalse(self.hub.reads)
+            ar.main("verify-draft")
+            self.assertRegex(output.read_text(), r"^plan=[0-9a-f]{64}\n\Z")
+            self.assertFalse(self.hub.writes)
+            self.assertEqual(self.hub.release["assets"], [])
 
     def test_source_policy_and_version(self):
         package = json.dumps({"version": TAG[1:]})
@@ -124,6 +200,18 @@ class ReleaseTests(unittest.TestCase):
                 with patch.dict(os.environ, {field: value}):
                     self.assertRaises(ar.Blocked, ar.main, "verify")
             self.assertRaisesRegex(ar.Blocked, "Missing read-only", ar.main, "attach")
+            self.assertRaises(ar.Blocked, ar.main, "verify-draft")
+            with patch.dict(os.environ, DRAFT_ID="12"):
+                self.assertRaises(ar.Blocked, ar.main, "verify")
+            os.environ["GITHUB_WORKFLOW_REF"] = f"{policy.REPO}/.github/workflows/prepare-draft.yml@refs/heads/main"
+            self.assertRaises(ar.Blocked, ar.main, "attach")
+            for bad in ("", "0", "01", "12/../latest", "-1"):
+                with patch.dict(os.environ, DRAFT_ID=bad):
+                    self.assertRaisesRegex(ar.Blocked, "numeric draft ID", ar.main, "verify-draft")
+            with patch.dict(os.environ, DRAFT_ID="12"):
+                self.assertRaisesRegex(ar.Blocked, "Missing read-only", ar.main, "stage-draft")
+                with patch.dict(os.environ, EXPECTED_TAG="v4.6.0"):
+                    self.assertRaisesRegex(ar.Blocked, "current candidate", ar.main, "verify-draft")
             client.assert_not_called()
 
     def test_producer_checks_runner_tag_and_exact_files(self):
