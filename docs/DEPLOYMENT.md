@@ -150,3 +150,11 @@ Stock hosted runners lack the Windows and Apple publisher keys. The workflow doe
 The OGD inventory requires exactly ten distributions and a sorted `SHA256SUMS.txt`. Identical uploaded files are kept. An unexpected name, duplicate, incomplete upload or conflicting digest blocks the operation. The verifier checks the inventory before each append and validates the response and final inventory. GitHub uploads are individually visible and cannot form one atomic transaction. The checksum file is appended last if missing. After interruption, review the existing files and repeat verification. Resolve conflicts separately with the owner.
 
 Run the offline tests from the repository root with Python 3.11+ and Node 24 using `python3 -m unittest discover -s tests -p 'test_release_assets.py'`. They use generated fixtures and a simulated GitHub service.
+
+### Independent verification of the withdrawn 4.6.1 candidate
+
+The withdrawn record contains packages from a different attempt. Preserve it for audit. The [candidate review](../.github/workflows/candidate-review.yml) has read-only access to repository contents and build artifacts. It verifies the pinned tag, source history, run attempt, jobs, package records and exact checksum file from the [package review](https://github.com/lenluarun/lenlu-dlp/actions/runs/50647224730). It never signs, replaces draft assets or changes the update service.
+
+The test installs the signed APK on a fresh Android emulator, checks that the terms page appears, reinstalls the same APK, checks the version and removes it. This covers same-version replacement. A previous production installation with a compatible certificate and real media is still required for an upgrade test.
+
+The temporary review ZIP contains the signed APK and AAB, the unsigned Windows installer, three Linux packages, review notes and checksums. It excludes Apple builds. All six files are for review only. The ZIP is withheld if any byte, expected build attempt, certificate check or emulator check fails. An expired original artifact requires a new build and review.
