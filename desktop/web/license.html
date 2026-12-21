@@ -321,7 +321,7 @@
           <label for="code">Renewal key from your registered email</label>
           <div class="row">
             <input
-              id="code"
+              type="password" id="code"
               autocomplete="off"
               autocapitalize="characters"
               spellcheck="false"
@@ -332,31 +332,23 @@
           <button type="submit" class="primary">Verify &amp; renew</button>
         </form>
         <form id="signin" hidden>
-          <div id="account">
-            <label>OGD username<input id="username" required autocomplete="username" maxlength="30" /></label>
-            <label
-              >Registered email<input id="email" required type="email" autocomplete="email" maxlength="160"
-            /></label>
-            <button type="submit" class="primary">Email a sign-in code</button>
-          </div>
-          <div id="challenge" hidden>
-            <label
-              >Six-digit code sent to your email<input
-                id="otp"
-                required
-                inputmode="numeric"
-                pattern="[0-9]{6}"
-                maxlength="6"
-                autocomplete="one-time-code"
-            /></label>
-            <button type="submit" class="primary">Verify &amp; activate</button>
-            <button type="button" id="resend">Request a new code</button>
-          </div>
+          <label>OGD username or email<input id="username" required autocomplete="username" maxlength="160" /></label>
+          <label>Full name<input id="fullname" required autocomplete="name" maxlength="100" /></label>
+          <label>Email<input id="email" required type="email" autocomplete="email" maxlength="160" /></label>
+          <label>Email verification code<input id="otp" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" /></label>
+          <label><span id="passwordLabel">Password</span><input id="password" required type="password" autocomplete="current-password" /></label>
+          <label>Confirm password<input id="repeat" required type="password" autocomplete="new-password" /></label>
+          <button type="submit" class="primary" id="submitLogin">Sign in and activate</button>
+          <nav>
+            <button type="button" id="register">Create account</button>
+            <button type="button" id="recover">Set or reset password</button>
+            <button type="button" id="back">Back to sign in</button>
+          </nav>
         </form>
         <button type="button" id="switch">Activate with my OGD account</button>
         <p id="info" role="status"></p>
         <nav>
-          <button id="check">Recheck license</button><button id="reinstall">Reinstall with OGD</button
+          <button id="logout" hidden>Sign out</button><button id="check">Recheck license</button><button id="reinstall">Reinstall with OGD</button
           ><button id="close">Close</button>
         </nav>
         <details>

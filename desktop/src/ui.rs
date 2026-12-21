@@ -178,29 +178,7 @@ struct App {
     console_filter: String,
 }
 pub fn start() -> Result<()> {
-    let root = license::state_dir()?;
-    fs::create_dir_all(&root)?;
-    let lock = fs::File::options()
-        .read(true)
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .open(root.join("instance.lock"))?;
-    // An upgraded process can start before its predecessor has released the profile.
-    if std::env::args().nth(1).as_deref() == Some("--after-upgrade") {
-        let start = Instant::now();
-        loop {
-            if lock.try_lock().is_ok() {
-                break;
-            }
-            if start.elapsed() > Duration::from_secs(12) {
-                return Err("Close the previous window and reopen LENLU DLP.".into());
-            }
-            thread::sleep(Duration::from_millis(100));
-        }
-    } else if lock.try_lock().is_err() {
-        return Err("LENLU DLP is already running.".into());
-    }
+    let (root, lock) = host::lock_profile()?;
     let prefs = host::config()?;
     let dir = host::folder(&prefs)?;
     let jobs = queue::restore(&root.join("queue.json"))?;

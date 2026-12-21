@@ -4,7 +4,12 @@ version = "4.6.1"
 edition = "2021"
 publish = false
 
+[features]
+classic-windows = ["dep:tiny_http", "dep:percent-encoding"]
+
 [dependencies]
+tiny_http = { version = "0.12", optional = true }
+percent-encoding = { version = "2", optional = true }
 eframe = { version = "=0.31.1", default-features = false, features = ["glow","default_fonts","x11","wayland"] }
 image = { version="0.25", default-features=false, features=["png","jpeg","webp"] }
 url = "2"

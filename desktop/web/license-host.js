@@ -11,7 +11,7 @@ async function call(action,data={}) {
   if(result.error)throw Error(result.error);
   return result.value;
 }
-let state, render, paste, terminal, checking=false, timer, updateTimer, lastAlert, release, checkingUpdate;
+let state, render, paste, terminal, checking=false, timer, lastAlert;
 const send=msg=>terminal?.contentWindow?.postMessage(msg,location.origin);
 function focusLicense(){
   if(terminal) terminal.hidden=true;
@@ -24,22 +24,14 @@ function continueApp(){
     terminal=document.createElement('iframe');
     terminal.id='terminal';
     terminal.title='LENLU DLP';
-    terminal.src='terminal.html#desktop';
+    terminal.src='/'+key+'/terminal.html#desktop';
     document.body.append(terminal);
   }
   terminal.hidden=false;
   document.body.classList.add('running');
   terminal.focus();
 }
-async function checkUpdates(){
-  if(!checkingUpdate)checkingUpdate=call('latest').then(v=>{
-    release=v;
-    if(v)send({kind:'update',version:v});
-    return v;
-  }).finally(()=>checkingUpdate=null);
-  return checkingUpdate;
-}
-async function licenseAction(op='check',value,manual=false) {
+async function licenseAction(op='check',value) {
   if(checking)return;
   checking=true;
   clearTimeout(timer);
@@ -52,13 +44,14 @@ async function licenseAction(op='check',value,manual=false) {
       if(terminal) {terminal.remove();terminal=null}
       focusLicense();
     } else {
-      if(!unlocked && (!manual||op==='accept'))continueApp();
+      if(!unlocked)continueApp();
       if(['grace','renew'].includes(state.status)){
         const id=state.status+state.expiresAt;
         if(id!==lastAlert){ lastAlert=id;send({kind:'reminder',message:state.status==='grace'?'Your license is in its grace period.':'Your license expires in less than two days.'}); }
       }
     }
   }catch(error){
+    if (state) render({...state,busy:false});
     focusLicense();
     document.querySelector('#info').textContent=error.message;
   } finally {
@@ -78,7 +71,7 @@ window.ogd={
       const text=(await navigator.clipboard.readText().catch(()=>'')).trim();
       return paste(/^OGD-[0-9A-F-]{44}$/i.test(text)?text:'');
     }
-    return licenseAction(op,value,true);
+    return licenseAction(op,value);
   }
 };
 const commands=new Set(['settings','configure','folder','info','download','cancel','progress','remove','library','share','update','instagram','contact','reinstall','readUI','writeUI']);
@@ -88,8 +81,8 @@ window.addEventListener('message',async event=>{
   try{
     let value;
     if(action==='account'){focusLicense();value=true}
-    else if(action==='ready')value={base:'/'+key,version:release,license:state.status};
-    else if(action==='latest')value=await checkUpdates();
+    else if(action==='ready')value={base:'/'+key,version:null,license:state.status};
+    else if(action==='latest')value=await call("latest");
     else if(action==='permission')value='Notification' in window && (await Notification.requestPermission())==='granted';
     else if(action==='notify'){
       if('Notification' in window && Notification.permission==='granted')new Notification('LENLU DLP',{body:data.message,icon:'logo.png'});
@@ -101,5 +94,3 @@ window.addEventListener('message',async event=>{
 });
 window.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.code==='KeyL')focusLicense()});
 window.addEventListener('online',()=>{if(state?.usable)licenseAction()});
-setInterval(()=>checkUpdates().catch(()=>{}),21600000);
-checkUpdates().catch(()=>{});
