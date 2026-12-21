@@ -1,0 +1,72 @@
+name: Verify existing 4.6.1 builds
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/candidate-review.yml'
+      - 'docs/validation/4.6.1-review.json'
+      - 'scripts/review_build.py'
+      - 'scripts/test-signed-android.sh'
+permissions:
+  actions: read
+  contents: read
+jobs:
+  verify:
+    name: Recheck signed Android and desktop review packages
+    if: github.repository == 'lenluarun/lenlu-dlp' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with: {java-version: '17', distribution: temurin}
+      - name: Verify tag history, test records, archive proofs and reviewed checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/review_build.py
+      - name: Verify the APK and every signed AAB entry without a keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          cd "$RUNNER_TEMP/review"
+          sha256sum --check --strict SHA256SUMS.txt
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/zipalign" -c 4 ./*.apk
+          certs=$("$tools/apksigner" verify --print-certs ./*.apk)
+          ANDROID_SIGNER_SHA256=$(awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}' <<<"$certs")
+          [[ $ANDROID_SIGNER_SHA256 =~ ^[a-fA-F0-9]{64}$ ]]
+          export ANDROID_SIGNER_SHA256
+          java "$root/scripts/VerifyAndroid.java" bundle ./*.aab
+          info=$("$tools/aapt" dump badging ./*.apk)
+          [[ "$info" == "package: name='com.lenlu.dlp' versionCode='461' versionName='4.6.1'"* && "$info" != *application-debuggable* ]]
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install, launch, reinstall and remove the signed APK
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash scripts/test-signed-android.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Android-signed-first-launch
+          path: ${{ runner.temp }}/android-first-launch.png
+          if-no-files-found: error
+      - name: Keep the verified files separate from the withdrawn draft
+        uses: actions/upload-artifact@v4
+        with:
+          name: LENLU-DLP-4.6.1-review-only
+          path: ${{ runner.temp }}/review/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

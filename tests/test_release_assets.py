@@ -121,6 +121,27 @@ class ReleaseTests(unittest.TestCase):
         self.hub.artifacts.remove(next(a for a in self.hub.artifacts if a["name"] == "Lenlu-DLP-" + group))
         return job
 
+    def test_review_bundle_cannot_mix_build_attempts_or_modify_a_draft(self):
+        import review_build
+        self.draft()
+        for group in ("macOS-arm64", "macOS-x64"):
+            self.withhold(group)
+        names = sorted(name for group in ("Android", "Windows-x64", "Linux-x64")
+                       for name in policy.filenames(TAG, group))
+        text = "".join(policy.file_info(self.root / n)["digest"][7:] + "  " + n + "\n" for n in names)
+        pin = dict(tag=TAG, source=SHA, run=23, attempt=2, draft=12, checksums=digest(text.encode()))
+        def review():
+            with patch.object(review_build, "check_source"):
+                return review_build.collect(self.hub.api, Path(tempfile.mkdtemp(dir=self.root)), pin, SHA, 456)
+        self.assertEqual(set(review()), set(names) | {policy.SUMS})
+        with patch.dict(pin, attempt=1):
+            self.assertRaisesRegex(ar.Blocked, "attempt", review)
+        with patch.dict(pin, checksums=digest(b"another build")):
+            self.assertRaisesRegex(ar.Blocked, "Different package bytes", review)
+        self.withhold("Android")
+        self.assertRaisesRegex(ar.Blocked, "signing status", review)
+        self.assertEqual(self.hub.writes, [])
+
     def test_only_verified_desktops_and_matching_checksums_in_incomplete_draft(self):
         self.draft()
         for group in ("macOS-arm64", "macOS-x64", "Android"):
