@@ -22,7 +22,7 @@ NOTES = """Windows Classic restores the original desktop interface in an Edge ap
 The Rust host uses OGD sign-in, account setup, recovery and signed device licenses.
 Existing OGD CLI credentials are recognized under the same Windows user profile.
 
-* **Windows x64** — choose the installer or extract the entire portable ZIP. Microsoft Edge is required. Both are unsigned and intended for manual testing. Back up your library and settings before upgrading. Classic shares the installed application's profile. Updates are manual.
+* **Windows x64** — choose the installer or extract the entire portable ZIP. Microsoft Edge is required. Both are unsigned and intended for manual testing. Classic uses its own install folder and shortcuts. It shares settings and license data with the current Rust desktop app. Close that app first and back up your media. Updates are manual.
 * **Android** — signed release APK for devices and AAB for store submission. Verify signer continuity before upgrading.
 * **Linux x64** — Debian, AppImage and portable tar archive with SHA-256 integrity checks.
 * **Apple** — macOS and iOS remain in testing pending distribution signing.

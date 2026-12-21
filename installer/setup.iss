@@ -2,17 +2,28 @@
   #define AppVersion "4.6.1"
 #endif
 
+#ifdef Classic
+  #define ProductTitle "LENLU DLP Classic"
+#else
+  #define ProductTitle "LENLU DLP"
+#endif
+
 [Setup]
+#ifdef Classic
+AppId={{D8429C2A-236C-46EE-80C1-4134431EC902}
+LicenseFile=..\desktop\terms.txt
+#else
 AppId={{8F4C2A1E-7B9D-4E3A-9C1F-5D2B8E4A6C01}
-AppName=LENLU DLP
+#endif
+AppName={#ProductTitle}
 AppVersion={#AppVersion}
-AppVerName=LENLU DLP {#AppVersion}
+AppVerName={#ProductTitle} {#AppVersion}
 AppPublisher=Lenlu Groups
 AppPublisherURL=https://lenlu.me
 AppSupportURL=https://ogd.lenlu.me/dlp
 AppUpdatesURL=https://ogd.lenlu.me/dlp
-DefaultDirName={autopf}\LENLU DLP
-DefaultGroupName=LENLU DLP
+DefaultDirName={autopf}\{#ProductTitle}
+DefaultGroupName={#ProductTitle}
 AllowNoIcons=yes
 PrivilegesRequired=lowest
 OutputDir=.
@@ -37,12 +48,12 @@ Source: "..\dist\Lenlu-DLP.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist\resources\*"; DestDir: "{app}\resources"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\LENLU DLP"; Filename: "{app}\Lenlu-DLP.exe"; IconFilename: "{app}\app_icon.ico"
-Name: "{group}\{cm:UninstallProgram,LENLU DLP}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\LENLU DLP"; Filename: "{app}\Lenlu-DLP.exe"; IconFilename: "{app}\app_icon.ico"; Tasks: desktopicon
+Name: "{group}\{#ProductTitle}"; Filename: "{app}\Lenlu-DLP.exe"; IconFilename: "{app}\app_icon.ico"
+Name: "{group}\{cm:UninstallProgram,{#ProductTitle}}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\{#ProductTitle}"; Filename: "{app}\Lenlu-DLP.exe"; IconFilename: "{app}\app_icon.ico"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Lenlu-DLP.exe"; Description: "{cm:LaunchProgram,LENLU DLP}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Lenlu-DLP.exe"; Description: "{cm:LaunchProgram,{#ProductTitle}}"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\Lenlu-DLP.exe"; Flags: nowait; Check: ShouldRestart
 
 [Code]

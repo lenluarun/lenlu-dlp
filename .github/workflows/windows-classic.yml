@@ -6,8 +6,10 @@ on:
     paths:
       - '.github/workflows/windows-classic.yml'
       - 'desktop/**'
+      - 'installer/setup.iss'
       - 'scripts/*classic*'
       - 'tests/windows-classic.mjs'
+      - 'tests/test_classic_preview.py'
       - 'terminal/**'
       - 'app/gui/local_host.html'
   push:
@@ -50,13 +52,18 @@ jobs:
           if ($version -ne '4.6.1') { throw 'The unsigned preview is restricted to 4.6.1' }
           $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path $compiler)) { choco install innosetup -y }
-          & $compiler /Qp "/DAppVersion=$version" installer\setup.iss
+          & $compiler /Qp /DClassic "/DAppVersion=$version" installer\setup.iss
           if ($LASTEXITCODE) { throw 'Inno Setup failed' }
           $setup = "installer\Lenlu-DLP-$version-Windows-x64.exe"
           foreach ($file in @($setup,'dist\Lenlu-DLP.exe')) {
             if ((Get-AuthenticodeSignature $file).Status -ne 'NotSigned') { throw 'Unexpected signing state' }
           }
+          $uninstall = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{D8429C2A-236C-46EE-80C1-4134431EC902}_is1'
+          foreach ($hive in 'HKCU:', 'HKLM:') {
+            if (Test-Path "$hive\$uninstall") { throw 'Classic installation already exists' }
+          }
           ./scripts/test-windows.ps1
+          if (Test-Path "HKCU:\$uninstall") { throw 'Classic uninstall entry remained' }
           New-Item -ItemType Directory -Path classic
           $name = "classic\Lenlu-DLP-$version-Windows-Classic-x64"
           Copy-Item $setup "$name.exe"
@@ -87,6 +94,8 @@ jobs:
         with:
           name: LENLU-Windows-Classic
           path: preview
+      - name: Test publication safeguards without credentials
+        run: python3 -m unittest discover -s tests -p 'test_classic_preview.py'
       - name: Verify signed Android and Linux packages from the approved tag build
         env:
           GH_TOKEN: ${{ github.token }}
