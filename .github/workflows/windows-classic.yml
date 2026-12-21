@@ -1,0 +1,127 @@
+name: LENLU DLP Classic Windows
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/windows-classic.yml'
+      - 'desktop/**'
+      - 'installer/setup.iss'
+      - 'scripts/*classic*'
+      - 'tests/windows-classic.mjs'
+      - 'tests/test_classic_preview.py'
+      - 'terminal/**'
+      - 'app/gui/local_host.html'
+  push:
+    tags: [classic-4.6.1-preview.1]
+
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: classic-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - run: npm ci
+      - run: rustup update stable --no-self-update
+      - run: rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with: {workspaces: desktop}
+      - run: cargo fmt --manifest-path desktop/Cargo.toml --check
+      - run: cargo test --release --locked --manifest-path desktop/Cargo.toml --features classic-windows
+      - run: cargo build --release --locked --manifest-path desktop/Cargo.toml --features classic-windows
+      - run: node scripts/desktop.mjs --classic-windows
+      - run: node scripts/windows-classic.mjs
+      - name: Check the Classic UI and account forms with Edge
+        run: node tests/windows-classic.mjs
+      - name: Exercise metadata, playback assets and media conversion
+        run: node scripts/test-bundle.mjs
+      - name: Build a manual installer and a portable archive
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($version -ne '4.6.1') { throw 'The unsigned preview is restricted to 4.6.1' }
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) { choco install innosetup -y }
+          & $compiler /Qp /DClassic "/DAppVersion=$version" installer\setup.iss
+          if ($LASTEXITCODE) { throw 'Inno Setup failed' }
+          $setup = "installer\Lenlu-DLP-$version-Windows-x64.exe"
+          foreach ($file in @($setup,'dist\Lenlu-DLP.exe')) {
+            if ((Get-AuthenticodeSignature $file).Status -ne 'NotSigned') { throw 'Unexpected signing state' }
+          }
+          $uninstall = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{D8429C2A-236C-46EE-80C1-4134431EC902}_is1'
+          foreach ($hive in 'HKCU:', 'HKLM:') {
+            if (Test-Path "$hive\$uninstall") { throw 'Classic installation already exists' }
+          }
+          ./scripts/test-windows.ps1
+          if (Test-Path "HKCU:\$uninstall") { throw 'Classic uninstall entry remained' }
+          New-Item -ItemType Directory -Path classic
+          $name = "classic\Lenlu-DLP-$version-Windows-Classic-x64"
+          Copy-Item $setup "$name.exe"
+          Compress-Archive -Path dist\Lenlu-DLP.exe,dist\resources -DestinationPath "$name-portable.zip"
+          $portable = Join-Path $env:RUNNER_TEMP 'Portable Classic'
+          Expand-Archive "$name-portable.zip" $portable
+          if (!(Test-Path "$portable\resources\app\web\terminal.html")) { throw 'Missing Classic UI' }
+          $probe = Start-Process "$portable\Lenlu-DLP.exe" -ArgumentList '--check-tools' -PassThru -Wait
+          if ($probe.ExitCode -ne 0) { throw 'Portable tool verification failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LENLU-Windows-Classic
+          path: classic/
+          if-no-files-found: error
+          compression-level: 0
+
+  preview:
+    needs: windows
+    if: github.repository == 'lenluarun/lenlu-dlp' && (github.event_name == 'push' || github.event_name == 'pull_request')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: LENLU-Windows-Classic
+          path: preview
+      - name: Test publication safeguards without credentials
+        run: python3 -m unittest discover -s tests -p 'test_classic_preview.py'
+      - name: Verify signed Android and Linux packages from the approved tag build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/classic_preview.py stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Classic-4.6.1-preview
+          path: preview/
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    if: github.repository == 'lenluarun/lenlu-dlp' && github.event_name == 'push' && github.ref == 'refs/tags/classic-4.6.1-preview.1'
+    needs: preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          name: Classic-4.6.1-preview
+          path: preview
+      - name: Create a separate prerelease and verify all GitHub digests before publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/classic_preview.py publish

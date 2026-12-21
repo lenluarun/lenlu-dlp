@@ -32,35 +32,49 @@ ogd.pasted((text) => {
   if (text) field.value = text;
   select("info").textContent = text ? "" : "Copy the complete renewal key from your email first.";
 });
-let signingIn = false,
-  codeSent = false,
-  wasAwaiting = false;
-function showLogin(login, challenge = false) {
-  signingIn = login;
-  codeSent = challenge;
-  select("renewal").hidden = login;
-  select("signin").hidden = !login;
-  select("account").hidden = challenge;
-  select("challenge").hidden = !challenge;
-  for (const id of ["username", "email"]) select(id).disabled = challenge;
-  select("otp").disabled = !challenge;
-  select("otp").value = "";
-  select("switch").textContent = login ? "Use a renewal key" : "Activate with my OGD account";
-  select("info").textContent = "";
-  select(login ? (challenge ? "otp" : "username") : "code").focus();
+let mode, challenge = false;
+function show(next, verifying = false) {
+  mode = next;
+  challenge = verifying;
+  const registration = mode === "register", login = mode === "login";
+  const renewal = mode === "renewal";
+  select("renewal").hidden = !renewal;
+  select("signin").hidden = renewal;
+  select("register").hidden = select("recover").hidden = !login;
+  select("back").hidden = login;
+  select("switch").textContent = renewal ? "Sign in to OGD" : "Use a renewal key";
+  const newPassword = registration && !challenge || mode === "recover" && challenge;
+  select("passwordLabel").textContent = login ? "Password" : "New password · 12 characters minimum";
+  select("password").autocomplete = login ? "current-password" : "new-password";
+  for (const [id, visible] of Object.entries({
+    username: !challenge, email: registration && !challenge, fullname: registration && !challenge,
+    otp: challenge, password: login || newPassword, repeat: newPassword
+  })) {
+    const input = select(id);
+    input.disabled = input.parentElement.hidden = !visible || renewal;
+    if (id !== "username") input.value = "";
+  }
+  select("submitLogin").textContent = challenge ? "Verify and activate" :
+    login ? "Sign in and activate" : "Send verification code";
+  select("info").textContent = field.value = "";
+  select(renewal ? "code" : challenge ? "otp" : "username").focus();
 }
-select("switch").onclick = () => showLogin(!signingIn);
-select("resend").onclick = () => {
-  wasAwaiting = false;
-  showLogin(true);
-};
+select("switch").onclick = () => show(mode === "renewal" ? "login" : "renewal");
+for (const id of ["register","recover"]) select(id).onclick = () => show(id);
+select("back").onclick = () => show("login");
+select("logout").onclick = () => ogd.action("logout");
 select("signin").onsubmit = (event) => {
   event.preventDefault();
-  if (codeSent) ogd.action("activate", select("otp").value);
-  else {
-    wasAwaiting = false;
-    ogd.action("request", { username: select("username").value.trim(), email: select("email").value.trim() });
+  const username = select("username").value.trim(), password = select("password").value;
+  if (!select("repeat").disabled && (Array.from(password.trim()).length < 12 || password !== select("repeat").value)) {
+    select("info").textContent = "Enter matching passwords of at least 12 characters.";
+    return;
   }
+  const code = select("otp").value;
+  select("password").value = select("repeat").value = select("otp").value = "";
+  if (challenge) ogd.action("activate", {code, password});
+  else if (mode === "login") ogd.action("login", {username, password});
+  else ogd.action("request", { username, password, email: select("email").value.trim(), name: select("fullname").value.trim() });
 };
 select("renewal").onsubmit = (event) => {
   event.preventDefault();
@@ -69,6 +83,7 @@ select("renewal").onsubmit = (event) => {
     return;
   }
   ogd.action("verify", field.value);
+  field.value = "";
 };
 ogd.status((state) => {
   const [title, detail] = labels[state.status] || labels.invalid;
@@ -90,12 +105,12 @@ ogd.status((state) => {
   select("acceptedText").textContent = state.terms.text;
   const activated = state.message.startsWith("Account verified");
   const allowLogin = !state.usable && state.status !== "repair";
-  if (!allowLogin && signingIn) {
-    showLogin(false);
+  if (state.usable) {
+    if (mode !== "renewal") show("renewal");
     select("signin").reset();
-  }
-  if (signingIn && !state.busy && state.awaitingCode && !wasAwaiting) showLogin(true, true);
-  if (!state.busy) wasAwaiting = state.awaitingCode;
+  } else if (!mode || select("logout").hidden === false) show("login");
+  if (!state.busy && state.awaitingCode && !challenge && ["register","recover"].includes(mode)) show(mode, true);
+  select("logout").hidden = !state.usable;
   select("switch").hidden = !allowLogin;
   select("info").dataset.success =
     activated || state.message.startsWith("Key verified") || state.message.startsWith("License verified");
@@ -127,5 +142,5 @@ ogd.status((state) => {
       : state.message;
   if (state.message.startsWith("Key verified")) field.value = "";
   select("close").textContent = state.usable ? "Continue" : "Quit";
-  document.querySelectorAll("form button,#check,#switch").forEach((b) => (b.disabled = state.busy));
+  document.querySelectorAll("form button,#check,#switch,#logout").forEach((b) => (b.disabled = state.busy));
 });

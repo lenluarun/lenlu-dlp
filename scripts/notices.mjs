@@ -3,7 +3,7 @@ import {dirname,join,resolve} from 'node:path';
 import {existsSync,readFileSync,readdirSync,writeFileSync} from 'node:fs';
 
 const read=path=>readFileSync(path,'utf8').replaceAll('\r\n','\n').trim();
-const cargo=(...args)=>execFileSync('cargo',[...args,'--locked','--manifest-path','desktop/Cargo.toml'],
+const cargo=(...args)=>execFileSync('cargo',[...args,...(process.argv.includes("--classic-windows") ? ["--features","classic-windows"] : []),'--locked','--manifest-path','desktop/Cargo.toml'],
   {encoding:'utf8',maxBuffer:32*1024*1024});
 
 // Some workspaces keep their license in the repository root, outside .crate

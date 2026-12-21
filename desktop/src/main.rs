@@ -1,4 +1,6 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+#[cfg(feature = "classic-windows")]
+mod classic_windows;
 mod host;
 mod license;
 mod media;
@@ -30,6 +32,8 @@ fn main() {
             return;
         }
         Some("--check-tools") => media::verify().map(|_| println!("All bundled tools verified")),
+        #[cfg(feature = "classic-windows")]
+        _ if cfg!(windows) => classic_windows::start(),
         _ => ui::start(),
     };
     if let Err(e) = result {
