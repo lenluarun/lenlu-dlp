@@ -69,7 +69,10 @@ try {
   await page.click('#submitLogin');
   await page.waitForSelector('#terminal');
   const frame=page.frames()[1];
-  await frame.waitForFunction(()=>document.querySelector('#status-conn')?.textContent==='ONLINE');
+  // The original markup says ONLINE before the Rust bridge has initialized.
+  // Wait for the license controls and the live connection badge before sending shortcuts.
+  await frame.waitForFunction(()=>typeof document.querySelector('#manage-license')?.onclick === 'function'
+    && document.querySelector('#status-conn.badge-val')?.textContent==='ONLINE');
   const bounds=await frame.evaluate(()=>{
     const logo=document.querySelector('.classic-credit img');
     const rect=logo.getBoundingClientRect();
