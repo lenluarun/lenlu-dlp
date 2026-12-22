@@ -27,7 +27,7 @@ jobs:
           CHECK_IOS_P12: ${{ secrets.LENLU_IOS_P12_BASE64 != '' && secrets.LENLU_IOS_P12_PASSWORD != '' }}
           CHECK_IOS_PROFILE: ${{ secrets.LENLU_IOS_PROFILE_BASE64 != '' }}
           CHECK_APP_STORE_CONNECT: ${{ vars.LENLU_APPLE_KEY_ID != '' && vars.LENLU_APPLE_ISSUER_ID != '' && secrets.LENLU_APPLE_KEY_BASE64 != '' }}
-          CHECK_ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          CHECK_ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_B64 != '' }}
         run: |
           echo 'Configuration presence only. A signing run must verify the identities.' >> "$GITHUB_STEP_SUMMARY"
           for name in ${!CHECK_@}; do
