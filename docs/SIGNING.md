@@ -33,6 +33,8 @@ For iPhone and iPad, register **com.lenlu.dlp** in the same account. Set the ten
 | `LENLU_IOS_P12_PASSWORD` | Password for that file |
 | `LENLU_IOS_PROFILE_BASE64` | App Store Connect provisioning profile for the team, app ID and certificate |
 
+The device and distribution jobs use Xcode 26.2 and verify the iOS 26.2 SDK before building. Update the SDK pin in both workflows together.
+
 Run [iOS App Store Connect](https://github.com/lenluarun/lenlu-dlp/actions/workflows/ios-distribution.yml) on `main` with the exact version and **validate**. The workflow runs simulator checks, verifies the profile and identity, signs the archive, exports and checks one IPA, then asks Apple to validate it. **Upload** repeats validation and submits to Apple for processing. Neither action publishes an IPA on GitHub.
 
 After processing, test the build on iPhone and iPad. Complete any required TestFlight beta review or App Store review. Confirm the exact version and functional public Apple destination. Only then set `DLP_IOS_URL` and `DLP_IOS_VERSION` in the production OGD Worker. Use an HTTPS apps.apple.com app page or testflight.apple.com/join link. Check the iOS response and [channel health](https://ogd.lenlu.me/api/dlp/updates/health).

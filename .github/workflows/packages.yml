@@ -285,6 +285,8 @@ jobs:
   ios:
     name: iOS / unsigned device build
     runs-on: macos-15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -293,6 +295,8 @@ jobs:
         with: {node-version: 24}
       - name: Build and validate unsigned iOS device archive
         run: |
+          xcodebuild -version
+          [[ $(xcrun --sdk iphoneos --show-sdk-version) == 26.2* ]]
           npm ci
           node scripts/mobile.mjs --ios
           swiftc ios/Sources/SponsorCuts.swift ios/Sources/HeaderSpacing.swift ios/Tests/main.swift -o "$RUNNER_TEMP/chapters"
