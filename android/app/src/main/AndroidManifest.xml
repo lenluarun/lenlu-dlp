@@ -11,7 +11,7 @@
         <service android:name=".TransferService" android:exported="false" android:foregroundServiceType="dataSync"/>
         <activity android:name=".PlayerActivity" android:exported="false" android:supportsPictureInPicture="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation" />
-        <activity android:name=".MainActivity" android:exported="true"
+        <activity android:name=".MainActivity" android:enableOnBackInvokedCallback="true" android:exported="true"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

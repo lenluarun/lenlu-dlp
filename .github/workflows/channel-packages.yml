@@ -1,0 +1,130 @@
+name: LENLU DLP platform release
+on:
+  push:
+    tags: [channels-4.6.2-r1]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: channel-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    uses: ./.github/workflows/compile-classic.yml
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - run: npm ci
+      - run: node scripts/release.mjs check
+      - run: npm test
+      - run: python3 -m unittest discover -s tests -p 'test_*.py'
+      - run: sudo apt-get update -qq && sudo apt-get install -y libasound2-dev
+      - run: rustup update stable --no-self-update && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with: {workspaces: desktop}
+      - run: cargo test --release --locked --manifest-path desktop/Cargo.toml
+      - run: cargo build --release --locked --manifest-path desktop/Cargo.toml
+      - run: node scripts/desktop.mjs
+      - run: node scripts/test-bundle.mjs
+      - run: bash scripts/linux.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LENLU-Linux
+          path: dist/*-Linux-x64.*
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24}
+      - uses: actions/setup-java@v4
+        with: {java-version: '17', distribution: temurin}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.11.1'}
+      - run: npm ci && npm run mobile
+      - run: TEST_CHROME="$(command -v google-chrome)" node tests/android-activation.mjs
+      - name: Sign and verify Android packages
+        env:
+          ANDROID_SIGNER_SHA256: ${{ secrets.ANDROID_SIGNER_SHA256 }}
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash scripts/sign-android.sh
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash scripts/test-android-upgrade.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LENLU-Android
+          path: dist/*-Android.*
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+  publish:
+    if: github.repository == 'lenluarun/lenlu-dlp' && github.ref == 'refs/tags/channels-4.6.2-r1'
+    needs: [windows, linux, android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: LENLU-*
+          merge-multiple: true
+          path: channel
+      - name: Verify all seven files and publish a new release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
+          cd channel
+          export LC_ALL=C
+          expected=(Lenlu-DLP-4.6.2-{Android.aab,Android.apk,Linux-x64.AppImage,Linux-x64.deb,Linux-x64.tar.gz,Windows-Classic-x64-portable.zip,Windows-Classic-x64.exe})
+          test "$(ls -1A)" = "$(printf '%s\n' "${expected[@]}")"
+          for file in "${expected[@]}"; do test -s "$file" && test ! -L "$file"; done
+          sha256sum "${expected[@]}" > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --target "$GITHUB_SHA" --draft \
+            --title "LENLU DLP 4.6.2 · Android, Linux and Windows Classic" \
+            --notes-file ../docs/RELEASE-4.6.2.md
+          gh release upload "$GITHUB_REF_NAME" "${expected[@]}" SHA256SUMS.txt
+          api=$(gh release view "$GITHUB_REF_NAME" --json apiUrl --jq .apiUrl)
+          gh api "$api" > "$RUNNER_TEMP/record.json"
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib
+          record = json.loads((pathlib.Path(os.environ["RUNNER_TEMP"]) / "record.json").read_text())
+          assets = record["assets"]
+          assert record["draft"] and record["target_commitish"] == os.environ["GITHUB_SHA"]
+          assert len(assets) == 8 and {a["name"] for a in assets} == set(os.listdir())
+          for a in assets:
+              f = pathlib.Path(a["name"])
+              assert a["size"] == f.stat().st_size and a["state"].lower() == "uploaded"
+              with f.open("rb") as data:
+                  assert a["digest"] == "sha256:" + hashlib.file_digest(data,"sha256").hexdigest()
+          PY
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest=false

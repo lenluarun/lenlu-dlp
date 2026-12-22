@@ -92,6 +92,14 @@ class ReleaseTests(unittest.TestCase):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(contextlib.redirect_stdout(io.StringIO()))
         self.enterContext(patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": ""}))
+        # Only 4.6.1 allowed a partial draft. Keep the historical fixture
+        # separate from tests for the current full release.
+        if self._testMethodName in (
+            "test_review_bundle_cannot_mix_build_attempts_or_modify_a_draft",
+            "test_only_verified_desktops_and_matching_checksums_in_incomplete_draft",
+            "test_read_only_review_never_reads_a_private_draft_and_binds_inventory",
+        ):
+            self.enterContext(patch.multiple(sys.modules[__name__], TAG="v4.6.1", ARGS=("v4.6.1", *ARGS[1:])))
         self.hub = FakeHub(self.root)
 
     def process(self, approval=None, *, draft_id=None):
@@ -131,7 +139,7 @@ class ReleaseTests(unittest.TestCase):
         text = "".join(policy.file_info(self.root / n)["digest"][7:] + "  " + n + "\n" for n in names)
         pin = dict(tag=TAG, source=SHA, run=23, attempt=2, draft=12, checksums=digest(text.encode()))
         def review():
-            with patch.object(review_build, "check_source"):
+            with patch.object(review_build, "check_source"), patch.object(Path, "read_text", return_value='{"version":"4.6.1"}'):
                 return review_build.collect(self.hub.api, Path(tempfile.mkdtemp(dir=self.root)), pin, SHA, 456)
         self.assertEqual(set(review()), set(names) | {policy.SUMS})
         with patch.dict(pin, attempt=1):

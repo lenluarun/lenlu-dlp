@@ -18,6 +18,7 @@ Thumbs.db
 android/.gradle/
 android/build/
 android/app/build/
+android/app/src/androidTest/assets/activation.js
 android/local.properties
 *.log
 

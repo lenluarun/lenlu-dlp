@@ -81,7 +81,8 @@ async function check(action='check',data={},background=false) {
     if (!enabled) {lock();return signIn();}
     $('expiry').textContent='Valid through '+new Date(state.expiresAt).toLocaleString()+' · Verified online';
     if (background) return;
-    if (!initialized) {
+    // Android loads Python and FFmpeg in MediaEngine.execute on first use.
+    if (ios && !initialized) {
       note('Preparing the media engine…');
       await native('init');
       initialized=true;
@@ -107,7 +108,6 @@ $('terms').textContent=TERMS;
 $('agreed').onchange=()=>{ $('accept').disabled=!$('agreed').checked; };
 $('accept').onclick=()=>check('accept',{agreed:$('agreed').checked});
 $('retry').onclick=()=>check();
-$('again').onclick=()=>signIn();
 let operation='password';
 function mode(value) {
   operation=value;
@@ -151,6 +151,26 @@ for(const form of ['request','code','key']) $(form).onsubmit=async event=>{
 $('review').onclick=()=>view('agreement');
 $('renew').onclick=()=>{mode('password');signIn()};
 $('back').onclick=()=>check();
+
+// Return true while navigating inside the app. Only the native shell can minimize it.
+window.handleBack=()=>{
+  if(checking)return true;
+  if(!$('signin').hidden && ($('request').hidden || operation!=='password')){
+    $('again').click();
+    return true;
+  }
+  if(frame && enabled && access.status().usable){
+    if(frame.hidden){view('home');return true;}
+    const ui=frame.contentWindow, doc=ui.document;
+    if(doc.querySelector('#message-modal:not(.hidden)'))ui.hideMessageModal();
+    else if(doc.querySelector('#mobile-slider-drawer.open'))ui.toggleMobileDrawer(false);
+    else if(doc.querySelector('.command-drawer.is-open'))ui.setCommandDrawerOpen(false);
+    else if(doc.querySelector('.tab-panel.active:not(#tab-download)'))ui.switchTab('tab-download');
+    else return false;
+    return true;
+  }
+  return false;
+};
 
 const actions=new Set(['folder','folderState','clearFolder','cookies','info','download','cancel','remove','library','share','play','notify','permission','paste','exportLog','instagram','contact','reinstall']);
 const get=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))||fallback}catch{return fallback}};
