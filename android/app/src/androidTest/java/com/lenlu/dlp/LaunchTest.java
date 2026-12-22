@@ -87,7 +87,13 @@ public class LaunchTest {
             if ("true".equals(result.poll(1,TimeUnit.SECONDS))) return;
             Thread.sleep(150);
         }
-        fail("Android activation step timed out: " + js);
+        var diagnostic = new ArrayBlockingQueue<String>(1);
+        runner.runOnMainSync(()->find(activity.getWindow().getDecorView()).evaluateJavascript(
+            "JSON.stringify({visible:document.visibilityState,focus:document.hasFocus(),"+
+            "section:document.querySelector('section:not([hidden])')?.id,frame:!!document.getElementById('terminal'),"+
+            "tab:document.getElementById('terminal')?.contentDocument?.querySelector('.tab-panel.active')?.id,"+
+            "message:document.getElementById('message').textContent.slice(0,80)})",diagnostic::offer));
+        fail("Android activation state: "+diagnostic.poll(2,TimeUnit.SECONDS)+" awaiting "+js);
     }
 
     @Test public void activationKeepsMainActivityInForeground() throws Exception {
@@ -121,13 +127,20 @@ public class LaunchTest {
             awaitPage(runner,activity,"document.getElementById('username').value='example';document.getElementById('password').value='example';document.getElementById('submit-request').click();true");
             awaitPage(runner,activity,"!document.getElementById('key').hidden");
             awaitPage(runner,activity,"document.getElementById('license').value='OGD-AAAAAAAA-BBBBBBBB-CCCCCCCC-DDDDDDDD-EEEEEEEE';document.querySelector('#key button').click();true");
-            var home = "!!document.getElementById('terminal')?.contentDocument?.querySelector('#tab-download.active') && document.hasFocus()";
+            // Document keyboard focus is independent from Android lifecycle state.
+            var home = "document.visibilityState === 'visible' && document.body.classList.contains('running') && "+
+                "!!document.getElementById('terminal')?.contentDocument?.querySelector('#tab-download.active')";
+            awaitPage(runner,activity,"!!document.getElementById('terminal')");
+            awaitPage(runner,activity,"typeof document.getElementById('terminal').contentWindow.switchTab === 'function'");
             awaitPage(runner,activity,home);
             awaitPage(runner,activity,"document.getElementById('terminal').contentWindow.switchTab('tab-settings');true");
+            awaitPage(runner,activity,"!!document.getElementById('terminal').contentDocument.querySelector('#tab-settings.active')");
             runner.runOnMainSync(activity::onBackPressed);
             awaitPage(runner,activity,home);
             Thread.sleep(1500);
             awaitPage(runner,activity,home);
+            runner.runOnMainSync(() -> assertEquals(androidx.test.runner.lifecycle.Stage.RESUMED,
+                    androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance().getLifecycleStageOf(activity)));
             assertFalse(activity.isFinishing());
             assertFalse(activity.isDestroyed());
         } finally {runner.runOnMainSync(activity::finish);}
