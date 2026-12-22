@@ -18,12 +18,26 @@ function focusLicense(){
   document.body.classList.remove('running');
   if(state)render(state);
 }
-let classicVersion;
+let classicUpdate, pendingCheck;
 async function checkClassic(){
   if(!state?.usable)return;
-  classicVersion=await call('latest');
-  if(classicVersion && state?.usable)send({kind:'update',version:classicVersion});
-  return classicVersion;
+  if(pendingCheck)return pendingCheck;
+  const frame=terminal;
+  const poll=setInterval(async()=>{
+    if(frame!==terminal||!state?.usable)return;
+    const percent=await call('updateProgress').catch(()=>0);
+    if(pendingCheck&&percent>0&&frame===terminal)send({kind:'updateProgress',percent});
+  },1000);
+  pendingCheck=call('latest').then(result=>{
+    if(!state?.usable||frame!==terminal)return;
+    classicUpdate=result;
+    send({kind:'update',...result});
+    return result.version;
+  }).catch(error=>{
+    if(frame===terminal)send({kind:'updateFailed'});
+    throw error;
+  }).finally(()=>{clearInterval(poll);pendingCheck=null});
+  return pendingCheck;
 }
 setInterval(()=>checkClassic().catch(()=>{}),6*3600000);
 function continueApp(){
@@ -50,7 +64,7 @@ async function licenseAction(op='check',value) {
     state=await call('license',{op,value});
     render(state);
     if(!state.usable) {
-      if(terminal) {terminal.remove();terminal=null}
+      if(terminal) {terminal.remove();terminal=null;classicUpdate=null}
       focusLicense();
     } else {
       if(!unlocked)continueApp();
@@ -90,7 +104,7 @@ window.addEventListener('message',async event=>{
   try{
     let value;
     if(action==='account'){focusLicense();value=true}
-    else if(action==='ready')value={base:'/'+key,version:classicVersion,license:state.status,classic:true};
+    else if(action==='ready')value={base:'/'+key,...classicUpdate,license:state.status,classic:true};
     else if(action==='latest')value=await checkClassic();
     else if(action==='permission')value='Notification' in window && (await Notification.requestPermission())==='granted';
     else if(action==='notify'){

@@ -13,7 +13,7 @@ const __dirname = path.dirname(__filename);
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const HOST = '127.0.0.1';
-const APP_VERSION = '4.6.2';
+const APP_VERSION = '4.6.3';
 const UPDATE_URL = 'https://ogd.lenlu.me/dlp';
 
 const GUI_DIR = path.join(__dirname, 'app', 'gui');

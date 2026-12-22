@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows') {
     throw 'The installer smoke test requires a hosted Windows runner.'
 }
-$appId = '{8F4C2A1E-7B9D-4E3A-9C1F-5D2B8E4A6C01}_is1'
+$appId = '{D8429C2A-236C-46EE-80C1-4134431EC902}_is1'
 foreach ($prefix in 'HKCU:', 'HKLM:') {
     if (Test-Path "$prefix\Software\Microsoft\Windows\CurrentVersion\Uninstall\$appId") {
         throw 'Refusing to modify an existing installation.'
@@ -23,7 +23,27 @@ foreach ($pass in 1, 2) {
     Invoke-CheckedProcess $setup ($flags + @('/NOICONS', '/TASKS=!desktopicon', "/DIR=`"$target`""))
     if ((Get-FileHash $binary).Hash -ne (Get-FileHash 'dist\Lenlu-DLP.exe').Hash) { throw 'Wrong installed executable' }
     Invoke-CheckedProcess $binary @('--check-tools')
-    if ($pass -eq 1) { Set-Content $preserve 'retain' }
+    if ($pass -eq 1) {
+        Set-Content $preserve 'retain'
+        $env:LENLU_CURRENT_EXE = $binary
+        $env:LENLU_NEXT_EXE = $setup
+        $env:LENLU_NEXT_VERSION = $version
+        $env:LENLU_EDITION = 'LENLU DLP Classic'
+        $env:LENLU_VERIFY_MODE = 'upgrade'
+        $signed = $env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_NAME -like 'v*' -and $env:GITHUB_REF_NAME -ne 'v4.6.1'
+        $shell = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+        $check = Get-Content desktop\src\verify-update.ps1 -Raw
+        & $shell -NoProfile -NonInteractive -Command $check
+        if (($LASTEXITCODE -eq 0) -ne $signed) { throw 'Unexpected updater publisher decision.' }
+        $env:LENLU_NEXT_VERSION = '0.0.0'
+        & $shell -NoProfile -NonInteractive -Command $check
+        if ($LASTEXITCODE -eq 0) { throw 'Wrong version accepted.' }
+        $env:LENLU_NEXT_VERSION = $version
+        $env:LENLU_EDITION = 'LENLU DLP'
+        & $shell -NoProfile -NonInteractive -Command $check
+        if ($LASTEXITCODE -eq 0) { throw 'Wrong edition accepted.' }
+        $global:LASTEXITCODE = 0
+    }
     if ((Get-Content $preserve) -ne 'retain') { throw 'Media lost during reinstall' }
 }
 Invoke-CheckedProcess (Join-Path $target 'unins000.exe') $flags

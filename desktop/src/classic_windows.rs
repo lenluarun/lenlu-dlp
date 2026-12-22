@@ -12,7 +12,7 @@ use std::{
     path::{Path, PathBuf},
     process::Command,
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
         Arc, Mutex,
     },
     thread,
@@ -172,6 +172,8 @@ struct Host {
     stop: Arc<AtomicBool>,
     progress: Arc<Mutex<String>>,
 
+    staged: Mutex<Option<crate::update::Update>>,
+    update_progress: AtomicU64,
     quit: AtomicBool,
 }
 fn text<'a>(v: &'a Value, k: &str) -> Result<&'a str> {
@@ -180,6 +182,23 @@ fn text<'a>(v: &'a Value, k: &str) -> Result<&'a str> {
 impl Host {
     fn active(&self) -> bool {
         self.gate.lock().unwrap().active()
+    }
+    fn install(&self, requested: &str) -> Result<Value> {
+        let staged = self
+            .staged
+            .try_lock()
+            .map_err(|_| "Checking for updates.")?;
+        let package = staged
+            .as_ref()
+            .filter(|p| p.version == requested)
+            .ok_or("Check for updates again before installing.")?;
+        if !self.active() || self.quit.load(Ordering::Relaxed) {
+            return Err("Session closed.".into());
+        }
+        package.install()?;
+        self.quit.store(true, Ordering::Release);
+        self.busy.store(false, Ordering::Release);
+        Ok(json!(true))
     }
     fn invoke(&self, input: Value) -> Result<Value> {
         let op = text(&input, "action")?;
@@ -207,16 +226,31 @@ impl Host {
                 self.stop.store(true, Ordering::Relaxed);
                 return Ok(json!(true));
             }
+            _ if self.quit.load(Ordering::Acquire) => return Err("Session closed.".into()),
             _ if !self.active() => return Err("Verify the license first.".into()),
-            // This edition can only open the reviewed distribution page. No unsigned execution.
-            "latest" => return Ok(json!(crate::update::classic_version()?)),
+            "updateProgress" => return Ok(json!(self.update_progress.load(Ordering::Relaxed))),
+            "latest" => {
+                let mut staged = self
+                    .staged
+                    .try_lock()
+                    .map_err(|_| "Checking for updates.")?;
+                self.update_progress.store(0, Ordering::Relaxed);
+                let version = crate::update::classic_update(&mut staged, |n, total| {
+                    self.update_progress
+                        .store(n * 100 / total, Ordering::Relaxed);
+                })?;
+                return Ok(json!({"version":version, "automatic":staged.is_some()}));
+            }
             "update" => {
-                let version =
-                    crate::update::classic_version()?.ok_or("No Classic update available.")?;
-                open(&format!(
-                    "https://github.com/lenluarun/lenlu-dlp/releases/tag/channels-{version}"
-                ))?;
-                return Ok(json!(true));
+                let requested = text(&input, "version")?;
+                if self.busy.swap(true, Ordering::AcqRel) {
+                    return Err("Finish the current job first.".into());
+                }
+                let result = self.install(requested);
+                if result.is_err() {
+                    self.busy.store(false, Ordering::Release);
+                }
+                return result;
             }
             "readUI" => {
                 let path = license::state_dir()?.join("ui.json");
@@ -526,6 +560,9 @@ mod tests {
                 "writeUI",
                 "readUI",
                 "progress",
+                "latest",
+                "updateProgress",
+                "update",
             ] {
                 let err = host
                     .invoke(json!({"action":action,"usable":true}))
@@ -538,6 +575,26 @@ mod tests {
                 json!({"action":"license","op":"activate","value":{"code":"123456","password":""}})
             )
             .is_err());
+    }
+    #[test]
+    fn updates_require_a_staged_package_and_an_idle_session() {
+        let host = Host::default();
+        host.gate.lock().unwrap().until = Some(Instant::now() + Duration::from_secs(20));
+        let request = json!({"action":"update","version":"999.0.0","path":"untrusted.exe"});
+        assert!(host
+            .invoke(request.clone())
+            .unwrap_err()
+            .to_string()
+            .contains("Check for updates"));
+        assert!(!host.busy.load(Ordering::Acquire));
+        host.busy.store(true, Ordering::Release);
+        assert!(host
+            .invoke(request)
+            .unwrap_err()
+            .to_string()
+            .contains("current job"));
+        assert!(host.busy.load(Ordering::Acquire));
+        assert!(!host.quit.load(Ordering::Acquire));
     }
     #[test]
     fn loopback_requires_origin_session_and_license() {

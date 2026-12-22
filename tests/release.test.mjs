@@ -175,3 +175,12 @@ test('preview chooses a supported architecture and rejects noncanonical envelope
   assert.throws(()=>verifiedUpdate({...next,signature:next.signature+'!'},'linux',key));
   assert.throws(()=>verifiedUpdate(next,'win',key));
 });
+
+import {predecessor} from '../scripts/release.mjs';
+test('only the pinned platform release can be the predecessor of the next stable version',()=>{
+  const latest=JSON.parse(readFileSync('scripts/previous-channel.json'));
+  assert.equal(predecessor(latest),'v4.6.2');
+  assert.equal(predecessor({tag_name:'v4.6.3'}),'v4.6.3');
+  latest.assets[0].id++;
+  assert.throws(()=>predecessor(latest));
+});

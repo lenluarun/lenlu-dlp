@@ -114,6 +114,24 @@ class ReleaseTests(unittest.TestCase):
                                prerelease=False, assets=[])
         self.hub.release.update(draft=True, target_commitish=SHA, published_at=None)
 
+    def test_only_exact_platform_release_can_precede_a_full_draft(self):
+        self.draft()
+        self.hub.latest = json.loads(Path("scripts/previous-channel.json").read_text())
+        self.hub.latest["assets"].reverse()
+        self.process(draft_id=12)
+        self.hub.latest["assets"][0]["digest"] = digest(b"changed")
+        with self.assertRaises(policy.Blocked):
+            self.process(draft_id=12)
+        self.assertEqual(self.hub.writes, [])
+
+    def test_signed_classic_step_is_mandatory(self):
+        step = next(step for job in self.hub.jobs for step in job["steps"]
+                    if step["name"] == "Sign Windows Classic application and setup")
+        step["conclusion"] = "skipped"
+        with self.assertRaises(policy.Blocked):
+            self.process()
+        self.assertEqual(self.hub.writes, [])
+
     def withhold(self, group):
         mobile = group == "Android"
         name = "Android / standalone" if mobile else "Rust / " + group

@@ -1,0 +1,66 @@
+{
+  "id": 492258998,
+  "tag_name": "channels-4.6.2-r1",
+  "name": "LENLU DLP 4.6.2 · Android, Linux and Windows Classic",
+  "target_commitish": "0484b5b8df229654c97cb48839e54d579a9f5790",
+  "draft": false,
+  "prerelease": false,
+  "assets": [
+    {
+      "id": 919563019,
+      "name": "Lenlu-DLP-4.6.2-Android.aab",
+      "size": 154985094,
+      "state": "uploaded",
+      "digest": "sha256:621bc98569699a3a0116f48df91c53dab8ff088d9a93d60f3cccd041625062bb"
+    },
+    {
+      "id": 919563016,
+      "name": "Lenlu-DLP-4.6.2-Android.apk",
+      "size": 153590978,
+      "state": "uploaded",
+      "digest": "sha256:a87b668342928d4cd33aa0ecc0864a6914db316de3042919175f9ab987b10cd3"
+    },
+    {
+      "id": 919563021,
+      "name": "Lenlu-DLP-4.6.2-Linux-x64.AppImage",
+      "size": 145209848,
+      "state": "uploaded",
+      "digest": "sha256:f7c805424fe2a84678c4e7355c11412d6e0c9b0a8bb3bd428f1b9b3d6708b876"
+    },
+    {
+      "id": 919563017,
+      "name": "Lenlu-DLP-4.6.2-Linux-x64.deb",
+      "size": 128320892,
+      "state": "uploaded",
+      "digest": "sha256:26d65772a0fad286bc560a6361a1f535a54d89f23e1ab00617d91fdc0d3aec18"
+    },
+    {
+      "id": 919563024,
+      "name": "Lenlu-DLP-4.6.2-Linux-x64.tar.gz",
+      "size": 153462529,
+      "state": "uploaded",
+      "digest": "sha256:54f217ca4501998f8d2041a43a4c75539d4c1ae7f3f47f41b2f8641eb28130d9"
+    },
+    {
+      "id": 919563525,
+      "name": "Lenlu-DLP-4.6.2-Windows-Classic-x64-portable.zip",
+      "size": 124351206,
+      "state": "uploaded",
+      "digest": "sha256:79cdfea3b90eac654f4ffdbb33443b19ab4e0efcaf3c2f0e7a0f56832cdcfc21"
+    },
+    {
+      "id": 919563545,
+      "name": "Lenlu-DLP-4.6.2-Windows-Classic-x64.exe",
+      "size": 97052692,
+      "state": "uploaded",
+      "digest": "sha256:3bfb337e150860191a15b6b5744e6bbf042f1cd77e3ca8e2da865c01581db2fa"
+    },
+    {
+      "id": 919563553,
+      "name": "SHA256SUMS.txt",
+      "size": 705,
+      "state": "uploaded",
+      "digest": "sha256:351963987bef25e19f3a8d470c20024716a53ea2a41ecfe7201804871a085322"
+    }
+  ]
+}

@@ -4,8 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-import {signApp,signDisk} from './sign-macos.mjs';
-import {createDiskImage} from './disk-image.mjs';
+import {packageMac} from './package-macos.mjs';
 import {includeNotices} from './notices.mjs';
 import { extractor } from './tools.mjs';
 
@@ -66,23 +65,10 @@ if (!win) {
 <key>CFBundleIconFile</key><string>Lenlu-DLP.icns</string>
 <key>CFBundleName</key><string>LENLU DLP</string>
 <key>CFBundleShortVersionString</key><string>${version}</string>
-<key>CFBundleVersion</key><string>462</string>
+<key>CFBundleVersion</key><string>463</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 </dict></plist>`);
-    const production=process.argv.includes('--production');
-    if(production){
-      signApp('dist/Lenlu-DLP.app',bin);
-      execFileSync(path.resolve(launch),['--check-tools'],{stdio:'inherit'});
-    } else execFileSync('codesign',['--force','--deep','--sign','-','dist/Lenlu-DLP.app']);
-    const dmgRoot=fs.mkdtempSync(path.resolve('dist','dmg-'));
-    const disk=`dist/Lenlu-DLP-${version}-macOS-${process.arch}.dmg`;
-    try {
-      execFileSync('ditto',['dist/Lenlu-DLP.app',path.join(dmgRoot,'Lenlu-DLP.app')]);
-      fs.symlinkSync('/Applications',path.join(dmgRoot,'Applications'));
-      await createDiskImage(dmgRoot,disk);
-    } finally {fs.rmSync(dmgRoot,{recursive:true,force:true})}
-    if(production)signDisk(disk);
-    execFileSync('ditto',['-c','-k','--keepParent','dist/Lenlu-DLP.app',`dist/Lenlu-DLP-${version}-macOS-${process.arch}.zip`]);
+    if(!process.argv.includes('--prepare-macos'))await packageMac(process.argv.includes('--production'));
   } else {
     execFileSync('tar',['-czf',`dist/Lenlu-DLP-${version}-Linux-x64.tar.gz`,'-C',root,'Lenlu-DLP','resources']);
   }
