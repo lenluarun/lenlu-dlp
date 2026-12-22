@@ -113,8 +113,8 @@ jobs:
             --title "LENLU DLP 4.6.2 · Android, Linux and Windows Classic" \
             --notes-file ../docs/RELEASE-4.6.2.md
           gh release upload "$GITHUB_REF_NAME" "${expected[@]}" SHA256SUMS.txt
-          id=$(gh release view "$GITHUB_REF_NAME" --json databaseId --jq .databaseId)
-          gh api "repos/$GITHUB_REPOSITORY/releases/$id" > "$RUNNER_TEMP/record.json"
+          api=$(gh release view "$GITHUB_REF_NAME" --json apiUrl --jq .apiUrl)
+          gh api "$api" > "$RUNNER_TEMP/record.json"
           python3 - <<'PY'
           import hashlib, json, os, pathlib
           record = json.loads((pathlib.Path(os.environ["RUNNER_TEMP"]) / "record.json").read_text())

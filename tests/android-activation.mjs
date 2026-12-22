@@ -1,6 +1,6 @@
 // Run after npm run mobile. The fixture key only replaces the in-memory response.
 import {chromium} from 'playwright-core';
-import {readFileSync} from 'node:fs';
+import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
 import {createHash,generateKeyPairSync,sign} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {publicKey} from '../mobile/src/license.js';
@@ -9,6 +9,34 @@ const pair=generateKeyPairSync('ed25519');
 const fixture=pair.publicKey.export({format:'der',type:'spki'}).toString('base64');
 const app=readFileSync('mobile/web/app.js','utf8').replace(publicKey,fixture);
 assert(app.includes(fixture));
+// The test APK has a separate assets directory. No fixture is put in the app.
+if(process.argv.includes('--instrumentation')){
+  const folder='android/app/src/androidTest/assets';
+  mkdirSync(folder,{recursive:true});
+  const fixed='1'.repeat(64), token='c'.repeat(64), checkedAt=Date.now(), expiresAt=checkedAt+864000000;
+  const payload=Buffer.from(JSON.stringify({v:1,app:'dlp',platform:'android',nonce:fixed,installation:fixed,
+    credential:createHash('sha256').update(token).digest('hex'),checkedAt,expiresAt,graceUntil:expiresAt+108000000,
+    status:'active'})).toString('base64url');
+  const signature=sign(null,Buffer.from(payload),pair.privateKey).toString('base64url');
+  const stub='('+function mockBridge(receipt){
+    let vault='{}';
+    window.fixtureSend=message=>{
+      const {id,action,state,route}=JSON.parse(message);
+      let value;
+      if(action==='read')value=vault;
+      else if(action==='store'){vault=state;value=true}
+      else if(action==='latest')value='{}';
+      else if(action==='post')value=route==='license'?receipt:'c'.repeat(64);
+      else if(action==='init')throw Error('Premature media initialization');
+      else return window.Lenlu.send(message);
+      setTimeout(()=>window.receive(id,null,value),10);
+    };
+  }.toString()+')('+JSON.stringify(JSON.stringify({payload,signature}))+');\n';
+  const bundle=app.replace('random: () => bytesToHex(randomBytes(32))','random: () => '+JSON.stringify(fixed))
+    .replace('window.Lenlu.send(','window.fixtureSend(');
+  assert(bundle.includes(fixed)&&bundle.includes('window.fixtureSend('));
+  writeFileSync(folder+'/activation.js',stub+bundle);
+}
 const browser=await chromium.launch({executablePath:process.env.TEST_CHROME||chromium.executablePath(),args:['--no-sandbox']});
 try {
   const page=await browser.newPage({viewport:{width:390,height:844}});
