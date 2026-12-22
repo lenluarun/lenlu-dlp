@@ -1,0 +1,80 @@
+name: Refresh approved DLP release assets
+on:
+  push:
+    branches: [publish-dlp-463]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: dlp-existing-release-assets
+  cancel-in-progress: false
+jobs:
+  append:
+    if: github.repository == 'lenluarun/lenlu-dlp' && github.ref == 'refs/heads/publish-dlp-463'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SOURCE_SHA: a8a833987a023b7d9cbfa8e2de2005acce9ad52c
+      BUILD_RUN: '51063572771'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: a8a833987a023b7d9cbfa8e2de2005acce9ad52c
+          persist-credentials: false
+      - name: Require the approved build and original release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/channels-4.6.3" --jq .object.sha)" = "$SOURCE_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN" | jq -e '
+            .repository.full_name == "lenluarun/lenlu-dlp" and .event == "push" and
+            .path == ".github/workflows/channel-packages.yml" and .head_branch == "channels-4.6.3" and
+            .head_sha == env.SOURCE_SHA and .conclusion == "success" and .run_attempt == 1'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN/jobs" | jq -e '
+            ([.jobs[].name]|sort) == ["android","inventory","linux","windows / windows"] and
+            all(.jobs[]; .conclusion == "success" and .run_attempt == 1 and .head_sha == env.SOURCE_SHA)'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN/artifacts" | jq -e '
+            ([.artifacts[].name]|sort) == ["DLP-4.6.3-checksums","LENLU-Android","LENLU-Linux","LENLU-Windows-Classic"] and
+            all(.artifacts[]; .expired == false and .workflow_run.head_sha == env.SOURCE_SHA and (.digest | startswith("sha256:")))'
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: '51063572771'
+          path: incoming
+      - name: Compare the approved checksums and append only missing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I - <<'PY'
+          from pathlib import Path
+          import json, hashlib, subprocess
+          pin=json.loads(Path("scripts/previous-channel.json").read_text())
+          names=["Lenlu-DLP-4.6.3-"+s for s in ("Android.aab","Android.apk","Linux-x64.AppImage","Linux-x64.deb","Linux-x64.tar.gz","Windows-Classic-x64-portable.zip","Windows-Classic-x64.exe")]
+          checksum="SHA256SUMS-4.6.3.txt"
+          files=list(Path("incoming").glob("*/*"))
+          assert sorted(f.name for f in files)==names+[checksum]
+          def digest(f):
+              assert f.is_file() and not f.is_symlink() and 0 < f.stat().st_size < 2147483648
+              with f.open("rb") as data:
+                  return hashlib.file_digest(data,"sha256").hexdigest()
+          paths={f.name:f for f in files}
+          manifest={n:dict(name=n,size=f.stat().st_size,digest="sha256:"+digest(f),state="uploaded") for n,f in paths.items()}
+          assert paths[checksum].read_bytes()==''.join(manifest[n]["digest"][7:]+"  "+n+"\n" for n in names).encode()
+          assert pin['id']==492258998 and pin['tag_name']=='channels-4.6.2-r1'
+          previous={a['name']:a for a in pin['assets']}
+          def check():
+              r=json.loads(subprocess.check_output(['gh','api','repos/lenluarun/lenlu-dlp/releases/latest']))
+              assert all(r[k]==v for k,v in pin.items() if k!='assets')
+              have={a['name']:a for a in r['assets']}
+              assert len(have)==len(r['assets']) and set(previous)<=set(have)<=set(previous)|set(manifest)
+              for name,a in have.items():
+                  want=previous[name] if name in previous else manifest[name]
+                  assert all(a[k]==v for k,v in want.items()), name
+              return have
+          for name in names+[checksum]:
+              if name not in check():
+                  subprocess.run(['gh','release','upload',pin['tag_name'],str(paths[name])],check=True)
+              print(name,manifest[name]['size'],manifest[name]['digest'],flush=True)
+          assert len(check())==16
+          PY
