@@ -1,6 +1,6 @@
 <img src="mobile/web/logo.png" width="80" alt="LENLU DLP">
 
-# LENLU DLP 4.6.1
+# LENLU DLP 4.6.2
 
 This is a development candidate. Version 4.6.0 has no installers. Wait for a verified release before installing or upgrading.
 

@@ -38,6 +38,17 @@ pub fn check(progress: impl FnMut(u64, u64)) -> Result<Option<Update>> {
         return Err("Updates are unavailable for this architecture.".into());
     }
     let endpoint = format!("{ENDPOINT}/{}", platform());
+    let Some(manifest) = available(platform())? else {
+        return Ok(None);
+    };
+    let v = manifest["version"].as_str().ok_or("Missing version.")?;
+    let size = manifest["size"].as_u64().ok_or("Missing size.")?;
+    let hash = manifest["sha256"].as_str().ok_or("Missing hash.")?;
+    download(endpoint, v, size, hash, progress)
+}
+
+fn available(channel: &str) -> Result<Option<serde_json::Value>> {
+    let endpoint = format!("{ENDPOINT}/{channel}");
     let client = ureq::AgentBuilder::new()
         .redirects(0)
         .timeout(Duration::from_secs(15))
@@ -49,7 +60,7 @@ pub fn check(progress: impl FnMut(u64, u64)) -> Result<Option<Update>> {
     let manifest = signed(&serde_json::from_str(&response.into_string()?)?)?;
     let v = manifest["version"].as_str().ok_or("Missing version.")?;
     if manifest["kind"] != "lenlu-dlp-update-v1"
-        || manifest["platform"] != platform()
+        || manifest["platform"] != channel
         || !v.chars().all(|c| c.is_ascii_digit() || c == '.')
     {
         return Err("Unexpected update.".into());
@@ -57,14 +68,29 @@ pub fn check(progress: impl FnMut(u64, u64)) -> Result<Option<Update>> {
     if version(v)? <= version(VERSION)? {
         return Ok(None);
     }
-    let size = manifest["size"]
+    manifest["size"]
         .as_u64()
         .filter(|n| *n > 0 && *n <= 1 << 31)
         .ok_or("Invalid update size.")?;
-    let hash = manifest["sha256"]
+    manifest["sha256"]
         .as_str()
         .filter(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
         .ok_or("Missing digest.")?;
+    Ok(Some(manifest))
+}
+
+#[cfg(feature = "classic-windows")]
+pub fn classic_version() -> Result<Option<String>> {
+    Ok(available("winclassic")?.and_then(|m| m["version"].as_str().map(str::to_owned)))
+}
+
+fn download(
+    endpoint: String,
+    v: &str,
+    size: u64,
+    hash: &str,
+    progress: impl FnMut(u64, u64),
+) -> Result<Option<Update>> {
     let file = tempfile::Builder::new()
         .prefix("lenlu-update-")
         .suffix(if cfg!(windows) { ".exe" } else { ".archive" })

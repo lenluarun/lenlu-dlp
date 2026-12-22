@@ -18,6 +18,14 @@ function focusLicense(){
   document.body.classList.remove('running');
   if(state)render(state);
 }
+let classicVersion;
+async function checkClassic(){
+  if(!state?.usable)return;
+  classicVersion=await call('latest');
+  if(classicVersion && state?.usable)send({kind:'update',version:classicVersion});
+  return classicVersion;
+}
+setInterval(()=>checkClassic().catch(()=>{}),6*3600000);
 function continueApp(){
   if(!state?.usable)return;
   if(!terminal){
@@ -25,6 +33,7 @@ function continueApp(){
     terminal.id='terminal';
     terminal.title='LENLU DLP';
     terminal.src='/'+key+'/terminal.html#desktop';
+    terminal.onload=()=>checkClassic().catch(()=>{});
     document.body.append(terminal);
   }
   terminal.hidden=false;
@@ -81,8 +90,8 @@ window.addEventListener('message',async event=>{
   try{
     let value;
     if(action==='account'){focusLicense();value=true}
-    else if(action==='ready')value={base:'/'+key,version:null,license:state.status};
-    else if(action==='latest')value=await call("latest");
+    else if(action==='ready')value={base:'/'+key,version:classicVersion,license:state.status,classic:true};
+    else if(action==='latest')value=await checkClassic();
     else if(action==='permission')value='Notification' in window && (await Notification.requestPermission())==='granted';
     else if(action==='notify'){
       if('Notification' in window && Notification.permission==='granted')new Notification('LENLU DLP',{body:data.message,icon:'logo.png'});

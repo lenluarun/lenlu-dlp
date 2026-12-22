@@ -203,18 +203,21 @@ impl Host {
                 })?;
                 return Ok(json!(true));
             }
-            // The stable feed contains a different Windows UI. Classic updates are manual.
-            "latest" | "update" => {
-                return Err(
-                    "Classic uses manual updates. Contact Lenlu Groups for the latest build."
-                        .into(),
-                )
-            }
             "cancel" => {
                 self.stop.store(true, Ordering::Relaxed);
                 return Ok(json!(true));
             }
             _ if !self.active() => return Err("Verify the license first.".into()),
+            // This edition can only open the reviewed distribution page. No unsigned execution.
+            "latest" => return Ok(json!(crate::update::classic_version()?)),
+            "update" => {
+                let version =
+                    crate::update::classic_version()?.ok_or("No Classic update available.")?;
+                open(&format!(
+                    "https://github.com/lenluarun/lenlu-dlp/releases/tag/channels-{version}"
+                ))?;
+                return Ok(json!(true));
+            }
             "readUI" => {
                 let path = license::state_dir()?.join("ui.json");
                 return Ok(if path.exists() {

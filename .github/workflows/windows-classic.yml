@@ -1,6 +1,7 @@
 name: LENLU DLP Classic Windows
 on:
   workflow_dispatch:
+  workflow_call:
   pull_request:
     branches: [main]
     paths:
@@ -49,7 +50,7 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          if ($version -ne '4.6.1') { throw 'The unsigned preview is restricted to 4.6.1' }
+          if ($version -notin @('4.6.1','4.6.2')) { throw 'Unapproved manual installer version' }
           $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path $compiler)) { choco install innosetup -y }
           & $compiler /Qp /DClassic "/DAppVersion=$version" installer\setup.iss
@@ -76,13 +77,14 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: LENLU-Windows-Classic
+          overwrite: true
           path: classic/
           if-no-files-found: error
           compression-level: 0
 
   preview:
     needs: windows
-    if: github.repository == 'lenluarun/lenlu-dlp' && (github.event_name == 'push' || github.event_name == 'pull_request')
+    if: github.repository == 'lenluarun/lenlu-dlp' && github.ref == 'refs/tags/classic-4.6.1-preview.1'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

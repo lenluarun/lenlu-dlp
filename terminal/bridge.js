@@ -4,7 +4,7 @@ const device = (() => {
   const el = id => document.getElementById(id);
   const mobile=location.hash!=='#desktop', ios=location.hash==='#ios';
   const pending=new Map(), alerts={complete:true,error:true,license:true,update:true,system:false};
-  let serial=0, options={}, task={running:false,status:'idle'}, saved={}, update, boot;
+  let serial=0, options={}, task={running:false,status:'idle'}, saved={}, update, boot, classic=false;
   const call=(action,data={})=>new Promise((resolve,reject)=>{
     const id=++serial;
     pending.set(id,{resolve,reject});
@@ -37,7 +37,7 @@ const device = (() => {
     el('update-latest-version').textContent=v;
     el('btn-download-update').disabled=false;
     el('update-status-title').textContent='Verified update available · '+v;
-    el('update-status-notes').textContent=ios?'Open the Apple distribution page.':mobile?'Confirm installation in Android.':'Save your work before restarting.';
+    el('update-status-notes').textContent=classic?'Manual Windows Classic update. The installer is unsigned. Verify its SHA-256 before opening.':ios?'Open the Apple distribution page.':mobile?'Confirm installation in Android.':'Save your work before restarting.';
     notify('update','Update '+v+' available in Settings.');
   }
   async function checkUpdate(){
@@ -51,7 +51,7 @@ const device = (() => {
   async function install(){
     if(task.running)return showToast('Finish the current job before updating.','warn');
     if(!update)return checkUpdate();
-    if(!await showConfirmModal('UPDATE','Install LENLU DLP '+update+'?','info','Continue'))return;
+    if(!await showConfirmModal('UPDATE',classic?'Open the release page for the unsigned Windows Classic installer?':'Install LENLU DLP '+update+'?','info','Continue'))return;
     call('update').catch(e=>showToast(e.message,'error'));
   }
   function showAlerts(){
@@ -179,7 +179,7 @@ const device = (() => {
     settingsDeployedUrl.closest('.form-group').hidden=true;
     el('settings-open-browser').parentNode.lastChild.textContent=mobile?'SHARE AFTER DOWNLOAD':'OPEN AFTER DOWNLOAD';
     el('btn-download-update').disabled=!update;
-    el('btn-download-update').textContent=ios?'OPEN APP UPDATE':mobile?'INSTALL UPDATE':'INSTALL & RESTART';
+    el('btn-download-update').textContent=classic?'VIEW MANUAL UPDATE':ios?'OPEN APP UPDATE':mobile?'INSTALL UPDATE':'INSTALL & RESTART';
     el('update-status-notes').textContent='Automatic checks run on launch and every six hours.';
     el('btn-open-release-page').textContent='OGD installer';
     el('btn-download-browser').textContent=mobile?'Download & share':'Download & export';
@@ -200,14 +200,15 @@ const device = (() => {
   }
   async function startApp(){
     const start=await call('ready');
+    classic=!!start.classic;
     localServerUrlInput.value=start.base;
     activeMode='local';
     setAppMode('local');
     apiBaseUrl=start.base;
     await configureUI();
     options=await call('settings');
-    currentSettings={default_options:options,installed_version:'4.6.1'};
-    syncInstalledVersionUI('4.6.1');
+    currentSettings={default_options:options,installed_version:'4.6.2'};
+    syncInstalledVersionUI('4.6.2');
     populateSettingsTab();
     el('settings-open-browser').checked=!!options.open_browser;
     if(options.format && [...defaultPresetFormat.options].some(o=>o.value===options.format))defaultPresetFormat.value=options.format;

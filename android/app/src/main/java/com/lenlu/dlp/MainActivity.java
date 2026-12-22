@@ -29,6 +29,28 @@ public final class MainActivity extends Activity {
     private final ExecutorService auth = Executors.newSingleThreadExecutor();
     private MediaEngine engine;
     private WebView web;
+    private AlertDialog leaveDialog;
+    private boolean handlingBack;
+
+    @Override public void onBackPressed() {
+        if (handlingBack || isFinishing() || isDestroyed()) return;
+        if (web == null) { confirmMinimize(); return; }
+        handlingBack = true;
+        web.evaluateJavascript("typeof window.handleBack === 'function' && window.handleBack()", result -> {
+            handlingBack = false;
+            if ("false".equals(result) && web != null && !isFinishing() && !isDestroyed())
+                confirmMinimize();
+        });
+    }
+
+    private void confirmMinimize() {
+        if (leaveDialog != null && leaveDialog.isShowing()) return;
+        leaveDialog = new AlertDialog.Builder(this)
+            .setMessage("Move LENLU DLP to the background?")
+            .setNegativeButton("Stay", null)
+            .setPositiveButton("Minimize", (dialog, which) -> moveTaskToBack(true))
+            .show();
+    }
     private ValueCallback<Uri[]> chooser;
     private int permissionId;
     private int folderId;
@@ -89,6 +111,10 @@ public final class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::onBackPressed);
+        }
         engine = new MediaEngine(this);
         androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         var safe = new android.widget.FrameLayout(this);
@@ -121,6 +147,24 @@ public final class MainActivity extends Activity {
         web.getSettings().setAllowContentAccess(false);
         web.addJavascriptInterface(new Bridge(), "Lenlu");
         web.setWebViewClient(new WebViewClient() {
+            @Override public boolean onRenderProcessGone(WebView dead, RenderProcessGoneDetail detail) {
+                // A renderer killed under memory pressure cannot be reused. Wait for
+                // a tap before recreating the activity to avoid a crash/reload loop.
+                if (dead != web) return true;
+                web = null;
+                chooser = null;
+                handlingBack = false;
+                safe.removeView(dead);
+                dead.destroy();
+                if (!isFinishing() && !isDestroyed()) {
+                    var retry = new android.widget.Button(MainActivity.this);
+                    retry.setText("Display interrupted. Reopen LENLU DLP");
+                    retry.setOnClickListener(v -> { v.setEnabled(false); recreate(); });
+                    safe.addView(retry, new android.widget.FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER));
+                }
+                return true;
+            }
+
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if (!request.isForMainFrame() && uri.buildUpon().fragment(null).build().toString().equals(HOME+"terminal.html")) return false;
@@ -152,7 +196,7 @@ public final class MainActivity extends Activity {
     }
 
     private void send(String expression) {
-        runOnUiThread(() -> { if (!isDestroyed()) web.evaluateJavascript(expression, null); });
+        runOnUiThread(() -> { if (web != null && !isDestroyed() && !isFinishing()) web.evaluateJavascript(expression, null); });
     }
 
     private String post(JSONObject data) throws Exception {
@@ -206,6 +250,8 @@ public final class MainActivity extends Activity {
                     try {
                         Object value = run(action, data);
                         MainActivity.this.send("receive(" + id + ",null," + new JSONArray().put(value).toString() + "[0]" + ")");
+                    } catch (LinkageError unavailable) {
+                        MainActivity.this.send("receive(" + id + ",'A required Android component is unavailable. Check for an app update.')");
                     } catch (Exception e) {
                         String reason = e.getMessage() == null ? "Operation cancelled." : e.getMessage();
                         MainActivity.this.send("receive(" + id + "," + JSONObject.quote(reason.substring(0, Math.min(350, reason.length()))) + ")");
@@ -311,8 +357,13 @@ public final class MainActivity extends Activity {
         auth.shutdownNow();
         updates.shutdownNow();
         new Thread(engine::cancel).start();
-        web.removeJavascriptInterface("Lenlu");
-        web.destroy();
+        if (leaveDialog != null) leaveDialog.dismiss();
+        if (web != null) {
+            web.removeJavascriptInterface("Lenlu");
+            if (web.getParent() instanceof android.view.ViewGroup parent) parent.removeView(web);
+            web.destroy();
+            web = null;
+        }
         super.onDestroy();
     }
 }
