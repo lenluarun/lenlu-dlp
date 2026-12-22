@@ -9,7 +9,8 @@ try {
   const page=await browser.newPage({viewport:{width:1366,height:812}});
   page.setDefaultTimeout(10000);
   const root=path.resolve('dist/resources/app/web'), errors=[], requests=[];
-  let accepted=false, active=false;
+  let accepted=false, active=false, latest={version:null,automatic:false};
+  const actions=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/*',async route=>{
     const req=route.request();
@@ -33,7 +34,8 @@ try {
         usable:active,message:'',status:active?'active':'missing',awaitingCode:data.op==='request'};
     }else{
       assert(active);
-      value=({settings:{outtmpl:'Downloads/%(title)s.%(ext)s',format:'best'},readUI:{},library:[]})[data.action]??true;
+      actions.push(data);
+      value=({latest,updateProgress:0,settings:{outtmpl:'Downloads/%(title)s.%(ext)s',format:'best'},readUI:{},library:[]})[data.action]??true;
     }
     return route.fulfill({json:{value}});
   });
@@ -81,6 +83,25 @@ try {
   });
   assert(bounds[0]>=bounds[1]&&bounds[2]===46&&bounds[3]===683&&bounds[4]>0,JSON.stringify(bounds));
   if(process.env.CLASSIC_SCREENSHOT)await page.screenshot({path:process.env.CLASSIC_SCREENSHOT});
+  const button=frame.locator('#btn-download-update');
+  const check=async()=>frame.evaluate(()=>device.checkUpdate());
+  await check();
+  assert(await button.isDisabled());
+  latest={version:'9.1.0',automatic:false};
+  await check();
+  assert.equal(await button.textContent(),'OPEN OGD INSTALLER');
+  await frame.evaluate(()=>{window.showConfirmModal=async()=>true;return device.install()});
+  assert.equal(actions.at(-1).action,'reinstall');
+  latest={version:'9.1.0',automatic:true};
+  await check();
+  assert.equal(await button.textContent(),'INSTALL & RESTART');
+  await frame.evaluate(()=>{window.showConfirmModal=async()=>false;return device.install()});
+  assert(!actions.some(a=>a.action==='update'));
+  await Promise.all([
+    page.waitForResponse(r=>r.url().endsWith('/invoke') && r.request().postDataJSON().action==='update'),
+    frame.evaluate(()=>{window.showConfirmModal=async()=>true;return device.install()})
+  ]);
+  assert.deepEqual(actions.filter(a=>a.action==='update'),[{action:'update',version:latest.version}]);
   await page.keyboard.press('Control+Shift+L');
   await page.click('#logout');
   await page.waitForSelector('#username');

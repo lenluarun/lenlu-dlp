@@ -37,10 +37,13 @@ pub fn check(progress: impl FnMut(u64, u64)) -> Result<Option<Update>> {
     )) {
         return Err("Updates are unavailable for this architecture.".into());
     }
-    let endpoint = format!("{ENDPOINT}/{}", platform());
     let Some(manifest) = available(platform())? else {
         return Ok(None);
     };
+    package(&manifest, progress)
+}
+fn package(manifest: &serde_json::Value, progress: impl FnMut(u64, u64)) -> Result<Option<Update>> {
+    let endpoint = format!("{ENDPOINT}/{}", platform());
     let v = manifest["version"].as_str().ok_or("Missing version.")?;
     let size = manifest["size"].as_u64().ok_or("Missing size.")?;
     let hash = manifest["sha256"].as_str().ok_or("Missing hash.")?;
@@ -80,8 +83,43 @@ fn available(channel: &str) -> Result<Option<serde_json::Value>> {
 }
 
 #[cfg(feature = "classic-windows")]
-pub fn classic_version() -> Result<Option<String>> {
-    Ok(available("winclassic")?.and_then(|m| m["version"].as_str().map(str::to_owned)))
+pub fn classic_update(
+    staged: &mut Option<Update>,
+    progress: impl FnMut(u64, u64),
+) -> Result<Option<String>> {
+    // The manual-only channel has no executable endpoint. Use only the stable
+    // signed Windows feed, and never stage a package for an unsigned host.
+    if !cfg!(all(windows, target_arch = "x86_64")) {
+        return Err("Unsupported Windows architecture.".into());
+    }
+    let Some(manifest) = available("win")? else {
+        *staged = None;
+        return Ok(None);
+    };
+    let version = manifest["version"]
+        .as_str()
+        .ok_or("Missing version.")?
+        .to_owned();
+    #[cfg(windows)]
+    {
+        if verify_windows(None).is_err() {
+            *staged = None;
+            return Ok(Some(version));
+        }
+        if staged
+            .as_ref()
+            .is_some_and(|u| u.version == version && manifest["sha256"] == u.hash)
+        {
+            return Ok(Some(version));
+        }
+        *staged = None;
+        let candidate = package(&manifest, progress)?.ok_or("Missing installer.")?;
+        verify_windows(Some((&candidate.file, &version)))?;
+        *staged = Some(candidate);
+    }
+    #[cfg(not(windows))]
+    let _ = progress;
+    Ok(Some(version))
 }
 
 fn download(
@@ -150,20 +188,37 @@ fn receive(
 // Require a trusted OS signature and continuity with the running publisher
 // in addition to the signed manifest. Paths never enter shell source text.
 #[cfg(windows)]
-fn verify_windows(file: &Path) -> Result<()> {
+fn verify_windows(candidate: Option<(&Path, &str)>) -> Result<()> {
     let shell = PathBuf::from(std::env::var_os("SystemRoot").ok_or("Missing system directory.")?)
         .join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
-    let status=crate::media::command(&shell)
-        .env("LENLU_CURRENT_EXE",std::env::current_exe()?)
-        .env("LENLU_NEXT_EXE",file)
-        .args(["-NoLogo","-NoProfile","-NonInteractive","-Command",r#"
-            $ErrorActionPreference = 'Stop'
-            $current = Get-AuthenticodeSignature -LiteralPath $env:LENLU_CURRENT_EXE
-            $next = Get-AuthenticodeSignature -LiteralPath $env:LENLU_NEXT_EXE
-            if ($current.Status -ne 'Valid' -or $next.Status -ne 'Valid' -or
-                -not $current.TimeStamperCertificate -or -not $next.TimeStamperCertificate -or
-                $current.SignerCertificate.Thumbprint -ne $next.SignerCertificate.Thumbprint) { exit 1 }
-        "#]).status()?;
+    let mut command = crate::media::command(&shell);
+    command
+        .env("LENLU_CURRENT_EXE", std::env::current_exe()?)
+        .env(
+            "LENLU_EDITION",
+            if cfg!(feature = "classic-windows") {
+                "LENLU DLP Classic"
+            } else {
+                "LENLU DLP"
+            },
+        );
+    if let Some((path, version)) = candidate {
+        command
+            .env("LENLU_VERIFY_MODE", "upgrade")
+            .env("LENLU_NEXT_EXE", path)
+            .env("LENLU_NEXT_VERSION", version);
+    } else {
+        command.env("LENLU_VERIFY_MODE", "installed");
+    }
+    let status = command
+        .args([
+            "-NoLogo",
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            include_str!("verify-update.ps1"),
+        ])
+        .status()?;
     if !status.success() {
         return Err("Could not verify the publisher of this update.".into());
     }
@@ -220,13 +275,22 @@ impl Update {
     pub fn install(&self) -> Result<()> {
         let file: &Path = self.file.as_ref();
         let mut digest = Sha256::new();
-        std::io::copy(&mut fs::File::open(file)?, &mut digest)?;
+        // Hold the Windows file against writes and replacement through CreateProcess.
+        let mut options = fs::OpenOptions::new();
+        options.read(true);
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            options.share_mode(1); // FILE_SHARE_READ
+        }
+        let mut handle = options.open(file)?;
+        std::io::copy(&mut handle, &mut digest)?;
         if format!("{:x}", digest.finalize()) != self.hash {
             return Err("Update changed.".into());
         }
         if cfg!(windows) {
             #[cfg(windows)]
-            verify_windows(file)?;
+            verify_windows(Some((file, &self.version)))?;
             Command::new(file)
                 .args(["/VERYSILENT", "/NORESTART", "/SP-", "/LENLURESTART=1"])
                 .spawn()?;

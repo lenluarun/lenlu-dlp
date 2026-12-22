@@ -1,6 +1,6 @@
 {
   "name": "lenlu-dlp",
-  "version": "4.6.2",
+  "version": "4.6.3",
   "description": "LENLU DLP - Terminal GUI Media Downloader",
   "type": "module",
   "scripts": {

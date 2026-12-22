@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "4.6.2"
+  #define AppVersion "4.6.3"
 #endif
 
 #ifdef Classic
@@ -18,6 +18,9 @@ AppId={{8F4C2A1E-7B9D-4E3A-9C1F-5D2B8E4A6C01}
 AppName={#ProductTitle}
 AppVersion={#AppVersion}
 AppVerName={#ProductTitle} {#AppVersion}
+VersionInfoProductName={#ProductTitle}
+VersionInfoProductVersion={#AppVersion}.0
+VersionInfoProductTextVersion={#AppVersion}
 AppPublisher=Lenlu Groups
 AppPublisherURL=https://lenlu.me
 AppSupportURL=https://ogd.lenlu.me/dlp

@@ -91,16 +91,22 @@ jobs:
       - name: Build Windows installer
         if: runner.os == 'Windows'
         shell: pwsh
-        env:
-          LENLU_SIGNING_THUMBPRINT: ${{ vars.LENLU_SIGNING_THUMBPRINT }}
         run: |
           if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y }
-          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_NAME -cne 'v4.6.1') {
-            if (!$env:LENLU_SIGNING_THUMBPRINT) { throw 'Missing LENLU_SIGNING_THUMBPRINT for the publisher certificate' }
-            ./rebuild.ps1 -Platform Windows -Production
-          } else {
-            ./rebuild.ps1 -Platform Windows
+          ./rebuild.ps1 -Platform Windows -BuildOnly
+          node tests/windows-classic.mjs
+          if ($LASTEXITCODE) { throw 'Classic interface verification failed.' }
+          if ($env:GITHUB_REF_TYPE -ne 'tag' -or $env:GITHUB_EVENT_NAME -ne 'push' -or $env:GITHUB_REF_NAME -ceq 'v4.6.1') {
+            ./scripts/package-windows.ps1
           }
+      - name: Sign Windows Classic application and setup
+        if: runner.os == 'Windows' && github.event_name == 'push' && github.ref_type == 'tag' && github.ref_name != 'v4.6.1' && github.repository == 'lenluarun/lenlu-dlp'
+        shell: pwsh
+        env:
+          LENLU_SIGNING_THUMBPRINT: ${{ vars.LENLU_SIGNING_THUMBPRINT }}
+          LENLU_WINDOWS_PFX_BASE64: ${{ secrets.LENLU_WINDOWS_PFX_BASE64 }}
+          LENLU_WINDOWS_PFX_PASSWORD: ${{ secrets.LENLU_WINDOWS_PFX_PASSWORD }}
+        run: ./scripts/package-windows.ps1 -Production
       - name: Check mobile and tablet layouts, navigation, queue, batch and alerts
         if: runner.os == 'Linux'
         run: TEST_CHROME="$(command -v google-chrome)" node tests/interface.mjs

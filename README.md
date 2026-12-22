@@ -1,6 +1,8 @@
 <img src="mobile/web/logo.png" width="80" alt="LENLU DLP">
 
-# LENLU DLP 4.6.2
+# LENLU DLP 4.6.3 (release candidate)
+
+[Release notes](docs/RELEASE-4.6.3.md) · Current public version **4.6.2**
 
 [Download the signed Android APK](https://github.com/lenluarun/lenlu-dlp/releases/download/channels-4.6.2-r1/Lenlu-DLP-4.6.2-Android.apk) or [view all seven packages and checksums](https://github.com/lenluarun/lenlu-dlp/releases/tag/channels-4.6.2-r1). Install the APK over 4.6.1 without uninstalling. Apple distribution is pending signing and provisioning.
 
