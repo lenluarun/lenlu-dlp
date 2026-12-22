@@ -3617,10 +3617,9 @@
           <div>
             <p class="section-label reveal">Quick Start</p>
             <h2 class="section-title reveal">Install with <span class="green-text">OGD</span></h2>
-            <p class="section-body reveal">Choose your system and run the command in a terminal. Sign in with your email code, select LENLU DLP and choose Install + activate.</p>
+            <p class="section-body reveal">Run the command in a terminal. Sign in or create an OGD account, then choose Install + activate.</p>
             <div class="install-tabs reveal">
               <button class="install-tab active" onclick="switchInstall('win',this)">Windows</button>
-              <button class="install-tab" onclick="switchInstall('mac',this)">macOS</button>
               <button class="install-tab" onclick="switchInstall('lin',this)">Linux</button>
             </div>
             <div id="pane-win" class="install-pane active reveal">
@@ -3630,14 +3629,6 @@
                   Copy</button>
               </div>
               <pre id="code-win"><span class="cmd-t">irm https://ogd.lenlu.me/dlp | iex</span></pre>
-            </div>
-            <div id="pane-mac" class="install-pane">
-              <div class="install-pane-head">
-                <span>Terminal (zsh)</span>
-                <button class="copy-code-btn" onclick="copyInstall('code-mac',this)"><i class="fa-regular fa-copy"></i>
-                  Copy</button>
-              </div>
-              <pre id="code-mac"><span class="cmd-t">curl -fsSL https://ogd.lenlu.me/dlp.sh | bash</span></pre>
             </div>
             <div id="pane-lin" class="install-pane">
               <div class="install-pane-head">
@@ -3671,7 +3662,7 @@
               <div class="side-card-icon"><i class="fa-solid fa-globe"></i></div>
               <div>
                 <h4>Automatic update checks</h4>
-                <p>Desktop apps verify packages before offering a restart. Android asks you to confirm installation. On iOS, Apple manages updates.</p>
+                <p>Android and Linux verify update packages before installation. Windows Classic checks automatically and opens the release page for manual updates.</p>
               </div>
             </div>
           </div>
@@ -3685,16 +3676,16 @@
         <div class="section-header-centered">
           <p class="section-label reveal">LENLU DLP</p>
           <h2 class="section-title reveal">Choose your device</h2>
-          <p class="section-body reveal">Installers are pending verification. A standalone OGD license covers LENLU DLP. The account expiry stays the same when you reinstall.</p>
+          <p class="section-body reveal">Get LENLU DLP 4.6.2 for Android, Windows Classic or Linux. Reinstalling keeps your OGD license expiry. <a href="https://github.com/lenluarun/lenlu-dlp/releases/tag/channels-4.6.2-r1">All packages and SHA-256 checksums</a></p>
         </div>
        <div class="release-rail reveal">
           <article class="release-card">
-            <h3>Windows</h3><div class="release-meta">Windows 10 or 11 · x64</div><p>Run the PowerShell command and launch LENLU DLP from Start.</p>
+            <h3>Windows</h3><div class="release-meta">Windows 10 or 11 · x64</div><p>Classic requires Edge. OGD checks the unsigned installer before you open the setup wizard.</p>
             <a class="btn btn-primary" href="#installation" data-tab="win">Show command</a>
           </article>
           <article class="release-card">
-            <h3>macOS</h3><div class="release-meta">Apple silicon or Intel</div><p>OGD selects your processor type and installs the app in your Applications folder.</p>
-            <a class="btn btn-primary" href="#installation" data-tab="mac">Show command</a>
+            <h3>macOS</h3><div class="release-meta">Apple silicon or Intel</div><p>Mac packages are awaiting Developer ID signing and notarization.</p>
+            <span class="release-meta">Distribution pending</span>
           </article>
           <article class="release-card">
             <h3>Linux</h3><div class="release-meta">x64 · graphical desktop</div><p>The package includes media binaries and a desktop menu entry.</p>
@@ -3702,10 +3693,10 @@
           </article>
           <article class="release-card">
             <h3>Android</h3><div class="release-meta">Android 8 or newer</div><p>Fetch formats, convert to MP3 and save or share files directly on your phone.</p>
-            <span class="release-meta">Signed APK pending verification</span>
+            <a class="btn btn-primary" href="https://github.com/lenluarun/lenlu-dlp/releases/download/channels-4.6.2-r1/Lenlu-DLP-4.6.2-Android.apk">Download signed APK</a>
           </article>
           <article class="release-card">
-            <h3>iPhone and iPad</h3><div class="release-meta">iOS 16 or newer</div><p>Choose a single audio or video stream. Save to Files or share with other apps.</p>
+            <h3>iPhone and iPad</h3><div class="release-meta">iOS 16 or newer</div><p>App Store or TestFlight distribution is pending. Contact the team about future access.</p>
             <a class="btn btn-primary" href="mailto:lenlugroups@gmail.com?subject=LENLU%20DLP%20iOS" >Request access</a>
           </article>
 		</div>
@@ -4381,7 +4372,7 @@
     }
 
     document.querySelectorAll('[data-tab]').forEach(link => link.addEventListener('click', () => {
-      document.querySelectorAll('.install-tab')[['win','mac','lin'].indexOf(link.dataset.tab)].click();
+      document.querySelectorAll('.install-tab')[['win','lin'].indexOf(link.dataset.tab)].click();
     }));
   </script>
 </body>

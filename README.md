@@ -2,15 +2,17 @@
 
 # LENLU DLP 4.6.2
 
-This is a development candidate. Version 4.6.0 has no installers. Wait for a verified release before installing or upgrading.
+[Download the signed Android APK](https://github.com/lenluarun/lenlu-dlp/releases/download/channels-4.6.2-r1/Lenlu-DLP-4.6.2-Android.apk) or [view all seven packages and checksums](https://github.com/lenluarun/lenlu-dlp/releases/tag/channels-4.6.2-r1). Install the APK over 4.6.1 without uninstalling. Apple distribution is pending signing and provisioning.
 
 Fetch media information, choose a format and save a file on your own device. Use the app only for copyright-free material when its source permits downloading.
 
-The Windows, macOS and Linux apps use a native Rust interface and ship with their media tools. Android starts its bundled runtime automatically. iOS runs its extractor in the app. The packages work without a separately configured server, Termux or a terminal session.
+Windows Classic uses the original terminal layout in a private Edge window with a Rust host. Linux uses the native Rust interface. Android loads its bundled media engine on the first media request. The packages work without a separately configured server, Termux or a terminal session.
+
+See the [4.6.2 verification report](docs/validation/4.6.2.md) for file sizes, checksums, interface screenshots and test results.
 
 ## Desktop installation
 
-These commands become available after the OGD service and the corresponding stable packages are published. They download and run an installer from OGD. Use a regular interactive terminal.
+Review the [OGD installer](https://ogd.lenlu.me/dlp) before running these commands in an interactive terminal. Windows Classic requires Edge. Its installer is unsigned. OGD checks the exact size and SHA-256, then asks you to type **INSTALL** before opening the wizard. Leave Windows security protections enabled.
 
 **Windows x64, PowerShell**
 
@@ -18,7 +20,7 @@ These commands become available after the OGD service and the corresponding stab
 irm https://ogd.lenlu.me/dlp | iex
 ```
 
-**macOS, Apple silicon or Intel, and Linux x64**
+**Linux x64**
 
 ```sh
 curl -fsSL https://ogd.lenlu.me/dlp.sh | bash
@@ -51,7 +53,7 @@ To access permitted media that needs a sign-in, you can import your own Netscape
 
 LENLU DLP uses its own 10-day OGD license. Changing devices or reinstalling keeps the account expiry. A previously activated desktop can use a signed receipt offline through the 30-hour grace period after expiry. Contact [OGD support](mailto:lenlugroups@gmail.com) for renewal.
 
-The apps check Cloudflare for signed updates on launch and every six hours while running. Android prefetches updates on unmetered networks and requires system confirmation. Apple controls installation through the App Store or TestFlight. Update checks do not send media URLs or files to OGD.
+The apps check Cloudflare for signed updates on launch and every six hours while running. Android prefetches updates on unmetered networks and requires system confirmation. Windows Classic opens the release page for manual installation. Linux in-app updates require a writable, per-user installation. Update checks do not send media URLs or files to OGD.
 
 See [build and testing instructions](docs/DEPLOYMENT.md), [update service configuration](docs/CLOUDFLARE.md), [software terms](desktop/terms.txt) and [third-party notices](desktop/THIRD-PARTY.txt). Previously released MIT source retains its original permissions.
 

@@ -1,14 +1,14 @@
 # LENLU DLP Classic for Windows x64
 
-Classic opens the original desktop terminal in a private Microsoft Edge app window. Install Edge before running Classic. The installer uses its own Windows entry, folder and shortcuts. To use the portable version, extract the whole ZIP to a writable folder and run `Lenlu-DLP.exe` alongside `resources`. Both packages are unsigned previews for manual testing.
+Classic opens the original desktop terminal in a private Microsoft Edge app window. Install Edge before running Classic. The installer uses its own Windows entry, folder and shortcuts. To use the portable version, extract the whole ZIP to a writable folder and run `Lenlu-DLP.exe` alongside `resources`. The 4.6.2 packages are unsigned. The [OGD installer](https://ogd.lenlu.me/dlp) checks the setup file against the published size and SHA-256 before asking you to type **INSTALL**. Windows cannot verify the publisher. Keep Windows security protections enabled.
 
 ## Signing in
 
-Close any running LENLU DLP desktop instance. Classic shares the current Rust app's per-user license, preferences and download directory. The preview keeps your library when it is uninstalled. Back up your media and preferences before testing.
+Close any running LENLU DLP desktop instance. Classic shares the current Rust app's per-user license, preferences and download directory. Uninstalling Classic preserves your library. Back up your media and preferences before testing.
 
 Accept the software terms. When an OGD CLI license is present under the same Windows profile, Classic checks it automatically. Otherwise sign in with your OGD username or email and password, create an account or reset the password with the emailed code. A separate renewal key can be entered from the license screen. Use **Ctrl+Shift+L** or **License** in Notifications to return to that screen. Signing out preserves the CLI credential and prevents automatic reactivation with the same credential.
 
-Rust validates the signed, device-bound license and stores the application credential in Windows Credential Manager. Media actions require a current verification. Classic keeps the Windows preview separate from the automatic update feed.
+Rust validates the signed, device-bound license and stores the application credential in Windows Credential Manager. Media actions require a current verification. Classic checks its own signed update feed on activation and every six hours while open. Choose **View manual update** in Settings to open the release page. The Windows automatic installer requires a trusted publisher signature.
 
 ## Building
 

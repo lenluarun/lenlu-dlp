@@ -6,6 +6,12 @@ The update feed uses existing Worker requests and the edge cache. It needs no ne
 
 Clients check `/api/dlp/updates/{platform}` at launch and every six hours while active. Use `win`, `linux`, `macarm`, `macintel`, `android` or `ios`. The client checks the Ed25519 signature, message type, target platform and numeric version before accepting an update. Desktop and Android also compare the package size and SHA-256 digest. Mobile operating systems retain control of installation. An unavailable feed leaves the current app in place.
 
+## Platform release 4.6.2
+
+The OGD Worker also recognizes the independently pinned [platform release](https://github.com/lenluarun/lenlu-dlp/releases/tag/channels-4.6.2-r1). Its seven assets and checksum file are checked against GitHub release and asset IDs, the commit, names, lengths and hashes. It provides Android and Linux updates. Windows Classic receives a signed version notice at /api/dlp/updates/winclassic. OGD requires explicit consent for the unsigned Classic installer. The automatic Windows updater cannot use that installer.
+
+The health endpoint reports all platforms. Expect an overall 503 until every channel is available. Check the individual platform values and the separate manual Windows Classic status.
+
 ## Rollout
 
 - Configure the existing OGD issuer, mail and database bindings. Verify that the issuer matches the embedded public key. Keep the private key only on the service.
