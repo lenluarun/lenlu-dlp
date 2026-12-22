@@ -14,5 +14,6 @@ $next = Get-AuthenticodeSignature -LiteralPath $env:LENLU_NEXT_EXE
 if ($next.Status -ne 'Valid' -or !$next.TimeStamperCertificate -or !$next.SignerCertificate -or
     $current.SignerCertificate.Thumbprint -ne $next.SignerCertificate.Thumbprint) { exit 1 }
 $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($env:LENLU_NEXT_EXE)
-if ($info.ProductName -cne $env:LENLU_EDITION -or $info.ProductVersion -cne $env:LENLU_NEXT_VERSION) { exit 1 }
+# Inno Setup space-pads fixed-width VERSIONINFO strings. Keep ordinal comparisons.
+if ($info.ProductName.TrimEnd([char]32) -cne $env:LENLU_EDITION -or $info.ProductVersion.TrimEnd([char]32) -cne $env:LENLU_NEXT_VERSION) { exit 1 }
 exit 0

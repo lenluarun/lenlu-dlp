@@ -44,8 +44,9 @@ try {
     if ($LASTEXITCODE) { throw 'Windows installer failed' }
     if ($Production) { & .\scripts\sign-windows.ps1 -File $setup }
     $info = (Get-Item -LiteralPath $setup).VersionInfo
-    if ($info.ProductName -cne 'LENLU DLP Classic' -or $info.ProductVersion -cne $version) {
-        throw 'Wrong edition or product version.'
+    # Inno Setup space-pads fixed-width VERSIONINFO strings. Keep ordinal comparisons.
+    if ($info.ProductName.TrimEnd([char]32) -cne 'LENLU DLP Classic' -or $info.ProductVersion.TrimEnd([char]32) -cne $version) {
+        throw "Unexpected installer metadata [$($info.ProductName)] [$($info.ProductVersion)]"
     }
 } finally {
     if ($imported) { Remove-Item -LiteralPath $imported -DeleteKey }
