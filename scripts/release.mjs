@@ -21,6 +21,14 @@ function parts(v){
   required(/^(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})\.(0|[1-9]\d{0,4})$/.test(v),'Expected a stable X.Y.Z version');
   return v.split('.').map(Number);
 }
+export function predecessor(latest){
+  const {assets,...pin}=JSON.parse(read('scripts/previous-channel.json'));
+  if(latest.tag_name!==pin.tag_name)return latest.tag_name;
+  const matches=(item,record)=>Object.entries(item).every(([key,value])=>record?.[key]===value);
+  required(matches(pin,latest)&&Array.isArray(latest.assets)&&latest.assets.length===assets.length&&
+    assets.every(item=>latest.assets.some(asset=>matches(item,asset))),'Unrecognized predecessor inventory');
+  return 'v4.6.2';
+}
 export function nextVersion(tag,level='minor'){
   required(tag.startsWith('v'),'Expected vX.Y.Z');
   const [x,y,z]=parts(tag.slice(1));
@@ -153,7 +161,7 @@ async function command([action='check',arg]){
   if(action==='next'){
     const latest=await get(source);
     required(!latest.draft&&!latest.prerelease,'No stable release');
-    const planned=nextVersion(latest.tag_name,arg);
+    const planned=nextVersion(predecessor(latest),arg);
     console.log('Latest',latest.tag_name,'proposed',planned);
     required(planned===version,'Update the release metadata before packaging');
     return;

@@ -2,7 +2,7 @@
 
 # LENLU DLP 4.6.3 (release candidate)
 
-[Release notes](docs/RELEASE-4.6.3.md) · Current public version **4.6.2**
+[Release notes](docs/RELEASE-4.6.3.md) · [Signing and distribution](docs/SIGNING.md) · Current public version **4.6.2**
 
 [Download the signed Android APK](https://github.com/lenluarun/lenlu-dlp/releases/download/channels-4.6.2-r1/Lenlu-DLP-4.6.2-Android.apk) or [view all seven packages and checksums](https://github.com/lenluarun/lenlu-dlp/releases/tag/channels-4.6.2-r1). Install the APK over 4.6.1 without uninstalling. Apple distribution is pending signing and provisioning.
 
@@ -14,7 +14,7 @@ See the [4.6.2 verification report](docs/validation/4.6.2.md) for file sizes, ch
 
 ## Desktop installation
 
-Review the [OGD installer](https://ogd.lenlu.me/dlp) before running these commands in an interactive terminal. Windows Classic requires Edge. Its installer is unsigned. OGD checks the exact size and SHA-256, then asks you to type **INSTALL** before opening the wizard. Leave Windows security protections enabled.
+Review the [OGD installer](https://ogd.lenlu.me/dlp) before running these commands in an interactive terminal. Windows Classic requires Edge. The public 4.6.2 installer is unsigned. OGD checks the exact size and SHA-256, then asks you to type **INSTALL** before opening the wizard. Leave Windows security protections enabled.
 
 **Windows x64, PowerShell**
 
@@ -55,7 +55,7 @@ To access permitted media that needs a sign-in, you can import your own Netscape
 
 LENLU DLP uses its own 10-day OGD license. Changing devices or reinstalling keeps the account expiry. A previously activated desktop can use a signed receipt offline through the 30-hour grace period after expiry. Contact [OGD support](mailto:lenlugroups@gmail.com) for renewal.
 
-The apps check Cloudflare for signed updates on launch and every six hours while running. Android prefetches updates on unmetered networks and requires system confirmation. Windows Classic opens the release page for manual installation. Linux in-app updates require a writable, per-user installation. Update checks do not send media URLs or files to OGD.
+The apps check Cloudflare for signed updates on launch and every six hours while running. Android prefetches updates on unmetered networks and requires system confirmation. Windows Classic 4.6.2 requires a manual upgrade through OGD. The signed Classic build stages verified updates and offers **Install & Restart**. Linux in-app updates require a writable, per-user installation. Update checks do not send media URLs or files to OGD.
 
 See [build and testing instructions](docs/DEPLOYMENT.md), [update service configuration](docs/CLOUDFLARE.md), [software terms](desktop/terms.txt) and [third-party notices](desktop/THIRD-PARTY.txt). Previously released MIT source retains its original permissions.
 

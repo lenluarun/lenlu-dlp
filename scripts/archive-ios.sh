@@ -24,7 +24,7 @@ xcodegen generate
 xcodebuild -project LenluDLP.xcodeproj -scheme LenluDLP -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$archive" DEVELOPMENT_TEAM="$LENLU_APPLE_TEAM" \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY='Apple Distribution' \
-  PROVISIONING_PROFILE_SPECIFIER="$LENLU_IOS_PROFILE" archive
+  -derivedDataPath DerivedData LENLU_APP_PROFILE="$LENLU_IOS_PROFILE" archive
 app="$archive/Products/Applications/LenluDLP.app"
 verify_app() {
   local bundle=$1
@@ -34,6 +34,12 @@ verify_app() {
   [[ $(plutil -extract CFBundleVersion raw "$bundle/Info.plist") == "$(awk '/CURRENT_PROJECT_VERSION:/ {print $2}' project.yml)" ]]
   [[ $(plutil -extract CFBundleIdentifier raw "$bundle/Info.plist") == com.lenlu.dlp ]]
   [[ -s "$bundle/embedded.mobileprovision" ]]
+  codesign -dv --verbose=4 "$bundle" 2>&1 | grep -F 'Authority=Apple Distribution:' >/dev/null
+  local ent="$out/verified-entitlements.plist"
+  codesign -d --entitlements - "$bundle" > "$ent"
+  [[ $(plutil -extract application-identifier raw "$ent") == "$LENLU_APPLE_TEAM.com.lenlu.dlp" ]]
+  [[ $(plutil -extract get-task-allow raw "$ent" 2>/dev/null || echo false) == false ]]
+  rm -f "$ent"
   plutil -lint "$bundle/PrivacyInfo.xcprivacy"
 }
 verify_app "$app"

@@ -25,7 +25,7 @@ REQUIRED = {
     "Rust / Linux-x64": DESKTOP + ("Test client and release checks", "Test release attachment policy",
                                    "Check mobile and tablet layouts, navigation, queue, batch and alerts",
                                    "Build and check Linux installation packages"),
-    "Rust / Windows-x64": DESKTOP + ("Build Windows installer", "Verify Windows signing status",
+    "Rust / Windows-x64": DESKTOP + ("Build Windows installer", "Sign Windows Classic application and setup", "Verify Windows signing status",
                                     "Verify Windows installation, reinstallation and removal in a disposable profile"),
     "Rust / macOS-arm64": MAC,
     "Rust / macOS-x64": MAC,
@@ -37,11 +37,13 @@ REQUIRED = {
 NOTES = """iOS is a required test, distributed separately through Apple. No unsigned archive is attached.
 Linux is integrity-checked, without a publisher signature.
 Windows v4.6.1 is explicitly unsigned and manual-install only. Other tags require a timestamped publisher signature.
-Both Macs require LENLU_DEVELOPER_ID, LENLU_NOTARY_PROFILE and a provisioned signing keychain.
+Both Macs require a Developer ID Application signing identity and Apple notarization.
 Android requires ANDROID_KEYSTORE_B64, ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS,
 ANDROID_KEY_PASSWORD and ANDROID_SIGNER_SHA256. Debug APKs and screenshots are excluded."""
 TRUSTED_FILES = [WORKFLOW, "scripts/release_assets.py", "scripts/sign-android.sh",
                  "scripts/VerifyAndroid.java", "scripts/sign-windows.ps1", "rebuild.ps1",
+                 "scripts/package-windows.ps1", "scripts/windows-classic.mjs", "installer/setup.iss",
+                 "desktop/src/verify-update.ps1", "scripts/apple-release.sh", "scripts/package-macos.mjs",
                  "scripts/sign-macos.mjs", "scripts/desktop.mjs", "scripts/release.mjs",
                  "scripts/linux.sh", "scripts/test-windows.ps1", "scripts/test-bundle.mjs",
                  "scripts/test-ios.sh", "scripts/disk-image.mjs", "scripts/node-entitlements.plist"]
@@ -95,6 +97,19 @@ class GitHub:
             conn.close()
 
 
+def previous_version(latest):
+    pin = json.loads(Path(__file__).with_name("previous-channel.json").read_text(encoding="utf-8"))
+    expected = pin.pop("assets")
+    if latest.get("tag_name") != pin["tag_name"]:
+        return version(latest["tag_name"])
+    assets = latest.get("assets", [])
+    require(all(latest.get(k) == v for k, v in pin.items()) and isinstance(assets, list)
+            and len(assets) == len(expected) and all(
+                any(all(actual.get(k) == v for k, v in item.items()) for actual in assets)
+                for item in expected), "Unrecognized predecessor inventory")
+    return "4.6.2"
+
+
 def release_state(api, tag, sha, draft_id=None):
     v = version(tag)
     latest = api("releases/latest")
@@ -103,7 +118,9 @@ def release_state(api, tag, sha, draft_id=None):
         require(positive(draft_id) and latest.get("draft") is False and latest.get("prerelease") is False
                 and positive(latest.get("id")) and latest["id"] != draft_id,
                 "A distinct, existing draft and stable release are required")
-        previous = version(latest["tag_name"])
+        # The predecessor was a separate platform release. Recognize only its
+        # reviewed public record here, never as a source of stable packages.
+        previous = previous_version(latest)
         require(tuple(map(int, previous.split("."))) < tuple(map(int, v.split("."))),
                 "Draft version must be newer than the latest stable release")
         release = api(f"releases/{draft_id}")
@@ -168,6 +185,8 @@ def validate_jobs(jobs, run_id, attempt, tag, sha, draft_id=None):
             missing.append(name)
             continue
         group = "Android" if name == "Android / standalone" else name.removeprefix("Rust / ")
+        if tag == "v4.6.1" and group == "Windows-x64":
+            steps = tuple(s for s in steps if s != "Sign Windows Classic application and setup")
         if draft_id is not None and tag == "v4.6.1" and group in ("Android", "macOS-arm64", "macOS-x64"):
             mobile = group == "Android"
             platform = "Android" if mobile else "macOS"
