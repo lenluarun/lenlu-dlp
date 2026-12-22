@@ -30,7 +30,7 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $version -notin @('4.6.1','4.6.2')) { throw 'Unapproved manual installer version' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $version -notin @('4.6.1','4.6.2','4.6.3')) { throw 'Unapproved manual installer version' }
           $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (!(Test-Path $compiler)) { choco install innosetup -y }
           & $compiler /Qp /DClassic "/DAppVersion=$version" installer\setup.iss

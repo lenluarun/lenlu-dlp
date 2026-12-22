@@ -7,8 +7,8 @@ cd "$(dirname "$0")/.."
 fail() { printf '%s\n' "$1" >&2; exit 1; }
 version=$(node -p "require('./package.json').version")
 [[ ${GITHUB_REF:-} == "refs/tags/v$version" ||
-    ( "$version" == 4.6.2 && ${GITHUB_REF:-} == refs/tags/channels-4.6.2-r1 &&
-      ${GITHUB_WORKFLOW_REF:-} == lenluarun/lenlu-dlp/.github/workflows/channel-packages.yml@refs/tags/channels-4.6.2-r1 ) ]] || fail 'Signing requires the matching release tag.'
+    ( "$version" == 4.6.3 && ${GITHUB_REF:-} == refs/tags/channels-4.6.3 &&
+      ${GITHUB_WORKFLOW_REF:-} == lenluarun/lenlu-dlp/.github/workflows/channel-packages.yml@refs/tags/channels-4.6.3 ) ]] || fail 'Signing requires the matching release tag.'
 missing=()
 for name in ANDROID_KEYSTORE_B64 ANDROID_STORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD ANDROID_SIGNER_SHA256; do
   [[ -n ${!name:-} ]] || missing+=("$name")

@@ -6,8 +6,8 @@ set -euo pipefail
 pkg=com.lenlu.dlp
 old="$RUNNER_TEMP/previous.apk"
 curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 \
-  https://github.com/lenluarun/lenlu-dlp/releases/download/classic-4.6.1-preview.1/Lenlu-DLP-4.6.1-Android.apk -o "$old"
-echo "21f272c7055bd7f7005fa90cff9e4a4a8724cd0d4f89b1248973c09ef4412351  $old" | sha256sum -c -
+  https://github.com/lenluarun/lenlu-dlp/releases/download/channels-4.6.2-r1/Lenlu-DLP-4.6.2-Android.apk -o "$old"
+echo "a87b668342928d4cd33aa0ecc0864a6914db316de3042919175f9ab987b10cd3  $old" | sha256sum -c -
 screen() {
     for tick in {1..20}; do
         sleep 1
@@ -27,8 +27,8 @@ launch() {
 }
 adb install "$old"
 launch
-adb install -r dist/Lenlu-DLP-4.6.2-Android.apk
-adb shell dumpsys package "$pkg" | grep -F 'versionName=4.6.2'
+adb install -r dist/Lenlu-DLP-4.6.3-Android.apk
+adb shell dumpsys package "$pkg" | grep -F 'versionName=4.6.3'
 launch
 adb shell input keyevent KEYCODE_BACK
 screen 'Move LENLU DLP to the background'

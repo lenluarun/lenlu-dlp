@@ -1,7 +1,7 @@
 name: LENLU DLP platform release
 on:
   push:
-    tags: [channels-4.6.2-r1]
+    tags: [channels-4.6.3]
 permissions:
   contents: read
   actions: read
@@ -81,13 +81,13 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           overwrite: true
-  publish:
-    if: github.repository == 'lenluarun/lenlu-dlp' && github.ref == 'refs/tags/channels-4.6.2-r1'
+  inventory:
+    if: github.repository == 'lenluarun/lenlu-dlp' && github.ref == 'refs/tags/channels-4.6.3'
     needs: [windows, linux, android]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
@@ -96,7 +96,7 @@ jobs:
           pattern: LENLU-*
           merge-multiple: true
           path: channel
-      - name: Verify all seven files and publish a new release
+      - name: Verify all seven files without publishing a separate release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -104,27 +104,15 @@ jobs:
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
           cd channel
           export LC_ALL=C
-          expected=(Lenlu-DLP-4.6.2-{Android.aab,Android.apk,Linux-x64.AppImage,Linux-x64.deb,Linux-x64.tar.gz,Windows-Classic-x64-portable.zip,Windows-Classic-x64.exe})
+          expected=(Lenlu-DLP-4.6.3-{Android.aab,Android.apk,Linux-x64.AppImage,Linux-x64.deb,Linux-x64.tar.gz,Windows-Classic-x64-portable.zip,Windows-Classic-x64.exe})
           test "$(ls -1A)" = "$(printf '%s\n' "${expected[@]}")"
           for file in "${expected[@]}"; do test -s "$file" && test ! -L "$file"; done
           sha256sum "${expected[@]}" > SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --verify-tag --target "$GITHUB_SHA" --draft \
-            --title "LENLU DLP 4.6.2 · Android, Linux and Windows Classic" \
-            --notes-file ../docs/RELEASE-4.6.2.md
-          gh release upload "$GITHUB_REF_NAME" "${expected[@]}" SHA256SUMS.txt
-          api=$(gh release view "$GITHUB_REF_NAME" --json apiUrl --jq .apiUrl)
-          gh api "$api" > "$RUNNER_TEMP/record.json"
-          python3 - <<'PY'
-          import hashlib, json, os, pathlib
-          record = json.loads((pathlib.Path(os.environ["RUNNER_TEMP"]) / "record.json").read_text())
-          assets = record["assets"]
-          assert record["draft"] and record["target_commitish"] == os.environ["GITHUB_SHA"]
-          assert len(assets) == 8 and {a["name"] for a in assets} == set(os.listdir())
-          for a in assets:
-              f = pathlib.Path(a["name"])
-              assert a["size"] == f.stat().st_size and a["state"].lower() == "uploaded"
-              with f.open("rb") as data:
-                  assert a["digest"] == "sha256:" + hashlib.file_digest(data,"sha256").hexdigest()
-          PY
-          gh release edit "$GITHUB_REF_NAME" --draft=false --latest=false
+          cat SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
+          mv SHA256SUMS.txt SHA256SUMS-4.6.3.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DLP-4.6.3-checksums
+          path: channel/SHA256SUMS-4.6.3.txt
+          if-no-files-found: error
