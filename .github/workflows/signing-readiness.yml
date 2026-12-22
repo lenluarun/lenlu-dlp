@@ -1,0 +1,35 @@
+name: Signing readiness
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/signing-readiness.yml']
+permissions: {}
+
+jobs:
+  configuration:
+    if: github.repository == 'lenluarun/lenlu-dlp' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      # No checkout, credentials, or signing operations. Only presence bits reach the runner.
+      - name: Report available inputs
+        env:
+          CHECK_WINDOWS_LABEL: ${{ vars.LENLU_WINDOWS_SIGNING_RUNNER != '' }}
+          CHECK_WINDOWS_THUMBPRINT: ${{ vars.LENLU_SIGNING_THUMBPRINT != '' }}
+          CHECK_WINDOWS_PFX: ${{ secrets.LENLU_WINDOWS_PFX_BASE64 != '' && secrets.LENLU_WINDOWS_PFX_PASSWORD != '' }}
+          CHECK_MAC_ARM_LABEL: ${{ vars.LENLU_MACOS_ARM64_SIGNING_RUNNER != '' }}
+          CHECK_MAC_INTEL_LABEL: ${{ vars.LENLU_MACOS_X64_SIGNING_RUNNER != '' }}
+          CHECK_DEVELOPER_ID: ${{ vars.LENLU_DEVELOPER_ID != '' }}
+          CHECK_NOTARY_PROFILE: ${{ vars.LENLU_NOTARY_PROFILE != '' }}
+          CHECK_MAC_P12: ${{ secrets.LENLU_MACOS_P12_BASE64 != '' && secrets.LENLU_MACOS_P12_PASSWORD != '' }}
+          CHECK_TEAM: ${{ vars.LENLU_APPLE_TEAM != '' }}
+          CHECK_IOS_P12: ${{ secrets.LENLU_IOS_P12_BASE64 != '' && secrets.LENLU_IOS_P12_PASSWORD != '' }}
+          CHECK_IOS_PROFILE: ${{ secrets.LENLU_IOS_PROFILE_BASE64 != '' }}
+          CHECK_APP_STORE_CONNECT: ${{ vars.LENLU_APPLE_KEY_ID != '' && vars.LENLU_APPLE_ISSUER_ID != '' && secrets.LENLU_APPLE_KEY_BASE64 != '' }}
+          CHECK_ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        run: |
+          echo 'Configuration presence only. A signing run must verify the identities.' >> "$GITHUB_STEP_SUMMARY"
+          for name in ${!CHECK_@}; do
+            printf -- '- %s = %s\n' "${name#CHECK_}" "${!name}" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
