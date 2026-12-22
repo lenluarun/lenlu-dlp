@@ -54,8 +54,8 @@ export function checkVersions(){
   ];
   for(const [path,needle] of rules)required(read(path).replaceAll('\r','').includes(needle),'Version mismatch in '+path);
   if(process.env.GITHUB_REF_TYPE==='tag'){
-    const channel=version==='4.6.2' && process.env.GITHUB_REF_NAME==='channels-4.6.2' &&
-      process.env.GITHUB_WORKFLOW_REF==='lenluarun/lenlu-dlp/.github/workflows/channel-packages.yml@refs/tags/channels-4.6.2';
+    const channel=version==='4.6.2' && process.env.GITHUB_REF_NAME==='channels-4.6.2-r1' &&
+      process.env.GITHUB_WORKFLOW_REF==='lenluarun/lenlu-dlp/.github/workflows/channel-packages.yml@refs/tags/channels-4.6.2-r1';
     required(channel || process.env.GITHUB_REF_NAME==='v'+version,'Wrong release tag');
   }
   return version;

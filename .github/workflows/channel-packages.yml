@@ -1,7 +1,7 @@
 name: LENLU DLP platform release
 on:
   push:
-    tags: [channels-4.6.2]
+    tags: [channels-4.6.2-r1]
 permissions:
   contents: read
   actions: read
@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   windows:
-    uses: ./.github/workflows/windows-classic.yml
+    uses: ./.github/workflows/compile-classic.yml
   linux:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -82,7 +82,7 @@ jobs:
           compression-level: 0
           overwrite: true
   publish:
-    if: github.repository == 'lenluarun/lenlu-dlp' && github.ref == 'refs/tags/channels-4.6.2'
+    if: github.repository == 'lenluarun/lenlu-dlp' && github.ref == 'refs/tags/channels-4.6.2-r1'
     needs: [windows, linux, android]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
