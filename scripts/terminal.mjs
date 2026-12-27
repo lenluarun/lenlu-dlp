@@ -27,6 +27,34 @@ export function terminal(root) {
   fs.copyFileSync('terminal/layout.css',path.join(to,'layout.css'));
   section('<link rel="preconnect"','<style>',`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; media-src 'self' blob: lenlumedia:; frame-src 'none'; form-action 'none'; base-uri 'none'">`);
   html=html.replaceAll('/assets/','terminal/assets/');
+  // Add the batch controls only to the packaged application, keeping the site intact.
+  const batchField = html.indexOf('<textarea id="batch-url-input"');
+  const afterBatch = html.indexOf('</textarea>', batchField);
+  if (batchField < 0 || afterBatch < 0) throw Error('Batch field missing');
+  const at = afterBatch + '</textarea>'.length;
+  html = html.slice(0, at) + `
+    <div class="batch-review">
+      <output id="batch-summary" aria-live="polite"></output>
+      <label><input id="batch-unique" type="checkbox"> Skip duplicate lines</label>
+    </div>` + html.slice(at);
+  replace('function initBatch() {', `function batchLines(raw) {
+    const lines = raw.split(/\\r?\\n/).map(line => line.trim()).filter(Boolean);
+    const unique = [...new Set(lines)];
+    const skip = document.getElementById("batch-unique").checked;
+    const selected = skip ? unique : lines;
+    document.getElementById("batch-summary").textContent =
+      selected.length + " to run · " + (lines.length - unique.length) + " repeated";
+    return selected;
+  }
+  function initBatch() {
+    const review = () => batchLines(document.getElementById("batch-url-input").value);
+    document.getElementById("batch-url-input").addEventListener("input", review);
+    document.getElementById("batch-unique").addEventListener("change", review);
+    review();`);
+  replace('document.getElementById("batch-url-input").value = "";',
+    'document.getElementById("batch-url-input").value = ""; review();');
+  replace('const urls = raw.split("\\n").map(u => u.trim()).filter(u => u.length > 0);',
+    'const urls = batchLines(raw);');
   replace('</head>','<link href="terminal/layout.css" rel="stylesheet"></head>');
   replace('<script>','<script src="terminal/bridge.js"></script>\n<script>');
   replace('  autoDetectMode();','  device.start().catch(e=>showMessageModal("STARTUP",e.message,"error"));');

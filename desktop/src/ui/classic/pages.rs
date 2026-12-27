@@ -20,6 +20,32 @@ pub(crate) fn heading(ui: &mut Ui, icon: &str, name: &str) {
     ui.add_space(9.);
 }
 
+fn batch_lines(input: &str, skip: bool) -> (Vec<&str>, usize) {
+    let mut unique = std::collections::HashSet::new();
+    let mut selected = Vec::new();
+    let mut repeated = 0;
+    for line in input.lines().map(str::trim).filter(|s| !s.is_empty()) {
+        if !unique.insert(line) {
+            repeated += 1;
+            if skip {
+                continue;
+            }
+        }
+        selected.push(line);
+    }
+    (selected, repeated)
+}
+
+#[test]
+fn batch_review_preserves_order_and_distinct_queries() {
+    let input = " a\r\nA\na \n\nx?1\nx?2\n";
+    let (lines, repeated) = batch_lines(input, true);
+    assert_eq!(lines, ["a", "A", "x?1", "x?2"]);
+    assert_eq!(repeated, 1);
+    assert_eq!(batch_lines(input, false).0.len(), 5);
+    assert!(batch_lines("  \n", false).0.is_empty());
+}
+
 impl App {
     pub(crate) fn batch(&mut self, ui: &mut Ui) {
         heading(ui, "Workspace", "Batch Download Module");
@@ -35,12 +61,19 @@ impl App {
                     .font(TextStyle::Monospace)
                     .hint_text("Paste one link per line"),
             );
+            ui.horizontal_wrapped(|ui| {
+                ui.checkbox(&mut self.terminal.skip_duplicates, "Skip duplicate lines");
+                let (lines, repeated) = batch_lines(&self.batch, self.terminal.skip_duplicates);
+                let total = lines.len();
+                ui.label(label(format!("{total} to run · {repeated} repeated")));
+            });
             ui.label(label("BATCH_FORMAT"));
             self.format_select(ui);
             ui.horizontal_wrapped(|ui| {
                 if button(ui, "START_BATCH_DOWNLOAD", self.accent()) {
                     let sources = self.batch.clone();
-                    for line in sources.lines().map(str::trim).filter(|l| !l.is_empty()) {
+                    let (lines, _) = batch_lines(&sources, self.terminal.skip_duplicates);
+                    for line in lines {
                         self.enqueue(line.into(), self.format.clone(), false)
                     }
                 }

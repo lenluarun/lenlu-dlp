@@ -2,6 +2,10 @@
 
 **Release candidate.** The public download is still [4.6.2](https://github.com/lenluarun/lenlu-dlp/releases/tag/channels-4.6.2-r1). Do not distribute review builds.
 
+## Batch review
+
+The desktop and mobile app now show how many items will run and how many lines repeat. Turn on **Skip duplicate lines** to keep only the first copy of each entry in its original position. This ignores empty lines and surrounding spaces. Distinct capitalization and query parameters are preserved. The original list stays editable and the option is off by default.
+
 ## Windows Classic
 
 Classic keeps the original interface and the same installer identity. A signed installation checks OGD on launch and every six hours. It downloads the stable installer in the background, verifies the publisher, and offers **Install & Restart** when ready. Finish any running jobs first.

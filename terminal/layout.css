@@ -95,3 +95,15 @@
 #live-bytes{font:12px/1.6 'JetBrains Mono',monospace;color:var(--accent-hi);overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media(max-width:900px){.terminal-content input,.terminal-content textarea{scroll-margin:16px 0 120px}}
+
+.batch-review {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding-block: 6px;
+  font-size: 12px;
+}
+.batch-review label { display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; }
+.batch-review input[type=checkbox] { width: 16px; height: 16px; margin: 0; }
