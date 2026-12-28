@@ -119,7 +119,14 @@ for (const width of [320,360,375,390,412,430,768,844,1024,1366]){
   assert.ok(notified>=1);
   if(width===360){
     await f.evaluate(()=>switchTab('tab-batch'));
-    await f.fill('#batch-url-input','https://example.invalid/a\nhttps://example.invalid/b');
+    await f.fill('#batch-url-input','https://example.invalid/a\n https://example.invalid/a \n\nhttps://example.invalid/b');
+    assert.equal(await f.textContent('#batch-summary'),'3 to run · 1 repeated');
+    await f.check('#batch-unique');
+    assert.equal(await f.textContent('#batch-summary'),'2 to run · 1 repeated');
+    assert.deepEqual(await f.evaluate(() => batchLines(' a\nA\na\nb?x=1\nb?x=2')), ['a','A','b?x=1','b?x=2']);
+    await f.uncheck('#batch-unique');
+    assert.equal(await f.textContent('#batch-summary'),'3 to run · 1 repeated');
+    await f.check('#batch-unique');
     await f.click('#btn-start-batch');
     for(let i=0;i<160 && stats.stats.successful_downloads<3;i++)await page.waitForTimeout(100);
     assert.equal(stats.stats.successful_downloads,3);
